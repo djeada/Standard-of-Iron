@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
 done
 
 case "${jobs}" in
-  '' | *[!0-9]* | 0)
+  '' | *[!0-9]* | 0*)
     echo "error: --jobs must be a positive integer, got '${jobs}'" >&2
     exit 2
     ;;
@@ -64,11 +64,17 @@ for task in "${tasks[@]}"; do
       exit 2
       ;;
   esac
-  labels+=("${task%%::*}")
-  commands+=("${task#*::}")
+  label=${task%%::*}
+  command=${task#*::}
+  if [[ ! "${label}" =~ [^[:space:]] || ! "${command}" =~ [^[:space:]] ]]; then
+    echo "error: each task needs a nonempty label and command" >&2
+    exit 2
+  fi
+  labels+=("${label}")
+  commands+=("${command}")
 done
 
-work=$(mktemp -d)
+work=$(mktemp -d) || exit 1
 trap 'rm -rf "${work}"' EXIT
 
 in_actions=0
@@ -80,7 +86,7 @@ fi
 run_task() {
   local index=$1
   local started=${SECONDS}
-  bash -c "${commands[${index}]}" >"${work}/${index}.log" 2>&1
+  bash -o pipefail -c "${commands[${index}]}" >"${work}/${index}.log" 2>&1
   echo $? >"${work}/${index}.status"
   echo $((SECONDS - started)) >"${work}/${index}.seconds"
 }

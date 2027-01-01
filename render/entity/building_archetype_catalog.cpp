@@ -15,6 +15,7 @@
 #include "render/entity/dock_ship.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/farm_lot_authoring.h"
+#include "render/entity/field_defence_authoring.h"
 #include "render/entity/home_yard.h"
 #include "render/entity/masonry_wall_renderer.h"
 #include "render/entity/nations/carthage/barracks_authoring.h"
@@ -146,96 +147,20 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                  {kind_of(nation, "wall_ladder")}});
 }
 
-// Crews of all three nations build the same field defences. Each model
-// serves both a finished site and the placement preview.
-const QVector3D k_timber{0.42F, 0.23F, 0.09F};
-const QVector3D k_cut_wood{0.81F, 0.60F, 0.32F};
-const QVector3D k_iron{0.18F, 0.20F, 0.23F};
-const QVector3D k_steel{0.70F, 0.78F, 0.83F};
-const QVector3D k_ember{1.00F, 0.35F, 0.04F};
-
-auto build_barricade(BuildingState) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc kit("field_barricade");
-  kit.add_cylinder({-1.9F, 0.64F, 0}, {1.9F, 0.64F, 0}, 0.18F, k_timber);
-  for (float x : {-1.5F, -0.5F, 0.5F, 1.5F}) {
-    for (float side : {-1.0F, 1.0F}) {
-      float const offset = x + side * 0.12F;
-      QVector3D const tip{offset, 1.23F, side * 0.35F};
-      kit.add_cylinder({offset, 0, -side * 0.42F}, tip, 0.13F, k_timber);
-      kit.add_cone(tip, {offset, 1.56F, side * 0.55F}, 0.13F, k_cut_wood);
-    }
-    kit.add_cylinder({x - 0.08F, 0.64F, 0}, {x + 0.08F, 0.64F, 0}, 0.23F, k_cut_wood);
-  }
-  return kit;
-}
-
-auto build_spikes(BuildingState) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc kit("field_spikes");
-  for (float z : {-0.30F, 0.30F}) {
-    kit.add_cylinder({-1.2F, 0.09F, z}, {1.2F, 0.09F, z}, 0.09F, k_timber);
-    for (float x : {-1.0F, -0.5F, 0.0F, 0.5F, 1.0F}) {
-      kit.add_cone({x, 0.11F, z}, {x, 0.79F, z * 1.6F}, 0.15F, k_steel);
-    }
-  }
-  return kit;
-}
-
-auto build_snare(BuildingState) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc kit("field_snare_trap");
-  const QVector3D cord{0.31F, 0.84F, 0.88F};
-  for (float x : {-0.62F, 0.62F}) {
-    for (float z : {-0.62F, 0.62F}) {
-      kit.add_cylinder({x, 0, z}, {x, 0.41F, z}, 0.09F, k_timber);
-      kit.add_cylinder({x, 0.22F, z}, {0, 0.13F, 0}, 0.04F, cord);
-    }
-    kit.add_cylinder({x, 0.22F, -0.62F}, {x, 0.22F, 0.62F}, 0.04F, cord);
-    kit.add_cylinder({-0.62F, 0.22F, x}, {0.62F, 0.22F, x}, 0.04F, cord);
-  }
-  return kit;
-}
-
-auto build_barrel(BuildingState) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc kit("field_incendiary_barrel");
-  kit.add_cylinder({0, 0, 0}, {0, 1.1F, 0}, 0.43F, {0.70F, 0.11F, 0.04F});
-  for (float h : {0.15F, 0.87F}) {
-    kit.add_cylinder({0, h, 0}, {0, h + 0.11F, 0}, 0.46F, k_iron);
-  }
-  kit.add_cylinder({0, 1.1F, 0}, {0.15F, 1.32F, 0}, 0.055F, k_cut_wood);
-  kit.add_cone({0.15F, 1.32F, 0}, {0.13F, 1.55F, 0}, 0.095F, k_ember);
-  return kit;
-}
-
-auto build_oil(BuildingState) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc kit("field_burning_oil");
-  for (float x : {-0.55F, 0.55F}) {
-    for (float z : {-0.55F, 0.55F}) {
-      kit.add_cylinder({x, 0, z}, {x * 0.5F, 0.95F, z * 0.5F}, 0.11F, k_timber);
-    }
-  }
-  kit.add_cylinder({0, 0.76F, 0}, {0, 1.08F, 0}, 0.50F, k_iron);
-  kit.add_cylinder({0, 1.00F, 0}, {0, 1.52F, 0}, 0.68F, k_iron);
-  kit.add_cylinder({0, 1.45F, 0}, {0, 1.56F, 0}, 0.75F, k_steel);
-  kit.add_cylinder({0, 1.55F, 0}, {0, 1.58F, 0}, 0.63F, k_ember);
-  for (float x : {-0.32F, 0.0F, 0.32F}) {
-    const float top = x == 0.0F ? 2.26F : 1.96F;
-    kit.add_cone({x, 1.58F, 0}, {x - 0.12F, top, 0}, 0.19F, {1.0F, 0.68F, 0.06F});
-  }
-  return kit;
-}
-
+// Crews of all three nations build the same field defences.
 void add_field_defences(std::vector<BuildingArchetypeCatalogEntry>& out) {
   const auto add = [&](const std::string& type, auto build) {
     out.push_back({"field_" + type,
-                   build,
+                   [build](BuildingState) { return build(); },
                    {kind_of("roman", type),
                     kind_of("carthage", type),
                     kind_of("iron_sepulcher", type)}});
   };
-  add("barricade", build_barricade);
-  add("burning_oil", build_oil);
-  add("snare_trap", build_snare);
-  add("spikes", build_spikes);
-  add("incendiary_barrel", build_barrel);
+  add("barricade", FieldDefence::build_barricade_desc);
+  add("burning_oil", FieldDefence::build_oil_desc);
+  add("snare_trap", FieldDefence::build_snare_desc);
+  add("spikes", FieldDefence::build_spikes_desc);
+  add("incendiary_barrel", FieldDefence::build_barrel_desc);
 }
 
 auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
@@ -288,6 +213,9 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
          {kind_of("roman",
                   Game::Visuals::styled_building_type("marketplace", bay.style))}});
   }
+  out.push_back({std::string(k_colosseum_carcer),
+                 &build_colosseum_carcer_desc,
+                 {kind_of(std::string(roman_masonry_wall().slug), "wall_gate")}});
 
   struct MarketLook {
     const char* nation;

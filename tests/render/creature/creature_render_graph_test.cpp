@@ -64,7 +64,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -358,6 +357,15 @@ TEST(CreatureRenderGraph, BuildBaseOutputCopiesWorldMatrix) {
   EXPECT_EQ(output.world_matrix, ctx.model);
 }
 
+TEST(CreatureRenderGraph, AMountGoesByTheNumberOfItsRider) {
+  Render::GL::DrawContext ctx{};
+  ctx.soldier_index = 7U;
+  CreatureGraphInputs inputs;
+  inputs.ctx = &ctx;
+  EXPECT_EQ(build_base_graph_output(inputs, {}).instance_index, 7U)
+      << "or all the horses of a troop would be taken for one";
+}
+
 TEST(CreatureRenderBatch, StartsEmpty) {
   CreatureRenderBatch const batch;
   EXPECT_TRUE(batch.empty());
@@ -560,7 +568,7 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   Render::GL::HumanoidVariant variant{};
   variant.weathering = 0.35F;
   variant.grime = 0.20F;
-  variant.bloodiness = 0.10F;
+  variant.paint_lost = 0.10F;
   variant.pattern_seed = 0.75F;
   Render::GL::HumanoidAnimationContext const anim{};
 
@@ -570,7 +578,7 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   auto const& req = batch.requests()[0];
   EXPECT_FLOAT_EQ(req.wear_params.x(), variant.weathering);
   EXPECT_FLOAT_EQ(req.wear_params.y(), variant.grime);
-  EXPECT_FLOAT_EQ(req.wear_params.z(), variant.bloodiness);
+  EXPECT_FLOAT_EQ(req.wear_params.z(), variant.paint_lost);
   EXPECT_FLOAT_EQ(req.wear_params.w(), variant.pattern_seed);
 }
 

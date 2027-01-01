@@ -1,5 +1,6 @@
 #include "render/frame/camera_visibility.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "scene/camera.h"
@@ -19,6 +20,22 @@ auto CameraVisibility::is_position_visible(float world_x,
 auto CameraVisibility::is_position_visible(const QVector3D& position,
                                            float radius) const -> bool {
   return is_position_visible(position.x(), position.y(), position.z(), radius);
+}
+
+auto CameraVisibility::is_band_visible(const QVector3D& start,
+                                       const QVector3D& end,
+                                       float radius) const -> bool {
+  // Balls as far apart as they are wide, each large enough to fill the gap to the next.
+  const float width = std::max(radius, 0.1F);
+  const int steps =
+      std::max(static_cast<int>(std::ceil((end - start).length() / width)), 1);
+  for (int i = 0; i <= steps; ++i) {
+    const float share = static_cast<float>(i) / static_cast<float>(steps);
+    if (is_position_visible(start + (end - start) * share, 1.2F * width)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 auto CameraVisibility::is_entity_visible(float world_x,

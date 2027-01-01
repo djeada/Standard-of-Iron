@@ -63,9 +63,22 @@ public:
     GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
   };
 
-  struct TerrainUniforms {
+  // What terrain_chunk.vert places the vertices by.
+  struct TerrainShapeUniforms {
     GL::Shader::UniformHandle mvp{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle model{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle noise_offset{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle height_noise_strength{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle height_noise_frequency{GL::Shader::InvalidUniform};
+
+    void find_in(GL::Shader& shader);
+    void set(GL::Shader& shader,
+             const TerrainSurfaceCmd& surface,
+             const QMatrix4x4& view_proj) const;
+  };
+
+  struct TerrainUniforms {
+    TerrainShapeUniforms shape;
     GL::Shader::UniformHandle ground_type{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle grass_primary{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle grass_secondary{GL::Shader::InvalidUniform};
@@ -74,7 +87,6 @@ public:
     GL::Shader::UniformHandle rock_low{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle rock_high{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle tint{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle noise_offset{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle tile_size{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle macro_noise_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle detail_noise_scale{GL::Shader::InvalidUniform};
@@ -82,8 +94,6 @@ public:
     GL::Shader::UniformHandle slope_rock_sharpness{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle soil_blend_height{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle soil_blend_sharpness{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle height_noise_strength{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle height_noise_frequency{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle ambient_boost{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle rock_detail_strength{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle horizon_dressing{GL::Shader::InvalidUniform};
@@ -134,6 +144,9 @@ public:
   void draw_grass(ScatterRun run, PipelineDrawContext& context);
 
   void draw_surfaces(const PreparedBatch& prepared, PipelineDrawContext& context);
+  // Where draw_surfaces() would paint, to the last bit of the depth, for next to
+  // nothing.
+  void draw_depth(const PreparedBatch& prepared, PipelineDrawContext& context);
 
   void sync_noise_atlas(const TerrainNoiseRequest& request);
 
@@ -145,10 +158,12 @@ private:
   GL::Shader* m_grass_shader = nullptr;
   GL::Shader* m_terrain_shader = nullptr;
   GL::Shader* m_terrain_baked_shader = nullptr;
+  GL::Shader* m_depth_shader = nullptr;
 
   GrassUniforms m_grass_uniforms;
   TerrainUniforms m_terrain_uniforms;
   TerrainUniforms m_terrain_baked_uniforms;
+  TerrainShapeUniforms m_depth_uniforms;
 
   [[nodiscard]] auto
   terrain_uniforms_for(const GL::Shader& shader) const -> const TerrainUniforms& {
@@ -158,7 +173,8 @@ private:
 
   VertexArrayHandle m_grass_vao;
   BufferHandle m_grass_vertex_buffer;
-  GLsizei m_grass_vertex_count = 0;
+  BufferHandle m_grass_index_buffer;
+  GLsizei m_grass_index_count = 0;
 
   GL::ShaderCache* m_shader_cache = nullptr;
 
@@ -176,7 +192,6 @@ private:
 
   void set_surface_uniforms(GL::Shader& shader,
                             const TerrainSurfaceCmd& single,
-                            const QMatrix4x4& mvp,
                             const QVector3D& camera_position,
                             PipelineDrawContext& context);
 };

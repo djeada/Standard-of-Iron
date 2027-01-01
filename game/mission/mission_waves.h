@@ -30,6 +30,7 @@ build_pending_mission_events(const Game::Mission::MissionDefinition& mission)
 [[nodiscard]] auto
 wave_incoming_announcement(const PendingMissionWave& wave) -> QString;
 [[nodiscard]] auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString;
+[[nodiscard]] auto wave_display_name(const PendingMissionWave& wave) -> QString;
 [[nodiscard]] auto
 all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString;
 

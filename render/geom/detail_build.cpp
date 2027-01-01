@@ -19,6 +19,7 @@
 #include "render/geom/detail_facets.h"
 #include "render/geom/detail_moving.h"
 #include "render/geom/triple.h"
+#include "utils/sort_by_key.h"
 
 namespace Render::GL {
 
@@ -496,9 +497,7 @@ private:
           (part.closed ? 1.0F : k_grown_leaf) * error / std::max(part.size[0], 1.0e-6F);
       return part.area * growth * growth;
     };
-    std::sort(together.begin(), together.end(), [&](std::size_t a, std::size_t b) {
-      return std::pair(-room(a), a) < std::pair(-room(b), b);
-    });
+    Utils::sort_by_key(together, [&](std::size_t i) { return std::pair(-room(i), i); });
     std::size_t kept = 0;
     float covered = 0.0F;
     for (float possible = 0.0F; kept < together.size() && possible < wanted; ++kept) {

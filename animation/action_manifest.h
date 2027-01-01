@@ -52,8 +52,10 @@ struct HumanoidHitReactionActionInputs {
   float reaction_time{0.0F};
   float reaction_duration{0.0F};
   float intensity{0.0F};
-  float knockback_x{0.0F};
-  float knockback_z{0.0F};
+  // The way the body gives, and how far the blow wrings it round, from -1 to 1.
+  float direction_x{0.0F};
+  float direction_z{0.0F};
+  float twist{0.0F};
 };
 
 struct HumanoidCastActionInputs {
@@ -102,6 +104,7 @@ struct HumanoidActionSample {
   float hit_reaction_progress{0.0F};
   float hit_recoil_x{0.0F};
   float hit_recoil_z{0.0F};
+  float hit_twist{0.0F};
 
   bool is_constructing{false};
   float construction_progress{0.0F};

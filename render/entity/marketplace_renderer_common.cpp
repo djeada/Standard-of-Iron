@@ -36,7 +36,6 @@ void register_marketplace_renderer_variant(EntityRendererRegistry& registry,
         if (state == BuildingState::Normal && config.nation_slug == "carthage") {
           submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
         }
-        draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
 

@@ -32,7 +32,7 @@ Item {
     property int bottom_panel_height: bottomPanel.height
 
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height
-    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : 0
+    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : foeTablet.reach
 
     readonly property int left_stack_bottom: left_stack.height > 0 ? Math.round(left_stack.y + left_stack.height) : 0
     readonly property int left_stack_right: left_stack.height > 0 ? Math.round(left_stack.x + left_stack.width) : 0
@@ -46,7 +46,9 @@ Item {
 
     readonly property bool commander_message_showing: commanderMessage.showing
 
-    readonly property int right_message_bottom: commanderMessage.showing ? Math.round(commanderMessage.y + commanderMessage.height) : hud.right_stack_bottom
+    // Keep the subtitle's space through its fade, including when a rescue
+    // notice arrives on the same frame as the commander's line.
+    readonly property int right_message_bottom: commanderMessage.visible && (commanderMessage.showing || commanderMessage.opacity > 0) ? Math.max(hud.right_stack_bottom, Math.ceil(commanderMessage.y + commanderMessage.height)) : hud.right_stack_bottom
 
     readonly property int right_column_bottom: hud.appeal_docked && allyAppeals.height > 0 ? Math.round(allyAppeals.y + allyAppeals.height) : hud.right_message_bottom
 
@@ -91,7 +93,7 @@ Item {
 
     readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : 0
 
-    readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : hud.modal_panel
+    readonly property Item keyboard_owner: watchEpilogue.visible ? watchEpilogue : (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : hud.modal_panel
 
     function equipment_key(command, dx, dy) {
         return rpgFpvOverlay.visible && rpgFpvOverlay.equipment_key(command, dx, dy);
@@ -167,6 +169,7 @@ Item {
     signal return_to_main_menu_requested
     signal campaign_requested
     signal retry_requested
+    signal checkpoint_requested(string slot_name)
     signal hud_became_visible
     signal help_requested
 
@@ -202,12 +205,8 @@ Item {
         if (hud.blocks_edge_scroll(x, y))
             return true;
         if (y > (hud.height - hud.bottom_panel_height)) {
-            var bottomHud = bottomPanelLoader.item;
-            if (bottomHud && bottomHud.blocks_pointer) {
-                var local = hud.mapToItem(bottomHud, x, y);
-                return bottomHud.blocks_pointer(local.x, local.y);
-            }
-            return true;
+            const local = hud.wall && hud.wall.blocks_pointer ? hud.mapToItem(hud.wall, x, y) : null;
+            return !local || hud.wall.blocks_pointer(local.x, local.y);
         }
         var floating = [bridgeDefence.controls, cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, skirmishCard, objectivesCard, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
@@ -303,7 +302,6 @@ Item {
         visible: !hud.commander_rpg_mode && !hud.overlay_active && typeof game !== "undefined" && !game.is_loading && !game.is_spectator_mode && !game.victory_state
         orders: typeof game !== "undefined" ? game.orders : null
         projector: worldProjector
-        planning: hud.has_movable_units && !!orders && ((hud.current_command_mode === "normal" && orders.context_intent && ["move", "invalid"].includes(orders.context_intent.intent)) || (typeof game !== "undefined" && !!game.placement && game.placement.is_placing_formation))
     }
 
     // Only an item knows its window, so the timer and the connection below ask the HUD.
@@ -346,7 +344,7 @@ Item {
         visible: Core.UiPreferences.showFps
         text: ""
         color: Design.Theme.inkMuted
-        font.family: "monospace"
+        font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
     }
 
@@ -360,7 +358,8 @@ Item {
 
         objectName: "fieldMap"
         visible: hud.commander_rpg_mode && !hud.commander_finale && hud.width >= 620
-        width: Math.round(hud.height * 0.16)
+        // Leave the middle of narrow screens clear for the foe tablet.
+        width: Math.round(Math.min(hud.height * 0.16, hud.width * 0.20))
         height: width
         anchors.right: parent.right
         anchors.top: parent.top
@@ -463,7 +462,8 @@ Item {
         id: left_stack
 
         anchors.top: parent.top
-        anchors.topMargin: Design.Metrics.space8
+        // A long objective may extend past the left edge of the foe's shield.
+        anchors.topMargin: Design.Metrics.space8 + (hud.left_stack_right + Design.Metrics.space8 > foeTablet.x ? Math.ceil(foeTablet.reach) : 0)
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
         z: 1
@@ -608,6 +608,7 @@ Item {
         QuestLog {
             id: questLog
 
+            companionLine: watchField.companionLine
             directControl: hud.commander_rpg_mode
             width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
 
@@ -629,7 +630,7 @@ Item {
             property var status: ({})
             readonly property string mode: hud.skirmish ? game.setup.skirmish_mode || "elimination" : ""
             readonly property bool checkpoints: hud.skirmish && (mode === "domination" || game.setup.checkpoint_income === true)
-            readonly property string task: mode === "assassination" ? qsTr("Defeat all enemy commanders. Keep an allied commander alive.") : mode === "domination" ? qsTr("Hold all neutral camps for 90 seconds or eliminate the enemy.") : qsTr("Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.")
+            readonly property string task: mode === "assassination" ? qsTr("Defeat all enemy commanders. Keep an allied commander alive.") : mode === "domination" ? qsTr("Hold all neutral camps for 90 seconds or eliminate the enemy.") + " " + qsTr("Protect your commander and barracks.") : qsTr("Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.")
             objectName: "skirmishObjectives"
             visible: hud.skirmish && !hud.commander_rpg_mode && !formationPanel.placing && !game.is_loading && game.victory_state === ""
             width: Math.min(Design.A11y.scaled(hud.skirmish_expanded ? 295 : 170), hud.width * 0.34)
@@ -854,7 +855,7 @@ Item {
         anchors.horizontalCenterOffset: -hud.appeal_clearance_shift
         anchors.right: hud.appeal_docked ? parent.right : undefined
         anchors.rightMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: hud.appeal_docked ? Math.max(Design.Metrics.space8, hud.right_message_bottom + Design.Metrics.space8) : Design.Metrics.space8
+        anchors.topMargin: (hud.appeal_docked ? hud.right_message_bottom : foeTablet.reach) + Design.Metrics.space8
 
         gate: !hud.commander_rpg_mode
 
@@ -987,7 +988,7 @@ Item {
         camera: typeof game !== 'undefined' ? game.camera : null
         topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
-        active: bridgeDefence.tracking || fieldMarks.active || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+        active: bridgeDefence.tracking || fieldMarks.tracking || floatingNumbers.tracking || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking || watchField.visible
     }
 
     BridgeDefence {
@@ -1012,6 +1013,18 @@ Item {
         rightInset: hud.field_map_inset
     }
 
+    WatchField {
+        id: watchField
+
+        anchors.fill: parent
+        projector: worldProjector
+        tale: questLog.tale
+        reading: commanderMessage.showing || hud.game_is_paused
+        visible: questLog.visible && !hud.overlay_active && !!tale.active
+        leftInset: hud.left_stack_right
+        rightInset: hud.field_map_inset
+    }
+
     RpgFpvOverlay {
         id: rpgFpvOverlay
         anchors.fill: parent
@@ -1026,7 +1039,18 @@ Item {
         commander: typeof game !== 'undefined' && game !== null ? game.commander : null
         projector: worldProjector
         plantingFlag: hud.commander_rally_overlay_blocked
+        foeReach: foeTablet.reach
         visible: hud.commander_rpg_mode && !hud.commander_finale
+    }
+
+    FoeTablet {
+        id: foeTablet
+
+        objectName: "foeTablet"
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        unit: Math.min(WallStyle.unit_for(hud.height), hud.width / 1290)
+        foe: match_facts.game_ready() && game.victory_state === "" && !hud.overlay_active && !hud.commander_finale && !hud.commander_equipment_open ? game.activity.great_foe : null
     }
 
     RpgFinaleOverlay {
@@ -1068,7 +1092,8 @@ Item {
         combatEnabled: Design.A11y.damageNumbers
         tacticsEnabled: !hud.commander_rpg_mode && !hud.commander_finale && !hud.overlay_active && (typeof game === "undefined" || game.victory_state === "")
         economyEnabled: Design.A11y.economyNumbers
-        visible: !hud.commander_rally_overlay_blocked
+        // The lens leaves the field it stood over.
+        visible: !hud.commander_rally_overlay_blocked && !hud.commander_finale
     }
 
     CommanderMessagePanel {
@@ -1085,8 +1110,20 @@ Item {
         z: 200
     }
 
+    WatchEpilogue {
+        id: watchEpilogue
+
+        anchors.fill: parent
+        z: 300
+        won: hudVictory.victoryState === "victory" && !!watchField.tale.active
+        waiting: hudVictory.performanceActive
+        sonAlive: watchField.sonAlive
+    }
+
     HUDVictory {
         id: hudVictory
+
+        storyHeld: watchEpilogue.pending
 
         anchors.fill: parent
         strip_top_margin: Design.Metrics.space8
@@ -1098,6 +1135,9 @@ Item {
         }
         onRetry_requested: {
             hud.retry_requested();
+        }
+        onCheckpoint_requested: function (slot_name) {
+            hud.checkpoint_requested(slot_name);
         }
 
         Connections {

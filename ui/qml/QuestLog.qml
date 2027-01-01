@@ -9,6 +9,12 @@ Design.IronPanel {
     property var mission: (typeof game !== 'undefined' && game && game.mission) ? game.mission : null
     readonly property bool has_quests: mission !== null && mission.outposts_limit > 0
     readonly property var watch: (mission && mission.watch) || ({})
+    readonly property var tale: watch.tale || ({})
+    readonly property string rallyKey: {
+        var revision = InputBindings.revision;
+        return InputBindings.display_shortcut_for("commander.rally") || InputBindings.display_shortcut_for("commander.rally", 1) || "";
+    }
+    property string companionLine: ""
     property bool directControl: false
     property string tracked: ""
     readonly property var candidates: (watch.sites || []).filter(function (site) {
@@ -62,16 +68,32 @@ Design.IronPanel {
         var site = root.target;
         if (!site.name)
             return "";
+        if (site.contested)
+            return site.progress ? qsTr("Contested · bring reinforcements · %1%").arg(site.progress) : qsTr("Contested · bring reinforcements");
+        if (site.progress && site.receding)
+            return qsTr("Return inside the ring · %1%").arg(site.progress);
         if (site.progress)
             return qsTr("Hold your ground · %1%").arg(site.progress);
-        if (site.post)
-            return site.lost ? qsTr("Retake the post") : qsTr("Hold the post to recruit %1 squads").arg(site.squads);
+        if (site.post) {
+            if (site.lost || !site.squads)
+                return qsTr("Retake the post");
+            return qsTr("Hold within %1 m to recruit %2 squads").arg(site.radius).arg(site.squads);
+        }
         if (site.cleared)
             return qsTr("Stand by the shrine to purify it");
+        if (site.next_rising > 0 && tale.stones && tale.stones.length)
+            return qsTr("Stand by each burial stone for 1 s · %1 s left").arg(site.next_rising);
         if (site.next_rising > 0)
             return qsTr("Next rising in %1 s").arg(site.next_rising);
         if (site.awakened)
             return qsTr("Rising %1/%2 · Squads left %3").arg(site.wave).arg(site.waves).arg(site.guardians);
+        if (site.id === "shrine_sentinels" && tale.muster && tale.muster.x !== undefined) {
+            if (tale.sounded)
+                return qsTr("%1/%2 squads gathered · advance when ready").arg(tale.present).arg(tale.total);
+            if (tale.atHorn && directControl && rallyKey)
+                return qsTr("Press %1 to rally the survivors").arg(rallyKey);
+            return qsTr("Rally at the Iron Way or advance to the shrine");
+        }
         return site.hold ? qsTr("Defeat the guardians and hold the shrine") : qsTr("Defeat the guardians");
     }
 
@@ -123,9 +145,20 @@ Design.IronPanel {
             Layout.fillWidth: true
             text: root.order()
             wrapMode: Text.WordWrap
-            color: root.target.progress ? Design.Theme.ink : Design.Theme.ink
+            color: root.target.contested || root.target.receding ? Design.Theme.rubric : Design.Theme.ink
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
+        }
+
+        Text {
+            visible: text.length > 0
+            Layout.fillWidth: true
+            text: root.companionLine
+            wrapMode: Text.WordWrap
+            color: Design.Theme.inkMuted
+            font.family: Design.Typography.family
+            font.pixelSize: Design.Typography.caption
+            font.italic: true
         }
 
         Rectangle {
@@ -136,7 +169,7 @@ Design.IronPanel {
             Rectangle {
                 height: parent.height
                 width: parent.width * (root.target.progress || 0) / 100
-                color: Design.Theme.ink
+                color: root.target.contested || root.target.receding ? Design.Theme.rubric : Design.Theme.ink
             }
         }
 

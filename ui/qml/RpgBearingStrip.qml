@@ -5,8 +5,6 @@ Item {
     id: root
 
     property var bearings: []
-    // Who is named on the wall at the foot of the screen.
-    property string opponentName: ""
     property string district: ""
     readonly property var districtNames: ({
             "emporium_quay": qsTr("Emporium quay"),
@@ -332,9 +330,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.bottom
         anchors.topMargin: Math.round(6 * root.unit)
-        width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
+        width: Math.min(root.width, captionLabel.fullWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
-        opacity: entry !== null ? (!root.opponentName || root.opponentName !== entry.label ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
+        opacity: entry !== null || arrival.running ? 1.0 : 0.0
         visible: opacity > 0.0
 
         Behavior on opacity  {
@@ -343,14 +341,13 @@ Item {
             }
         }
 
-        Lime {
+        Inscription {
             id: captionLabel
 
             objectName: "rpgBearingCaptionLabel"
 
             anchors.centerIn: parent
             width: parent.width - Math.round(18 * root.unit)
-            horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: caption.entry !== null ? root.caption_for(caption.entry) : arrival.running ? arrival.name : ""
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.lime

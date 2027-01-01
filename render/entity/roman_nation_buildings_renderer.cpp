@@ -351,14 +351,11 @@ void register_one(EntityRendererRegistry& registry,
                   std::string_view nation_slug,
                   RomanBuilding which) {
   const bool castra = which == RomanBuilding::Castra;
-  const QVector3D scale =
-      castra ? Castra::k_selection_scale : Fabrica::k_selection_scale;
-  const BuildingSelectionStyle selection{scale.x(), scale.z()};
   register_building_renderer(
       registry,
       nation_slug,
       castra ? "castra" : "fabrica",
-      [castra, selection, set = static_cast<const BuildingArchetypeSet*>(nullptr)](
+      [castra, set = static_cast<const BuildingArchetypeSet*>(nullptr)](
           const DrawContext& ctx,
           const EntityPresentation& presentation,
           ISubmitter& out) mutable {
@@ -376,7 +373,6 @@ void register_one(EntityRendererRegistry& registry,
             set->for_state(state),
             roman_town_palette(
                 team, static_cast<std::uint32_t>(ctx.entity->get_id()), state));
-        draw_building_selection_overlay(out, ctx, selection);
         if (state == BuildingState::Destroyed) {
           return;
         }

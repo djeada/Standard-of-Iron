@@ -17,6 +17,7 @@ enum class MovementGate : std::uint8_t {
   MeleeLock,
   // A lone man in the middle of a blow a player can see from the ground.
   MidBlow,
+  RushWindup,
   BuilderBypass,
   OnWall,
   OnRaft,

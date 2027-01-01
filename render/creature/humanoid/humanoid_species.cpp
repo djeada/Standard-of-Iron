@@ -8,8 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
-#include "animation/bpat/bpat_format.h"
 #include "render/creature/humanoid/asset/humanoid_hand_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -51,84 +51,33 @@ auto humanoid_fill_roles(const void* variant,
 }
 
 void describe_humanoid_assets(std::span<RCP::CreatureAsset> assets) {
-  RCP::CreatureAsset humanoid{};
-  humanoid.id = RCP::k_humanoid_asset;
-  humanoid.debug_name = "humanoid.v1";
-  humanoid.kind = RCP::CreatureKind::Humanoid;
-  humanoid.bpat_species_id = Render::Creature::Bpat::k_species_humanoid;
-  humanoid.spec = &Render::Humanoid::humanoid_creature_spec();
-  humanoid.body_variant_spec =
-      &Render::Humanoid::humanoid_creature_spec_for_body_variant;
-  humanoid.topology = &humanoid.spec->topology;
-  humanoid.blend_profile = &Render::Humanoid::k_humanoid_blend_profile;
-  humanoid.body_pose_probe = &Render::Humanoid::record_humanoid_body_pose;
-  humanoid.role_count =
-      static_cast<std::uint8_t>(Render::Humanoid::k_humanoid_role_count);
-  humanoid.max_bones = static_cast<std::uint8_t>(Render::Humanoid::k_bone_count);
-  humanoid.bind_palette = &humanoid_bind;
-  humanoid.fill_role_colors = &humanoid_fill_roles;
-  assets[RCP::k_humanoid_asset] = humanoid;
-
-  RCP::CreatureAsset sword{};
-  sword.id = RCP::k_humanoid_sword_asset;
-  sword.debug_name = "humanoid.sword_ready.v1";
-  sword.kind = RCP::CreatureKind::Humanoid;
-  sword.bpat_species_id = Render::Creature::Bpat::k_species_humanoid_sword;
-  sword.spec = &Render::Humanoid::humanoid_creature_spec();
-  sword.body_variant_spec = &Render::Humanoid::humanoid_creature_spec_for_body_variant;
-  sword.topology = &sword.spec->topology;
-  sword.blend_profile = &Render::Humanoid::k_humanoid_blend_profile;
-  sword.body_pose_probe = &Render::Humanoid::record_humanoid_body_pose;
-  sword.role_count = static_cast<std::uint8_t>(Render::Humanoid::k_humanoid_role_count);
-  sword.max_bones = static_cast<std::uint8_t>(Render::Humanoid::k_bone_count);
-  sword.bind_palette = &humanoid_bind;
-  sword.fill_role_colors = &humanoid_fill_roles;
-  assets[RCP::k_humanoid_sword_asset] = sword;
-
-  RCP::CreatureAsset spear{};
-  spear.id = RCP::k_humanoid_spear_asset;
-  spear.debug_name = "humanoid.spear_ready.v1";
-  spear.kind = RCP::CreatureKind::Humanoid;
-  spear.bpat_species_id = Render::Creature::Bpat::k_species_humanoid_spear;
-  spear.spec = &Render::Humanoid::humanoid_creature_spec();
-  spear.body_variant_spec = &Render::Humanoid::humanoid_creature_spec_for_body_variant;
-  spear.topology = &spear.spec->topology;
-  spear.blend_profile = &Render::Humanoid::k_humanoid_blend_profile;
-  spear.body_pose_probe = &Render::Humanoid::record_humanoid_body_pose;
-  spear.role_count = static_cast<std::uint8_t>(Render::Humanoid::k_humanoid_role_count);
-  spear.max_bones = static_cast<std::uint8_t>(Render::Humanoid::k_bone_count);
-  spear.bind_palette = &humanoid_bind;
-  spear.fill_role_colors = &humanoid_fill_roles;
-  assets[RCP::k_humanoid_spear_asset] = spear;
-
-  RCP::CreatureAsset skeleton{};
-  skeleton.id = RCP::k_skeleton_humanoid_asset;
-  skeleton.debug_name = "humanoid.skeleton.v1";
-  skeleton.kind = RCP::CreatureKind::Humanoid;
-  skeleton.bpat_species_id = Render::Creature::Bpat::k_species_humanoid_skeleton;
-  skeleton.spec = &Render::Humanoid::skeleton_humanoid_creature_spec();
-  skeleton.topology = &skeleton.spec->topology;
-  skeleton.blend_profile = &Render::Humanoid::k_humanoid_blend_profile;
-  skeleton.body_pose_probe = &Render::Humanoid::record_humanoid_body_pose;
-  skeleton.role_count =
-      static_cast<std::uint8_t>(Render::Humanoid::k_humanoid_role_count);
-  skeleton.max_bones = static_cast<std::uint8_t>(Render::Humanoid::k_bone_count);
-  skeleton.bind_palette = &humanoid_bind;
-  skeleton.fill_role_colors = &humanoid_fill_roles;
-  assets[RCP::k_skeleton_humanoid_asset] = skeleton;
-
-  RCP::CreatureAsset caster = humanoid;
-  caster.id = RCP::k_caster_humanoid_asset;
-  caster.debug_name = "humanoid.caster.v1";
-  caster.bpat_species_id = Render::Creature::Bpat::k_species_humanoid_caster;
-  assets[RCP::k_caster_humanoid_asset] = caster;
-
-  RCP::CreatureAsset stave_caster = humanoid;
-  stave_caster.id = RCP::k_stave_caster_humanoid_asset;
-  stave_caster.debug_name = "humanoid.stave_caster.v1";
-  stave_caster.bpat_species_id =
-      Render::Creature::Bpat::k_species_humanoid_stave_caster;
-  assets[RCP::k_stave_caster_humanoid_asset] = stave_caster;
+  auto describe = [&](RCP::CreatureAssetId id, std::string_view debug_name) {
+    auto& asset = assets[id];
+    asset.id = id;
+    asset.kind = RCP::CreatureKind::Humanoid;
+    asset.bpat_species_id = id;
+    asset.debug_name = debug_name;
+    if (id == RCP::k_skeleton_humanoid_asset) {
+      asset.spec = &skeleton_humanoid_creature_spec();
+      asset.body_variant_spec = nullptr;
+    } else {
+      asset.spec = &humanoid_creature_spec();
+      asset.body_variant_spec = &humanoid_creature_spec_for_body_variant;
+    }
+    asset.topology = &asset.spec->topology;
+    asset.blend_profile = &k_humanoid_blend_profile;
+    asset.body_pose_probe = &record_humanoid_body_pose;
+    asset.role_count = static_cast<std::uint8_t>(k_humanoid_role_count);
+    asset.max_bones = static_cast<std::uint8_t>(k_bone_count);
+    asset.bind_palette = &humanoid_bind;
+    asset.fill_role_colors = &humanoid_fill_roles;
+  };
+  describe(RCP::k_humanoid_asset, "humanoid.v1");
+  describe(RCP::k_humanoid_sword_asset, "humanoid.sword_ready.v1");
+  describe(RCP::k_humanoid_spear_asset, "humanoid.spear_ready.v1");
+  describe(RCP::k_skeleton_humanoid_asset, "humanoid.skeleton.v1");
+  describe(RCP::k_caster_humanoid_asset, "humanoid.caster.v1");
+  describe(RCP::k_stave_caster_humanoid_asset, "humanoid.stave_caster.v1");
 }
 
 constexpr std::array<std::size_t, 2> k_humanoid_foot_bones{

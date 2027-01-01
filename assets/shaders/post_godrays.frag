@@ -1,10 +1,10 @@
 #version 330 core
 #include "environment_lighting.glsl"
+#include "post_depth.glsl"
 
 in vec2 v_uv;
 
 uniform sampler2D u_depth;
-uniform vec2 u_depth_range;
 uniform vec2 u_sun_screen;
 uniform float u_sun_visibility;
 
@@ -20,12 +20,7 @@ const float k_source_falloff = 1.10;
 float sky_mask(vec2 uv) {
   vec2 clamped = clamp(uv, vec2(0.0), vec2(1.0));
   float raw = texture(u_depth, clamped).r;
-  float ndc = raw * 2.0 - 1.0;
-  float near_plane = u_depth_range.x;
-  float far_plane = u_depth_range.y;
-  float linear = (2.0 * near_plane * far_plane) /
-                 (far_plane + near_plane - ndc * (far_plane - near_plane));
-  float sky = step(far_plane * k_sky_depth_fraction, linear);
+  float sky = step(u_depth_range.y * k_sky_depth_fraction, soi_linear_depth(raw));
   float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
   return sky * inside;
 }

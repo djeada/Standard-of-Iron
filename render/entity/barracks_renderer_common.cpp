@@ -92,7 +92,6 @@ void register_barracks_renderer_variant(EntityRendererRegistry& registry,
             ctx, out, punic, config.grounds, presentation.barracks);
         submit_ambient_people(
             ctx, out, punic, config.people, config.walk_surfaces, "barracks");
-        draw_building_selection_overlay(out, ctx, config.selection);
       },
       PresentationSystems{barracks_activity_presentation()});
 }

@@ -209,11 +209,11 @@ void main() {
   vec2 blade_dir = a_uv.zw;
   vec2 blade_right = vec2(-blade_dir.y, blade_dir.x);
   vec2 across_world = width_axis.xz * blade_right.x + lean_axis.xz * blade_right.y;
-  vec4 base_clip = u_view_proj * vec4(base_pos, 1.0);
-  vec4 side_clip =
-      base_clip +
-      (u_view_proj[0] * across_world.x + u_view_proj[2] * across_world.y) * blade_width;
-  vec4 top_clip = base_clip + u_view_proj[1] * blade_height;
+  vec4 base_clip = u_frame_view_proj * vec4(base_pos, 1.0);
+  vec4 side_clip = base_clip + (u_frame_view_proj[0] * across_world.x +
+                                u_frame_view_proj[2] * across_world.y) *
+                                   blade_width;
+  vec4 top_clip = base_clip + u_frame_view_proj[1] * blade_height;
 
   float safe_w = max(abs(base_clip.w), 1e-4);
   vec2 base_ndc = base_clip.xy / safe_w;
@@ -221,8 +221,8 @@ void main() {
                           u_viewport_size * 0.5);
   if (is_flower) {
     // All petals share a single stem. Keep one radius for the flower head.
-    width_px = length(vec2(u_view_proj[0].x, u_view_proj[2].x)) * blade_width *
-               u_viewport_size.x * 0.5 / safe_w;
+    width_px = length(vec2(u_frame_view_proj[0].x, u_frame_view_proj[2].x)) *
+               blade_width * u_viewport_size.x * 0.5 / safe_w;
   }
   float height_px = length((top_clip.xy / max(abs(top_clip.w), 1e-4) - base_ndc) *
                            u_viewport_size * 0.5);
@@ -348,5 +348,5 @@ void main() {
   v_edge_softness = clamp(1.0 / max(width_px * widen * taper, 0.35), 0.04, 1.0);
 
   v_world_pos = world_pos;
-  gl_Position = u_view_proj * vec4(world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(world_pos, 1.0));
 }

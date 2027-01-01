@@ -40,10 +40,12 @@ public:
   [[nodiscard]] auto look() -> BattlefieldLook& { return m_look; }
   [[nodiscard]] auto motion() const -> const PacedMotion& { return m_motion; }
 
-  void refresh_focus(ViewModels::ActivityViewModel& activity, bool commander_active);
+  // `led_commander` is the one the player leads in person, or nobody.
+  void refresh_focus(ViewModels::ActivityViewModel& activity,
+                     Engine::Core::EntityID led_commander);
   void update_targets(float dt,
                       ViewModels::ActivityViewModel& activity,
-                      bool commander_active,
+                      Engine::Core::EntityID led_commander,
                       const Session::EnvironmentRuntime& environment,
                       const HoverTracker* hover);
 
@@ -58,8 +60,9 @@ public:
   void clear();
 
 private:
-  [[nodiscard]] auto focus_inputs(ViewModels::ActivityViewModel& activity,
-                                  bool commander_active) const -> World::FocusInputs;
+  [[nodiscard]] auto
+  focus_inputs(ViewModels::ActivityViewModel& activity,
+               Engine::Core::EntityID led_commander) const -> World::FocusInputs;
 
   const ClientContext& m_client;
   BattlefieldLook m_look;

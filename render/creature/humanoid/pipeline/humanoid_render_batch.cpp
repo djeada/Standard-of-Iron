@@ -51,7 +51,7 @@ auto variant_hash(const Render::GL::HumanoidVariant& variant) noexcept
   h = hash_combine(h, hash_float(variant.scarring));
   h = hash_combine(h, hash_float(variant.weathering));
   h = hash_combine(h, hash_float(variant.grime));
-  h = hash_combine(h, hash_float(variant.bloodiness));
+  h = hash_combine(h, hash_float(variant.paint_lost));
   h = hash_combine(h, hash_float(variant.pattern_seed));
   return h;
 }
@@ -214,9 +214,6 @@ void add_humanoid(CreatureRenderBatch& batch,
       reuse.handle != Render::Creature::k_invalid_creature_render_asset_handle;
   if (cached_asset) {
     req.render_asset_handle = reuse.handle;
-    if (output.pass_intent == RenderPassIntent::Main) {
-      ++Render::Profiling::global_profile().render_asset_cache_hits;
-    }
   } else {
     bool created_handle = false;
     auto& profile = Render::Profiling::global_profile();
@@ -251,7 +248,7 @@ void add_humanoid(CreatureRenderBatch& batch,
   }
   req.wear_params = QVector4D(variant.weathering,
                               variant.grime,
-                              variant.bloodiness,
+                              variant.paint_lost,
                               variant.pattern_seed + soldier_skin_variant(output));
   apply_character_motion(req, output, anim, selection);
   req.full_body_blend.archetype = selection.full_body_blend.archetype;
@@ -272,7 +269,7 @@ void add_humanoid(CreatureRenderBatch& batch,
   req.upper_body_overlay.mode = selection.upper_body_overlay.mode;
   req.upper_body_overlay.stride_blend = selection.upper_body_overlay.stride_blend;
   req.transition = selection.transition;
-  batch.add_request(req);
+  batch.add_request(std::move(req));
 }
 
 void add_humanoid(CreatureRenderBatch& batch, const PreparedHumanoidBodyState& state) {

@@ -308,6 +308,21 @@ auto face_about_in_place(Engine::Core::Entity& entity) -> bool {
   return true;
 }
 
+auto man_nearest_to(const Engine::Core::Entity& entity,
+                    const QVector3D& point) -> std::optional<QVector3D> {
+  if (!has_formation_slots(entity)) {
+    return std::nullopt;
+  }
+  auto const men = soldier_spatial_anchors(entity);
+  if (men.empty()) {
+    return std::nullopt;
+  }
+  auto const& nearest = *std::ranges::min_element(men, {}, [&](auto const& man) {
+    return std::hypot(man.world_x - point.x(), man.world_z - point.z());
+  });
+  return QVector3D(nearest.world_x, point.y(), nearest.world_z);
+}
+
 auto man_in_the_middle(const Engine::Core::Entity& entity,
                        float height) -> std::optional<QVector3D> {
   if (!has_formation_slots(entity)) {
@@ -338,25 +353,15 @@ auto blast_reaches(const Engine::Core::Entity& entity,
   if (transform == nullptr) {
     return false;
   }
-  auto const inside = [&](float x, float z) {
-    float const dx = x - centre.x();
-    float const dz = z - centre.z();
-    return (dx * dx) + (dz * dz) <= radius * radius;
-  };
-  if (inside(transform->position.x, transform->position.z)) {
-    return true;
+  float const from_unit = std::hypot(transform->position.x - centre.x(),
+                                     transform->position.z - centre.z());
+  // Most units are settled without working out where each man stands.
+  if (from_unit <= radius || from_unit > radius + k_furthest_man) {
+    return from_unit <= radius;
   }
-  // No man strays further than this, so most units are settled without
-  // working out where each man stands.
-  constexpr float k_furthest_man = 8.0F;
-  if (std::hypot(transform->position.x - centre.x(),
-                 transform->position.z - centre.z()) > radius + k_furthest_man ||
-      !has_formation_slots(entity)) {
-    return false;
-  }
-  return std::ranges::any_of(soldier_spatial_anchors(entity), [&](auto const& man) {
-    return inside(man.world_x, man.world_z);
-  });
+  auto const man = man_nearest_to(entity, centre);
+  return man.has_value() &&
+         std::hypot(man->x() - centre.x(), man->z() - centre.z()) <= radius;
 }
 
 } // namespace Game::Systems::FormationCombat

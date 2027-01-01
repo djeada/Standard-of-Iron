@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../../../animation/clip_manifest.h"
 #include "../../core/component_core.h"
 #include "../../core/world.h"
 #include "../../util/planar_math.h"
@@ -82,6 +83,21 @@ auto step_into_blow(const Engine::Core::RpgCommanderActionComponent& action,
   float const ahead = 1.0F - before;
   float const longest = (std::abs(definition.step) + stretch) * ahead;
   return std::clamp(way, 0.0F, longest) * (now - before) / ahead;
+}
+
+auto planted_in_blow(const Engine::Core::RpgCommanderActionComponent* action) -> float {
+  auto const* blow = running_blow(action);
+  if (blow == nullptr || blow->step == 0.0F) {
+    return 0.0F;
+  }
+  auto const timing = action_timing(*blow);
+  return Animation::planted_in_blow(
+      {.anticipation_start = timing.windup,
+       .weapon_release = timing.strike,
+       .contact = 0.5F * (timing.strike + timing.strike_end),
+       .recover_unlocked = timing.recovery,
+       .exit_safe = timing.exit_safe},
+      action->normalized_action_time);
 }
 
 } // namespace Game::Systems::CombatActions

@@ -20,12 +20,21 @@ Item {
     signal accepted
     signal show_builtin
     signal refresh_requested
+    signal new_map_requested
 
     function reset() {
         map_thumbnails.cache = ({});
         map_thumbnails.queue = [];
         editor_error = "";
     }
+
+    function reveal_selection() {
+        list.currentIndex = root.current_index;
+        if (root.current_index >= 0)
+            list.positionViewAtIndex(root.current_index, ListView.Contain);
+    }
+
+    onCurrent_indexChanged: Qt.callLater(reveal_selection)
 
     MapThumbnails {
         id: map_thumbnails
@@ -106,14 +115,9 @@ Item {
                 anchors.fill: parent
                 model: root.catalog
                 spacing: Theme.spacingSmall
-                currentIndex: root.current_index
                 keyNavigationWraps: false
                 boundsBehavior: Flickable.StopAtBounds
                 visible: count > 0
-                onCurrentIndexChanged: {
-                    if (currentIndex >= 0)
-                        list.positionViewAtIndex(currentIndex, ListView.Contain);
-                }
 
                 ScrollBar.vertical: Design.IronScrollBar {
                     id: map_list_scroll_bar
@@ -295,13 +299,28 @@ Item {
             }
         }
 
-        StyledButton {
-            button_style: "small"
-            visible: root.show_player_maps
-            enabled: !root.maps_loading
+        RowLayout {
             Layout.fillWidth: true
-            text: qsTranslate("MapSelect", "Refresh")
-            onClicked: root.refresh_requested()
+            spacing: Theme.spacingSmall
+
+            StyledButton {
+                button_style: "small"
+                visible: root.show_player_maps
+                enabled: !root.maps_loading
+                Layout.fillWidth: true
+                text: qsTranslate("MapSelect", "Refresh")
+                onClicked: root.refresh_requested()
+            }
+
+            StyledButton {
+                objectName: "skirmishNewMap"
+                button_style: "small"
+                Layout.fillWidth: true
+                text: "+ " + qsTranslate("SkirmishMapGenerator", "New Map")
+                onClicked: root.new_map_requested()
+                Keys.onReturnPressed: root.new_map_requested()
+                Keys.onEnterPressed: root.new_map_requested()
+            }
         }
     }
 }

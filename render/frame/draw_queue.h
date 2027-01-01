@@ -1,10 +1,13 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -13,6 +16,7 @@
 #include "render/frame/draw_cmd_traits.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/frame_budget.h"
+#include "render/frame/vessel_wake.h"
 
 namespace Render::GL {
 
@@ -65,6 +69,16 @@ public:
 
   void submit_local_light(const LocalLight& light);
 
+  void submit_wake(const VesselWake& wake) {
+    if (m_wakes.size() < VesselWake::k_limit) {
+      m_wakes.push_back(wake);
+    }
+  }
+
+  [[nodiscard]] auto wakes() const noexcept -> const std::vector<VesselWake>& {
+    return m_wakes;
+  }
+
   void set_static_batch(const StaticBuildingBatch* batch) noexcept {
     m_static_batch = batch;
   }
@@ -94,10 +108,9 @@ public:
   template <typename CmdT,
             typename = std::enable_if_t<std::is_constructible_v<DrawCmd, CmdT&&>>>
   void submit(CmdT&& cmd) {
-    DrawCmd draw_cmd(std::forward<CmdT>(cmd));
-    record_submission_bucket(draw_cmd);
-    ++m_type_counts[draw_cmd.index()];
-    m_items.emplace_back(std::move(draw_cmd));
+    const DrawCmd& added = m_items.emplace_back(std::forward<CmdT>(cmd));
+    record_submission_bucket(added);
+    ++m_type_counts[added.index()];
   }
 
   using TypeCounts = std::array<std::uint32_t, k_draw_cmd_type_count>;
@@ -123,7 +136,12 @@ public:
     return m_sort_entries[i].key;
   }
 
-  void sort_for_batching();
+  // Without a view, blended meshes keep their submission order.
+  void sort_for_batching(const QVector3D& view_forward = {});
+
+  [[nodiscard]] auto only_low_priority_from(std::size_t batch) const noexcept -> bool {
+    return batch >= m_low_priority_begin && batch < m_prepared_batches.size();
+  }
 
   [[nodiscard]] auto can_batch_mesh(std::size_t sorted_idx_a,
                                     std::size_t sorted_idx_b) const -> bool;
@@ -153,10 +171,11 @@ private:
     std::uint64_t key = 0;
     std::array<std::uintptr_t, 4> resources{};
     std::uint32_t index = 0;
+    float negative_depth = 0.0F;
 
     [[nodiscard]] auto operator<(const SortEntry& other) const noexcept -> bool {
-      return std::tie(key, resources, index) <
-             std::tie(other.key, other.resources, other.index);
+      return std::tie(key, negative_depth, resources, index) <
+             std::tie(other.key, other.negative_depth, other.resources, other.index);
     }
   };
 
@@ -175,6 +194,7 @@ private:
     RiggedCreature = 2,
     Cylinder = 3,
     Fog = 4,
+    BlendedMesh = 5,
     TerrainScatterGrass = 8,
     TerrainScatterStone = 9,
     TerrainScatterPlant = 10,
@@ -192,14 +212,16 @@ private:
     PrimitiveCone = 29,
     Effect = 30,
     Grid = 31,
-    SelectionSmoke = 32,
     GroundMarker = 33,
     ModeIndicator = 34
   };
 
-  void sort_entries(std::size_t start, std::size_t end);
+  void fill_sort_entries(const SubmissionBucketSpan& span,
+                         const QVector3D& view_forward);
 
-  [[nodiscard]] auto sort_bucketed_ranges(std::size_t count) -> bool;
+  static void sort_entries(std::span<SortEntry> entries);
+
+  void sort_by_bucket();
 
   void populate_sort_identity_prefix(const DrawCmd& cmd, SortIdentity& identity) const;
 
@@ -208,10 +230,13 @@ private:
 
   [[nodiscard]] auto preserves_append_order(const DrawCmd& cmd) const -> bool;
 
+  // Of the command that was just added.
   void record_submission_bucket(const DrawCmd& cmd);
 
-  [[nodiscard]] auto compute_sort_entry(const DrawCmd& cmd,
-                                        std::uint32_t index) const -> SortEntry;
+  [[nodiscard]] auto
+  compute_sort_entry(const DrawCmd& cmd,
+                     std::uint32_t index,
+                     const QVector3D& view_forward) const -> SortEntry;
 
   void build_prepared_batches();
 
@@ -252,13 +277,18 @@ private:
   std::vector<DrawCmd> m_items;
   std::vector<SortEntry> m_sort_entries;
   std::vector<PreparedBatch> m_prepared_batches;
+  std::size_t m_low_priority_begin = 0;
   std::vector<SubmissionBucketSpan> m_submission_bucket_spans;
+  // Room for sort_by_bucket().
+  std::vector<SubmissionBucketSpan> m_spans_by_bucket;
+  std::vector<SortEntry> m_entries_by_bucket;
   bool m_submission_bucket_ordered = true;
   std::size_t m_items_high_water = 0;
   std::size_t m_prepared_high_water = 0;
   std::size_t m_submission_bucket_high_water = 0;
   std::size_t m_local_light_high_water = 0;
   std::vector<LocalLight> m_local_lights;
+  std::vector<VesselWake> m_wakes;
   TypeCounts m_type_counts{};
   const StaticBuildingBatch* m_static_batch = nullptr;
   LoadingDraws m_loading_draws;

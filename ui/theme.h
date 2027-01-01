@@ -39,7 +39,7 @@ public:
   static auto create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme*;
 
   // Everything the game writes is ink on limewash or parchment
-  // (ui/qml/design/Theme.qml); the dark tones dress the map editor's windows.
+  // (ui/qml/design/Theme.qml). Dark tones remain behind the battlefield.
   [[nodiscard]] static auto backgroundDeep() -> QColor;
   [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#191A1E"}; }
   [[nodiscard]] static auto panelIron() -> QColor { return {"#232429"}; }
@@ -90,6 +90,20 @@ public:
   Q_INVOKABLE QColor factionAccent(const QString& nation) const;
   [[nodiscard]] static auto nationEmblems() -> QVariantMap;
 
+  // The same colours for Qt Widgets, rich text and hand-painted tool HUDs.
+  struct ToolPalette {
+    QColor paper;
+    QColor ink;
+    QColor muted;
+    QColor rubric;
+    QColor pigment;
+    QColor good;
+    QColor warning;
+    QColor danger;
+    bool high_contrast;
+  };
+
+  [[nodiscard]] static auto toolPalette() -> ToolPalette;
   [[nodiscard]] static auto widgetStyleSheet() -> QString;
 
 signals:

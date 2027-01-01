@@ -9,5 +9,6 @@ set(RENDER_FRAME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/pipeline/instance_coalescer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/primitive_batch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/render_archetype.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/frame/seen_effects.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/world_view.cpp
 )

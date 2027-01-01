@@ -159,8 +159,8 @@ auto bake_riding_pose(BakeProfile profile,
                              clip.riding_type == BakerRidingType::ReiningBow;
 
   Render::GL::MountedPoseController ctrl(pose, anim_ctx_r);
-  if ((profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
-      !is_bow_riding && clip.riding_type != BakerRidingType::BowShot &&
+  if (Animation::is_sword_ready(profile) && !is_bow_riding &&
+      clip.riding_type != BakerRidingType::BowShot &&
       clip.riding_type != BakerRidingType::SpearThrust) {
     Render::GL::MountedPoseController::MountedRiderPoseRequest request{};
     request.dims = horse_profile.dims;

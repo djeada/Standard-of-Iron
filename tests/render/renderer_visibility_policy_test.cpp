@@ -284,6 +284,30 @@ TEST(RendererVisibilityPolicyTest, LensGapNeverHidesTheCommanderItFrames) {
   EXPECT_LT(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, 0.0F), 8U), 1.0F);
 }
 
+TEST(RendererVisibilityPolicyTest, TheLedManThinsOutWhenAWallDrivesTheLensToHisBack) {
+  Render::GL::SubmissionVisibilityPolicy policy;
+  policy.reset(nullptr, nullptr);
+  auto const seen_from = [&](float behind) {
+    Render::GL::LensGapExclusion gap;
+    gap.focus_entity_id = 7U;
+    gap.focus_x = 3.0F;
+    gap.focus_z = 5.0F;
+    gap.eye_x = 3.0F;
+    gap.eye_z = 5.0F - behind;
+    policy.set_lens_gap(gap);
+    return policy.lens_gap_visibility(QVector3D(3.0F, 0.0F, 5.0F), 7U);
+  };
+  EXPECT_FLOAT_EQ(seen_from(1.2F), 1.0F);
+  EXPECT_FLOAT_EQ(seen_from(0.3F), Render::GL::LensGapExclusion::k_seen_past);
+  float last = 1.0F;
+  for (float behind = 0.9F; behind > 0.3F; behind -= 0.02F) {
+    float const seen = seen_from(behind);
+    EXPECT_LE(seen, last);
+    EXPECT_LT(last - seen, 0.1F) << "he must not flicker";
+    last = seen;
+  }
+}
+
 TEST(RendererVisibilityPolicyTest, LensGapIsClearedByFrameReset) {
   Render::GL::SubmissionVisibilityPolicy policy;
   policy.set_lens_gap(make_chase_lens_gap());

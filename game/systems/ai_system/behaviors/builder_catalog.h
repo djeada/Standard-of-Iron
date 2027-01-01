@@ -1,32 +1,61 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <string_view>
 
+#include "../../builder_product_types.h"
 #include "../ai_types.h"
+#include "units/spawn_type.h"
 
 namespace Game::Systems::AI {
 
-inline constexpr char BUILDING_TYPE_HOME[] = "home";
-inline constexpr char BUILDING_TYPE_DEFENSE_TOWER[] = "defense_tower";
-inline constexpr char BUILDING_TYPE_WALL_SEGMENT[] = "wall_segment";
-inline constexpr char BUILDING_TYPE_WALL_GATE[] = "wall_gate";
-inline constexpr char BUILDING_TYPE_BARRACKS[] = "barracks";
-inline constexpr char BUILDING_TYPE_MARKETPLACE[] = "marketplace";
-inline constexpr char BUILDING_TYPE_CATAPULT[] = "catapult";
-inline constexpr char BUILDING_TYPE_BALLISTA[] = "ballista";
-inline constexpr char BUILDING_TYPE_RAM[] = "ram";
-inline constexpr char BUILDING_TYPE_SIEGE_TOWER[] = "siege_tower";
-inline constexpr char BUILDING_TYPE_FARM[] = "farm";
-inline constexpr char BUILDING_TYPE_MERCENARY_CAMP[] = "mercenary_camp";
-inline constexpr char BUILDING_TYPE_ELEPHANT_STABLES[] = "elephant_stables";
-inline constexpr char BUILDING_TYPE_FABRICA[] = "fabrica";
-inline constexpr char BUILDING_TYPE_CASTRA[] = "castra";
-inline constexpr char BUILDING_TYPE_TEMPLE[] = "temple";
-inline constexpr char HARVEST_TREE[] = "cut_tree";
-inline constexpr char HARVEST_STONE[] = "collect_stone";
-inline constexpr char HARVEST_IRON[] = "collect_iron_ore";
-inline constexpr char HARVEST_GRAIN[] = "harvest_grain";
+// Builder orders keep const char* names, and callers rely on stable
+// identities across translation units. Give each canonical spelling one address.
+template <Game::Units::SpawnType Type>
+inline constexpr auto k_builder_name = [] {
+  constexpr auto name = Game::Units::spawn_type_name(Type);
+  std::array<char, name.size() + 1> storage{};
+  name.copy(storage.data(), name.size());
+  return storage;
+}();
+
+inline constexpr auto BUILDING_TYPE_HOME =
+    k_builder_name<Game::Units::SpawnType::Home>.data();
+inline constexpr auto BUILDING_TYPE_DEFENSE_TOWER =
+    k_builder_name<Game::Units::SpawnType::DefenseTower>.data();
+inline constexpr auto BUILDING_TYPE_WALL_SEGMENT =
+    k_builder_name<Game::Units::SpawnType::WallSegment>.data();
+inline constexpr auto BUILDING_TYPE_WALL_GATE =
+    k_builder_name<Game::Units::SpawnType::WallGate>.data();
+inline constexpr auto BUILDING_TYPE_BARRACKS =
+    k_builder_name<Game::Units::SpawnType::Barracks>.data();
+inline constexpr auto BUILDING_TYPE_MARKETPLACE =
+    k_builder_name<Game::Units::SpawnType::Marketplace>.data();
+inline constexpr auto BUILDING_TYPE_CATAPULT =
+    k_builder_name<Game::Units::SpawnType::Catapult>.data();
+inline constexpr auto BUILDING_TYPE_BALLISTA =
+    k_builder_name<Game::Units::SpawnType::Ballista>.data();
+inline constexpr auto BUILDING_TYPE_RAM =
+    k_builder_name<Game::Units::SpawnType::Ram>.data();
+inline constexpr auto BUILDING_TYPE_SIEGE_TOWER =
+    k_builder_name<Game::Units::SpawnType::SiegeTower>.data();
+inline constexpr auto BUILDING_TYPE_FARM =
+    k_builder_name<Game::Units::SpawnType::Farm>.data();
+inline constexpr auto BUILDING_TYPE_MERCENARY_CAMP =
+    k_builder_name<Game::Units::SpawnType::MercenaryCamp>.data();
+inline constexpr auto BUILDING_TYPE_ELEPHANT_STABLES =
+    k_builder_name<Game::Units::SpawnType::ElephantStables>.data();
+inline constexpr auto BUILDING_TYPE_FABRICA =
+    k_builder_name<Game::Units::SpawnType::Fabrica>.data();
+inline constexpr auto BUILDING_TYPE_CASTRA =
+    k_builder_name<Game::Units::SpawnType::Castra>.data();
+inline constexpr auto BUILDING_TYPE_TEMPLE =
+    k_builder_name<Game::Units::SpawnType::Temple>.data();
+inline constexpr auto HARVEST_TREE = k_builder_product_cut_tree.data();
+inline constexpr auto HARVEST_STONE = k_builder_product_collect_stone.data();
+inline constexpr auto HARVEST_IRON = k_builder_product_collect_iron_ore.data();
+inline constexpr auto HARVEST_GRAIN = k_builder_product_harvest_grain.data();
 
 inline constexpr int MAX_HOMES = 20;
 inline constexpr int MAX_DEFENSE_TOWERS = 12;

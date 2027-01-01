@@ -26,7 +26,9 @@ enum class GroundType {
   GrassDry,
   SoilRocky,
   AlpineMix,
-  SoilFertile
+  SoilFertile,
+  // The floor of an amphitheatre: raked sand from wall to wall. Nothing grows on it.
+  ArenaSand
 };
 
 inline auto ground_type_to_qstring(GroundType type) -> QString {
@@ -41,6 +43,8 @@ inline auto ground_type_to_qstring(GroundType type) -> QString {
     return QStringLiteral("alpine_mix");
   case GroundType::SoilFertile:
     return QStringLiteral("soil_fertile");
+  case GroundType::ArenaSand:
+    return QStringLiteral("arena_sand");
   }
   return QStringLiteral("forest_mud");
 }
@@ -69,6 +73,10 @@ inline auto try_parse_ground_type(const QString& value, GroundType& out) -> bool
   }
   if (lowered == QStringLiteral("soil_fertile")) {
     out = GroundType::SoilFertile;
+    return true;
+  }
+  if (lowered == QStringLiteral("arena_sand")) {
+    out = GroundType::ArenaSand;
     return true;
   }
   return false;

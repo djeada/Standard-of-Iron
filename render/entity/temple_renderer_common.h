@@ -18,7 +18,6 @@ using TempleArchetypeResolver = const RenderArchetype& (*)(BuildingState);
 struct TempleRendererConfig {
   std::string_view nation_slug;
   TempleArchetypeResolver archetype;
-  BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
   std::span<const AmbientPerson> people{};
   std::span<const WalkSurface> walk_surfaces{};

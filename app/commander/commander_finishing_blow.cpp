@@ -4,7 +4,7 @@
 #include <cmath>
 #include <utility>
 
-#include "app/commander/champion_foe.h"
+#include "app/world/great_foe.h"
 #include "game/accessibility/motion_settings.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
@@ -63,7 +63,7 @@ void CommanderFinishingBlow::follow(const Engine::Core::World& world,
     m_remaining = 0.0F;
   }
   if (!fresh || !struck->recent_hit_killed ||
-      !is_champion(world, struck->recent_hit_target_id)) {
+      !World::is_champion(world, struck->recent_hit_target_id)) {
     return;
   }
   auto const* foe =

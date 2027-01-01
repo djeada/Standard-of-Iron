@@ -5,6 +5,7 @@
 
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "utils/sort_by_key.h"
 
 namespace App::Orders {
 
@@ -55,9 +56,7 @@ void sort_nearest_first(Engine::Core::World& world,
     float const dz = transform->position.z - z;
     return dx * dx + dz * dz;
   };
-  std::stable_sort(crew.begin(), crew.end(), [&](auto lhs, auto rhs) {
-    return distance_to(lhs) < distance_to(rhs);
-  });
+  Utils::sort_by_key(crew, distance_to);
 }
 
 } // namespace App::Orders

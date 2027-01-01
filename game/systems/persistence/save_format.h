@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QImage>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
 
@@ -10,6 +11,8 @@
 namespace Game::Systems::Save {
 
 inline constexpr int k_format_version = 1;
+inline constexpr qint64 k_max_package_blob = 512LL * 1024LL * 1024LL;
+inline constexpr qint64 k_max_package_size = 16 + 3 * k_max_package_blob;
 
 inline constexpr int k_database_schema_version = 7;
 
@@ -23,7 +26,8 @@ enum class Compression {
 enum class SlotKind {
   Manual,
   Quicksave,
-  Autosave
+  Autosave,
+  Checkpoint
 };
 
 auto compression_to_string(Compression compression) -> QString;
@@ -36,6 +40,7 @@ auto checksum_of(const QByteArray& bytes) -> QString;
 
 inline constexpr const char* k_quicksave_slot_name = "quicksave";
 inline constexpr const char* k_autosave_slot_prefix = "autosave_";
+inline constexpr const char* k_barrow_checkpoint_slot = "Barrow Field (checkpoint)";
 
 auto is_reserved_slot_name(const QString& slot_name) -> bool;
 
@@ -78,6 +83,15 @@ struct Record {
   Payload world;
   QByteArray screenshot;
 };
+
+// Use the same checks before storing a capture, importing, verifying or
+// restoring a slot. Only the loader may replace a running match.
+auto validate_world(const QJsonDocument& document,
+                    const QJsonObject& metadata,
+                    QString* out_error) -> bool;
+auto decode_world(const Record& record,
+                  QJsonDocument& document,
+                  QString* out_error) -> bool;
 
 auto encode_package(const Record& record) -> QByteArray;
 auto decode_package(const QByteArray& bytes, Record& out, QString* out_error) -> bool;

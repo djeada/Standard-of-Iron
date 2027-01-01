@@ -26,6 +26,11 @@ namespace {
 constexpr float k_landmark_poll_interval = 0.5F;
 constexpr float k_commander_in_hand_hearing = 30.0F;
 
+// Game is hunted, and field works are put out to be broken.
+[[nodiscard]] auto raises_no_alarm(Game::Units::SpawnType type) -> bool {
+  return Game::Units::is_wildlife_spawn(type) || Game::Units::is_field_defence(type);
+}
+
 } // namespace
 
 auto TroopsUnderAttackAlarm::note_hit(float world_x,
@@ -111,8 +116,7 @@ void MinimapEvents::note_combat_hit(const Engine::Core::CombatHitEvent& event) {
       m_sources.world->try_get<Engine::Core::TransformComponent>(event.target_id);
   const auto* unit =
       m_sources.world->try_get<Engine::Core::UnitComponent>(event.target_id);
-  if (transform == nullptr || unit == nullptr ||
-      Game::Units::is_wildlife_spawn(unit->spawn_type)) {
+  if (transform == nullptr || unit == nullptr || raises_no_alarm(unit->spawn_type)) {
     return;
   }
 
@@ -219,7 +223,7 @@ auto MinimapEvents::beside_the_commander_in_hand(float world_x,
 
 void MinimapEvents::note_unit_died(const Engine::Core::UnitDiedEvent& event) {
   if (m_sources.world == nullptr || !minimap_ready() ||
-      Game::Units::is_wildlife_spawn(event.spawn_type)) {
+      raises_no_alarm(event.spawn_type)) {
     return;
   }
   const auto* transform =

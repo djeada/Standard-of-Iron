@@ -8,6 +8,7 @@
 #include "render/backend/creature_pipeline.h"
 #include "render/backend/mesh_instancing_pipeline.h"
 #include "render/backend/pipeline_draw_context.h"
+#include "render/backend/post_process_pipeline.h"
 #include "render/backend/sky_box_pipeline.h"
 #include "render/backend/state_scopes.h"
 #include "render/backend/vegetation_pipeline.h"
@@ -34,7 +35,6 @@ void add_effect_samples(DrawQueue& samples) {
                           Kind::ShockRing,
                           Kind::BladeTrail,
                           Kind::Lightning,
-                          Kind::BloodPool,
                           Kind::BuildingFlame,
                           Kind::BurningFlame,
                           Kind::StoneImpact,
@@ -42,7 +42,8 @@ void add_effect_samples(DrawQueue& samples) {
                           Kind::HearthSmoke,
                           Kind::HealingBeam,
                           Kind::HealerAura,
-                          Kind::DarkPortal}) {
+                          Kind::DarkPortal,
+                          Kind::Spatter}) {
     EffectBatchCmd effect;
     effect.kind = kind;
     effect.end_pos = {1.0F, 1.0F, 1.0F};
@@ -61,7 +62,6 @@ void add_effect_samples(DrawQueue& samples) {
   samples.submit(ModeIndicatorCmd{.mode_type = 0});
   samples.submit(ModeIndicatorCmd{.mode_type = 1});
   samples.submit(ModeIndicatorCmd{.mode_type = 1});
-  samples.submit(SelectionSmokeCmd{});
   samples.submit(GridCmd{});
   samples.submit(CylinderCmd{});
   samples.submit(RainBatchCmd{});
@@ -133,14 +133,18 @@ void Backend::prewarm_building_draws(PipelineDrawContext& context) {
   if (!place) {
     return;
   }
-  m_warm_up.buildings = true;
+  bool complete = true;
   OutsideThePicture const outside;
-  for (Shader* const shader : {m_building_merged_shader, m_building_ghost_shader}) {
-    if (bind_mesh_shader(shader, nullptr, 0, MeshDrawMode::Single, context).shader !=
-        nullptr) {
-      m_mesh_instancing_pipeline->draw_merged(*draw.mesh, place, 1U, draw.level);
+  for (const bool ghost : {false, true}) {
+    BlendScope const seen_through(ghost);
+    Shader* const shader = ghost ? m_building_ghost_shader : m_building_merged_shader;
+    if (bind_mesh_shader(shader, nullptr, 0, MeshDrawMode::Single, context).shader ==
+            nullptr ||
+        !m_mesh_instancing_pipeline->draw_merged(*draw.mesh, place, 1U, draw.level)) {
+      complete = false;
     }
   }
+  m_warm_up.buildings = complete;
   context.state.forget_bindings();
 }
 
@@ -244,9 +248,13 @@ void Backend::prewarm_draws(PipelineDrawContext& context, bool shadow) {
       OutsideThePicture const outside;
       m_creature_pipeline->draw_sample(context.frame.view_proj,
                                        context.frame.camera->get_position());
-      if (m_sky_box_pipeline != nullptr) {
-        m_sky_box_pipeline->draw(
-            context.frame.view, context.frame.projection, m_animation_time, 1.0F);
+      if (m_sky_box_pipeline != nullptr && m_post_process_pipeline != nullptr) {
+        m_sky_box_pipeline->draw(context.frame.view,
+                                 context.frame.projection,
+                                 {.size = {m_viewport_width, m_viewport_height},
+                                  .depth = m_post_process_pipeline->scene_depth()},
+                                 m_animation_time,
+                                 1.0F);
       }
       context.state.forget_bindings();
     }

@@ -41,6 +41,7 @@
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/persistence/save_load_service.h"
+#include "game/systems/undead_awakening_system.h"
 #include "game/systems/victory_service.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/fog_renderer.h"
@@ -90,13 +91,20 @@ void GameEngine::on_match_outcome(const QString& state) {
     Game::Audio::play_cue(Game::Audio::Cue::k_alert_objective_failed);
   }
 
+  // A casualty in the last poll interval still changes who answers the roll.
+  if (state == "victory" && m_campaign_manager &&
+      m_campaign_manager->current_mission_id() ==
+          QStringLiteral("iron_sepulcher_watch")) {
+    m_mission->runtime.publish_stages(m_mission->binding());
+  }
   m_mission->messages.notify_outcome(state);
   m_runtime.victory_state = state;
-  m_runtime.defeat_reason =
-      state == "defeat" ? m_victory_service->get_defeat_description() : QString();
-  if (m_mission->runtime.waves().has_convoy()) {
-    m_mission->runtime.publish_wave_status(m_mission->binding());
+  m_runtime.outcome_reason = m_victory_service->get_outcome_reason();
+  if (auto& waves = m_mission->runtime.waves().director();
+      waves.endless() && !replay_playing()) {
+    m_campaign_manager->record_endless_run(waves.cleared_wave_count());
   }
+  m_mission->runtime.publish_wave_status(m_mission->binding());
   emit victory_state_changed();
 
   if (replay_playing()) {
@@ -180,6 +188,19 @@ void GameEngine::wire_loading_and_saves() {
                        !m_level.map_path.isEmpty() &&
                        m_runtime.victory_state.isEmpty() && !tutorial_running &&
                        !replay_playing() && !networked_match();
+              },
+          .checkpoint_ready =
+              [this]() {
+                if (!m_campaign_manager || !m_world || m_level.is_spectator_mode ||
+                    m_campaign_manager->current_mission_id() !=
+                        QStringLiteral("iron_sepulcher_watch")) {
+                  return false;
+                }
+                const auto* undead =
+                    m_world->get_system<Game::Systems::UndeadAwakeningSystem>();
+                return undead &&
+                       undead->is_zone_cleared(QStringLiteral("ruins_guard")) &&
+                       !undead->is_shrine_purified(QStringLiteral("shrine_sentinels"));
               }},
       this);
   m_saves->connect_view_model();

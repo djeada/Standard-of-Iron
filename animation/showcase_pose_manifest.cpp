@@ -7,6 +7,7 @@
 
 #include "rig/pose_fk.h"
 #include "showcase/keyframes.h"
+#include "showcase/spectator_keyframes.h"
 
 namespace Animation {
 
@@ -123,6 +124,34 @@ constexpr auto k_moves = std::to_array<MoveSpec>({
      Showcase::k_gesture_recoil_keys},
     {Move::Row, "showcase_row", 1.6F, Showcase::k_row_keys},
     {Move::RowRest, "showcase_row_rest", 5.0F, Showcase::k_row_rest_keys},
+    {Move::SpectateWatch,
+     "showcase_spectate_watch",
+     6.4F,
+     Showcase::k_spectate_watch_keys},
+    {Move::SpectateTalk,
+     "showcase_spectate_talk",
+     4.6F,
+     Showcase::k_spectate_talk_keys},
+    {Move::SpectateClap,
+     "showcase_spectate_clap",
+     1.4F,
+     Showcase::k_spectate_clap_keys},
+    {Move::SpectateJeer,
+     "showcase_spectate_jeer",
+     3.2F,
+     Showcase::k_spectate_jeer_keys},
+    {Move::SpectateRise,
+     "showcase_spectate_rise",
+     0.8F,
+     Showcase::k_spectate_rise_keys},
+    {Move::SpectateCheer,
+     "showcase_spectate_cheer",
+     1.0F,
+     Showcase::k_spectate_cheer_keys},
+    {Move::SpectateFist,
+     "showcase_spectate_fist",
+     1.3F,
+     Showcase::k_spectate_fist_keys},
 });
 
 static_assert(k_moves.size() == k_humanoid_showcase_move_count);
@@ -132,7 +161,8 @@ static_assert(static_cast<std::size_t>(Move::GestureTalk) ==
               1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count);
 static_assert(k_moves.size() ==
               1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count +
-                  k_humanoid_gesture_clip_count + k_humanoid_row_clip_count);
+                  k_humanoid_gesture_clip_count + k_humanoid_row_clip_count +
+                  k_humanoid_spectate_clip_count);
 static_assert([] {
   for (std::size_t i = 1; i < k_moves.size(); ++i) {
     auto const& spec = k_moves[i];
@@ -289,7 +319,8 @@ auto resolve_humanoid_showcase_pose(const HumanoidShowcasePoseInputs& inputs) no
                              inputs.phase,
                              humanoid_showcase_move_is_taunt(inputs.move) ||
                                  humanoid_showcase_move_is_gesture(inputs.move) ||
-                                 humanoid_showcase_move_is_rowing(inputs.move));
+                                 humanoid_showcase_move_is_rowing(inputs.move) ||
+                                 humanoid_showcase_move_is_spectating(inputs.move));
   HumanoidShowcaseRig const& rig = inputs.rig;
 
   Mat3 const spine = rotation(key.spine);

@@ -19,8 +19,4 @@ void render_combat_dust(FrameSubmitter* renderer,
                         const DrawResources* resources,
                         Engine::Core::World* world);
 
-void render_blood_stains(FrameSubmitter* renderer,
-                         const DrawResources* resources,
-                         Engine::Core::World* world);
-
 } // namespace Render::GL

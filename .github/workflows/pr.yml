@@ -31,6 +31,9 @@ concurrency:
 env:
   QT_VERSION: "6.8.2"
   BUILD_TYPE: Debug
+  PR_CACHE: pr-fast-ubuntu-24.04-Debug-v2
+  CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+  BUILD_TARGETS: soi_test_binaries content_validator standard_of_iron
 
 jobs:
   quality:
@@ -71,23 +74,93 @@ jobs:
         with:
           label: pr-media
 
+  # ccache-action appends a timestamp to this prefix. On a hit the lookup
+  # transfers no data and the test job restores the cache directly.
+  headers:
+    name: Check compiler cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      cold: ${{ steps.lookup.outputs.cache-matched-key == '' }}
+    steps:
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-${{ env.PR_CACHE }}-
+          lookup-only: true
+
+      # Independent GCC builds produce different .gch bytes. Build them once
+      # so all the workers and the linker see the same cache keys.
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: ./.github/actions/configure-pr
+      - name: Precompile headers
+        if: steps.lookup.outputs.cache-matched-key == ''
+        env:
+          CCACHE_REMOTE_STORAGE: file://${{ runner.temp }}/headers
+        run: |
+          ninja -C build -t inputs $BUILD_TARGETS > inputs.txt
+          mapfile -t headers < <(grep '\.gch$' inputs.txt)
+          test "${#headers[@]}" -gt 0
+          ninja -C build "${headers[@]}"
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-objects-headers
+          path: ${{ runner.temp }}/headers
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  compile:
+    name: Cold build (part ${{ matrix.part }})
+    needs: headers
+    if: needs.headers.outputs.cold == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/configure-pr
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pr-objects-headers
+          path: ${{ runner.temp }}/headers
+      - name: Compile a share of the required objects
+        env:
+          PART: ${{ matrix.part }}
+          TOTAL: ${{ strategy.job-total }}
+          CCACHE_REMOTE_STORAGE: file://${{ runner.temp }}/headers|read-only file://${{ runner.temp }}/objects
+        run: |
+          python scripts/ci-compile.py "$PART" "$TOTAL" $BUILD_TARGETS
+          ccache -s
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-objects-${{ matrix.part }}
+          path: ${{ runner.temp }}/objects
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
   test:
     name: Fast build and test (ubuntu-24.04)
-    # Starts beside the quality lane. Waiting for it cost every good pull
-    # request its four minutes; a formatting failure still fails the run through
-    # the readiness job, and the build then reports its own result as well.
+    needs: [headers, compile]
+    if: >-
+      !cancelled() && needs.headers.result == 'success' &&
+      (needs.headers.outputs.cold == 'false' || needs.compile.result == 'success')
     runs-on: ubuntu-24.04
-    # This lane also runs on main so a cache saved on the default branch is
-    # available to new PR branches. Previously only PR branches saved caches,
-    # so every new PR started cold: 33 minutes of build on 21 Sep 2026 versus
-    # roughly 11 minutes with a warm ccache. Keep a cold-build-safe timeout for
-    # the first main run, cache misses and substantial source changes: a pull
-    # request that touched 994 files was still building after 45 minutes.
     timeout-minutes: 90
     env:
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
-      CMAKE_C_COMPILER_LAUNCHER: ccache
       SOI_TEST_PROFILE: pr
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -96,40 +169,26 @@ jobs:
           # The pull request's base, to see which maps it changes.
           fetch-depth: 2
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/configure-pr
 
-      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: linux
-          cache: true
-          modules: qt5compat qtmultimedia
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
-            xvfb libgl1-mesa-dri
+      # Only the test runner needs the media codecs and a virtual display.
+      - name: Install runtime dependencies
+        run: sudo apt-get -qq install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri
 
       - name: ccache
+        id: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
           # The identical key on main and PRs is essential: PRs can restore
           # default-branch caches, but cannot read caches from other PRs.
-          # Weekly, portability and extended Debug lanes restore this key too.
-          key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
-          # At -g3 a Debug build of every test binary was ~1480 objects and
-          # ~1.3 GB compressed, and at 1G ccache evicted the build's own objects
-          # while compiling (1256 cleanups, 1 hit in 1479 on 27 Sep 2026), so
-          # the saved cache never held what the next run asked for. -g1 cut the
-          # raw objects from 5.0 to 1.3 GB. One whole build is now ~2 GB of
-          # cache (2,124 objects filled a 2G cache to 99.7% with 251 cleanups
-          # on 25 Nov 2026), so 2G evicted the build's own objects again; 3G
-          # leaves room for churn while staying well inside the 10 GB quota.
-          max-size: 3G
+          # The extended terrain audit restores this key too.
+          key: ${{ env.PR_CACHE }}
+          # Leave room for both builds, then save only files used in this
+          # job. ccache 4.9 splits an oversized cache's cleanup limit across
+          # 256 directories. A shared GCC .gch can exceed a whole directory's
+          # share of 3G. Rebuilding it invalidates almost every cached object.
+          max-size: 6G
+          evict-old-files: job
           # Only main writes it. The repository has 10 GB of Actions cache and
           # GitHub evicts the least recently used entry past that: a 1-2 GB
           # save per pull request or release tag, none of which any other ref
@@ -138,12 +197,6 @@ jobs:
           # ccache-action resets statistics before building and publishes them
           # after the job; verbose stats make cache misses/eviction visible.
           verbose: 1
-
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Restore baked assets
         id: baked-assets
@@ -160,27 +213,36 @@ jobs:
           # reuse. A partial hit falls back to the baker's per-frame checks.
           restore-keys: baked-assets-v1-ubuntu-24.04-
 
-      # Line-table debug info and mold: see cmake/BuildSpeed.cmake.
-      # The lanes that restore this job's cache configure identically; a flag
-      # added here and not there turns their builds cold.
-      - name: Configure
-        run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
-            -DDEFAULT_LANG=en \
-            -DSOI_DEBUG_INFO=lines \
-            -DSOI_LINKER=mold \
-            -DSOI_REUSE_CREATURE_BAKE=ON \
-            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+      - name: Retrieve this run's compiler results
+        if: needs.headers.outputs.cold == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: pr-objects-*
+          path: ${{ runner.temp }}/objects
+          merge-multiple: true
 
       # Every test binary, because linking them is not what made this lane
       # slow: with a warm ccache the whole build is a couple of minutes, and
       # dropping the renderer, application, arena and tool suites would have
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
+        id: compile
         run: |
+          # Let ccache validate the results and populate the local cache.
+          # The full target build compiles any misses and links on this runner.
+          if [ -d "$RUNNER_TEMP/objects" ]; then
+            export CCACHE_REMOTE_STORAGE="file://$RUNNER_TEMP/objects|read-only"
+          fi
           python scripts/ci-run.py build cmake --build build --parallel \
-            --target soi_test_binaries content_validator standard_of_iron
+            --target $BUILD_TARGETS
+
+      # The action also saves after failures, unless its local cache is
+      # empty. An incomplete save would skip the cold build on the next PR.
+      - name: Discard incomplete runner cache
+        if: >-
+          failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.ccache.outcome == 'success' && steps.compile.outcome != 'success'
+        run: ccache --clear
 
       # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
       # reused silently: GCC ignores a .gch whose flags drifted, and the build
@@ -222,6 +284,10 @@ jobs:
             --check --report --surface require "${changed[@]}"
 
       - name: Polish startup regression
+        env:
+          # Use the same software-renderer settings as the Linux package check.
+          GALLIVM_PERF: nopt
+          LP_NUM_THREADS: "2"
         run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron
 
       - name: Version option
@@ -231,39 +297,27 @@ jobs:
       # the suite list still runs. SOI_TEST_REPORT_DIR collects the GoogleTest
       # JSON the speed gate below reads, which costs the run nothing.
       #
-      # The suites are independent processes with their own reports, so they run
-      # three at a time on the runner's four cores (combat_balance_tests alone
-      # is ~200 s of the ~430 s the nine took one after another). The
-      # acceptance and short replay task runs beside them, once. A speed
-      # regression from contention shows up in the per-test budget below.
-      # Use the fourth core to validate the asset tree and the validator's
-      # negative cases. Wait for both processes so either failure keeps its log.
-      - name: Fast PR tests and content validation
+      # Three workers run the suites and short replay. Use the fourth for
+      # the validator and then Mesa, so GL can start while the long combat
+      # and app suites finish. Keep Xvfb separate from the offscreen tests.
+      - name: Fast PR tests, content validation and GL context tests
         id: fast-tests
         env:
-          QT_QPA_PLATFORM: offscreen
           SOI_TEST_REPORT_DIR: artifacts/test-reports
           SOI_TEST_JOBS: "3"
         run: |
-          nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh &
-          validator_pid=$!
+          QT_QPA_PLATFORM=offscreen python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 &
+          tests_pid=$!
           status=0
-          python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 || status=1
-          wait "$validator_pid" || status=1
-          exit "$status"
+          QT_QPA_PLATFORM=offscreen nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh || status=1
 
-      # The fast lane has no display, so every test that needs a GL context
-      # skips there. These run on Mesa's software rasteriser under Xvfb, and
-      # SOI_REQUIRE_GL turns a missing context into a failure: the GL-ownership
-      # leak test is only a guarantee while it actually runs.
-      - name: GL context tests (Mesa, Xvfb)
-        env:
-          SOI_REQUIRE_GL: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
-            build/bin/render_tests --gtest_brief=1 \
-            --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*'
+          # A missing GL context must fail the ownership checks.
+          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb GALLIVM_PERF=nopt LP_NUM_THREADS=2 \
+            python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
+              build/bin/render_tests --gtest_brief=1 \
+              --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*' || status=1
+          wait "$tests_pid" || status=1
+          exit "$status"
 
       # The split is only worth anything while it stays true. This fails if a
       # test that ran took longer than the per-test budget -- the way this lane

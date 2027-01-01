@@ -12,6 +12,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
+#include <cmath>
 #include <functional>
 
 #include "panel_wheel_guard.h"
@@ -36,7 +37,7 @@ void bind_slider_to_double(QSlider* slider,
                    slider,
                    [slider, scale](double value) {
                      const QSignalBlocker blocker(slider);
-                     slider->setValue(static_cast<int>(value * scale));
+                     slider->setValue(static_cast<int>(std::round(value * scale)));
                    });
   QObject::connect(spin_box,
                    qOverload<double>(&QDoubleSpinBox::valueChanged),
@@ -107,6 +108,8 @@ TerrainPanel::TerrainPanel(QWidget* parent)
   ground_type_box->addItem(QStringLiteral("Alpine Mix"), QStringLiteral("alpine_mix"));
   ground_type_box->addItem(QStringLiteral("Soil Fertile"),
                            QStringLiteral("soil_fertile"));
+  ground_type_box->addItem(QStringLiteral("Arena Sand"), QStringLiteral("arena_sand"));
+  ground_type_box->setCurrentIndex(ground_type_box->findData("soil_rocky"));
   form->addRow("Ground Type", ground_type_box);
   noise_layout->addLayout(form);
 
@@ -185,6 +188,7 @@ TerrainPanel::TerrainPanel(QWidget* parent)
   profile_box->addItem("Iberian High Sun", "iberian_high_sun");
   profile_box->addItem("Arena Neutral", "arena_neutral");
   profile_box->addItem("Iron Sepulcher", "iron_sepulcher");
+  profile_box->setCurrentIndex(profile_box->findData("arena_neutral"));
   lighting_form->addRow("Profile", profile_box);
   layout->addWidget(lighting_section);
 

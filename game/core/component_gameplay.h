@@ -52,6 +52,12 @@ public:
   CaptureComponent()
       : required_time(Defaults::k_capture_required_time) {}
 
+  static constexpr float k_radius = 8.0F;
+
+  // Derived each tick from the troops in the ring. Never persisted.
+  bool contested{false};
+  bool receding{false};
+
   int capturing_player_id{-1};
   float capture_progress{0.0F};
   float required_time;
@@ -402,27 +408,6 @@ public:
   PendingRemovalComponent() = default;
 };
 
-class BloodStainComponent {
-public:
-  BloodStainComponent(float radius = Defaults::k_blood_stain_default_radius,
-                      float lifetime = Defaults::k_blood_stain_default_lifetime,
-                      float rotation = 0.0F,
-                      float aspect_ratio = Defaults::k_blood_stain_default_aspect_ratio,
-                      float seed = 0.0F)
-      : radius(radius)
-      , lifetime(lifetime)
-      , rotation(rotation)
-      , aspect_ratio(aspect_ratio)
-      , seed(seed) {}
-
-  float radius;
-  float elapsed_time{0.0F};
-  float lifetime;
-  float rotation{0.0F};
-  float aspect_ratio{Defaults::k_blood_stain_default_aspect_ratio};
-  float seed{0.0F};
-};
-
 class FirePatchComponent {
 public:
   FirePatchComponent() = default;
@@ -438,6 +423,12 @@ public:
   bool friendly_fire{false};
   bool centre_only{false};
   float fire_bonus_multiplier{1.0F};
+
+  // Fire that was thrown has longer left than it burns. This is how long until it
+  // lands.
+  [[nodiscard]] auto in_the_air() const -> float {
+    return remaining_duration - duration;
+  }
 };
 
 class StructureFireComponent {

@@ -238,6 +238,7 @@ void World::clear() {
   }
 
   m_registry.clear();
+  m_render_effects_frame.capture_rings.clear();
   m_deferred.clear();
   m_spatial_index.clear();
 

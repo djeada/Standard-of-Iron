@@ -73,7 +73,8 @@ auto armor_heavy_carthage_archetype(const std::array<QMatrix4x4, 2>& torsos)
       32,
       2,
       false,
-      8);
+      8,
+      GarmentDetail::Belt);
   builder.add_palette_mesh(
       bronze_rim.get(), torsos[1], k_carthage_heavy_bronze_core_slot, nullptr, 1.0F, 1);
 

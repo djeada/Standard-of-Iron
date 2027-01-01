@@ -367,10 +367,10 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
   } else {
     ready.clip_id = Animation::k_humanoid_combat_ready_clip;
   }
-  // The arms breathe steadily even when the feet reverse or change cadence.
-  ready.phase = Animation::wrap_locomotion_phase(
-      anim.inputs.time / Animation::k_humanoid_combat_ready_cycle_time +
-      Animation::humanoid_idle_breath_offset(seed));
+  if (Render::GL::on_his_own_guard(anim.inputs)) {
+    ready.clip_id = Animation::k_humanoid_guard_clip;
+  }
+  ready.phase = ready_breath_phase(anim, seed);
   float const amount = guarding ? Render::GL::guard_pose_amount(anim.inputs) : 1.0F;
   selection.upper_body_overlay = playback_layer_from_selection(
       ready, amount, Render::Creature::PlaybackLayerMode::ArmsOverlay);
@@ -443,7 +443,7 @@ void apply_hit_reaction_while_moving_or_mounted(
   if (!anim.inputs.is_mounted && !steps_over_ground(anim)) {
     return;
   }
-  auto const clip = Animation::humanoid_reaction_clip(anim.inputs.hit_reaction_kind);
+  auto const clip = reaction_clip_for(anim.inputs);
   if (clip == Animation::k_unmapped_clip || selection.clip_id == clip) {
     return;
   }
@@ -747,7 +747,13 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   if (action_owns_the_body && selection.clip_id == anim.inputs.authored_action_clip) {
     // The traced edge already returns to guard at the end of the clip.
     // Blending to a second guard pose between cuts rolls the wrist twice.
-    selection.upper_body_overlay = combat_stride(selection, anim);
+    // He walks into the blow and strikes it from his lunge.
+    auto stride = combat_stride(selection, anim);
+    stride.weight *=
+        1.0F - Animation::planted_in_blow(
+                   Animation::authored_humanoid_clip_markers(*selection.clip_id),
+                   selection.phase);
+    selection.upper_body_overlay = stride;
     return selection;
   }
 

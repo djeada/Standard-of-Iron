@@ -2,6 +2,7 @@
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "post_depth.glsl"
 #include "tonemap.glsl"
 
 in vec2 v_uv;
@@ -13,12 +14,10 @@ uniform sampler2D u_rays;
 uniform float u_godray_strength;
 uniform float u_bloom_intensity;
 uniform float u_vignette_strength;
-uniform vec2 u_depth_range;
 uniform vec2 u_portrait_lens;
 uniform vec2 u_inverse_resolution;
 uniform sampler2D u_occlusion;
 uniform float u_occlusion_strength;
-uniform mat4 u_inverse_view_proj;
 uniform mat4 u_view_proj;
 uniform vec3 u_camera_position;
 uniform vec2 u_fog_range;
@@ -26,7 +25,8 @@ uniform float u_time;
 uniform int u_mist_count;
 uniform vec4 u_mist_seg[24];
 uniform vec4 u_mist_info[24];
-uniform float u_mist_ceiling[24];
+// How far a bank rises, how far it reaches past its radius and how ragged it ends.
+uniform vec3 u_mist_rim[24];
 uniform vec4 u_ground_fog;
 
 out vec4 frag_color;
@@ -55,17 +55,8 @@ const float k_ground_fog_weather_gain = 0.12;
 const float k_ground_fog_max_opacity = 0.08;
 const float k_ground_fog_distance_reach = 34.0;
 const vec3 k_ground_fog_lift = vec3(1.02, 1.03, 1.04);
-const float k_mist_water_ceiling = 1.7;
-const float k_mist_miasma_ceiling = 2.8;
 const float k_mist_miasma_gain = 0.72;
 const float k_mist_miasma_core = 0.70;
-const float k_mist_bank_reach = 3.6;
-const float k_mist_bank_ragged = 3.2;
-// A miasma bank thins out over a share of its own radius, not a fixed few
-// metres: a sixteen-metre cloud that stopped within 3.6 m read as a white disc
-// with a hard rim on open grass. Its edge also frays further than a river's.
-const float k_mist_miasma_feather = 0.55;
-const float k_mist_miasma_ragged = 2.2;
 const float k_mist_view_reach = 9.0;
 const vec3 k_mist_water_lift = vec3(1.02, 1.04, 1.06);
 const float k_mist_water_clear_day = 0.12;
@@ -77,19 +68,7 @@ const vec3 k_mist_miasma_tint = vec3(0.92, 1.03, 1.02);
 const vec3 k_mist_miasma_floor = vec3(0.008, 0.014, 0.014);
 
 float linear_depth(vec2 uv) {
-  float raw = texture(u_depth, uv).r;
-  float near_plane = u_depth_range.x;
-  float far_plane = u_depth_range.y;
-  float ndc = raw * 2.0 - 1.0;
-  return (2.0 * near_plane * far_plane) /
-         (far_plane + near_plane - ndc * (far_plane - near_plane));
-}
-
-vec3 world_position(vec2 uv) {
-  float raw = texture(u_depth, uv).r;
-  vec4 ndc = vec4(uv * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
-  vec4 world = u_inverse_view_proj * ndc;
-  return world.xyz / world.w;
+  return soi_linear_depth(texture(u_depth, uv).r);
 }
 
 float scene_fog_amount(vec3 world) {
@@ -210,18 +189,12 @@ vec2 ground_mist(vec3 world) {
     float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
     float edge = length(pa - ba * t) - u_mist_info[i].x;
     bool is_miasma = u_mist_info[i].z > 0.5;
-    float outer_reach =
-        is_miasma ? max(k_mist_bank_reach, k_mist_miasma_feather * u_mist_info[i].x)
-                  : k_mist_bank_reach;
-    float ragged = is_miasma ? k_mist_miasma_ragged * outer_reach : k_mist_bank_ragged;
-    float ragged_edge = edge + (drift - 0.5) * ragged;
+    float ragged_edge = edge + (drift - 0.5) * u_mist_rim[i].z;
 
     float inner_reach = is_miasma ? -k_mist_miasma_core * u_mist_info[i].x : 0.0;
-    float lateral = 1.0 - smoothstep(inner_reach, outer_reach, ragged_edge);
+    float lateral = 1.0 - smoothstep(inner_reach, u_mist_rim[i].y, ragged_edge);
     lateral *= lateral;
-    float ceiling = u_mist_ceiling[i] > 0.0
-                        ? u_mist_ceiling[i]
-                        : (is_miasma ? k_mist_miasma_ceiling : k_mist_water_ceiling);
+    float ceiling = u_mist_rim[i].x;
     float rise = world.y - u_mist_info[i].w;
     float vertical = 1.0 - smoothstep(0.15 * ceiling, ceiling, rise);
     float amount = u_mist_info[i].y * lateral * vertical;
@@ -258,7 +231,7 @@ const float k_gloom_rolloff = 1.6;
 
 float lantern_light(vec3 world) {
   float lit = 0.0;
-  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_MAX_LOCAL_LIGHTS);
+  int count = clamp(int(u_local_light_squares.w + 0.5), 0, SOI_MAX_LOCAL_LIGHTS);
   float ragged =
       (soi_value_noise_e2c097(world.xz * 0.35 + vec2(u_time * 0.05)) - 0.5) * 1.6;
   for (int i = 0; i < count; ++i) {
@@ -489,7 +462,7 @@ vec4 water_mirror(vec3 world, float mark) {
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
       break;
     }
-    float behind = clip.w - linear_depth(uv);
+    float behind = soi_clip_depth(clip) - linear_depth(uv);
     float thickness = max((travelled - previous) * 1.6, 1.2);
     if (behind > 0.02 && behind < thickness) {
       float near = previous;
@@ -498,7 +471,7 @@ vec4 water_mirror(vec3 world, float mark) {
         float middle = 0.5 * (near + far);
         vec4 probe = u_view_proj * vec4(world + mirrored * middle, 1.0);
         vec2 probe_uv = probe.xy / probe.w * 0.5 + 0.5;
-        if (probe.w - linear_depth(probe_uv) > 0.0) {
+        if (soi_clip_depth(probe) - linear_depth(probe_uv) > 0.0) {
           far = middle;
         } else {
           near = middle;
@@ -523,9 +496,11 @@ vec4 water_mirror(vec3 world, float mark) {
 }
 
 void main() {
-  float center_depth = linear_depth(v_uv);
+  float raw = texture(u_depth, v_uv).r;
+  float center_depth = soi_linear_depth(raw);
   bool has_geometry = center_depth < u_depth_range.y * 0.999;
-  vec3 world = has_geometry ? world_position(v_uv) : vec3(0.0);
+  vec3 world =
+      has_geometry ? u_camera_position + soi_camera_offset(v_uv, raw) : vec3(0.0);
   float fog = has_geometry ? scene_fog_amount(world) : 0.0;
   vec3 scene = portrait_background(far_softened_scene(fog), center_depth);
   vec3 combined = scene;

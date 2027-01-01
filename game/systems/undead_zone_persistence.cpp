@@ -15,6 +15,9 @@ auto serialize_undead_zone(const UndeadRuntimeZone& zone) -> QJsonObject {
   obj[QStringLiteral("completed_waves")] = zone.completed_waves;
   obj[QStringLiteral("respawn_delay_remaining")] = zone.respawn_delay_remaining;
   obj[QStringLiteral("current_wave_elapsed")] = zone.current_wave_elapsed;
+  if (zone.broken_stones != 0U) {
+    obj[QStringLiteral("broken_stones")] = static_cast<int>(zone.broken_stones);
+  }
   QJsonArray active_ids;
   for (Engine::Core::EntityID const id : zone.active_spawn_ids) {
     active_ids.append(static_cast<qint64>(id));
@@ -43,6 +46,8 @@ void restore_undead_zone(UndeadRuntimeZone& zone, const QJsonObject& saved) {
   zone.current_wave_elapsed =
       static_cast<float>(saved.value(QStringLiteral("current_wave_elapsed"))
                              .toDouble(zone.current_wave_elapsed));
+  zone.broken_stones =
+      static_cast<unsigned>(saved.value(QStringLiteral("broken_stones")).toInt()) & 3U;
   zone.active_spawn_ids.clear();
   const auto ids = saved.value(QStringLiteral("active_spawn_ids")).toArray();
   zone.active_spawn_ids.reserve(ids.size());

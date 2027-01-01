@@ -13,6 +13,7 @@
 #include "../ai_formation.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
+#include "utils/sort_by_key.h"
 
 namespace Game::Systems::AI {
 
@@ -96,9 +97,9 @@ void AllyAidBehavior::execute(const AISnapshot& snapshot,
   if (static_cast<int>(spare.size()) < k_aid_minimum) {
     return;
   }
-  std::sort(spare.begin(), spare.end(), [&](const auto* a, const auto* b) {
-    return distance_squared(a->pos_x, 0.0F, a->pos_z, call->pos_x, 0.0F, call->pos_z) <
-           distance_squared(b->pos_x, 0.0F, b->pos_z, call->pos_x, 0.0F, call->pos_z);
+  Utils::sort_by_key(spare, [&](const auto* unit) {
+    return distance_squared(
+        unit->pos_x, 0.0F, unit->pos_z, call->pos_x, 0.0F, call->pos_z);
   });
   std::vector<Engine::Core::EntityID> ids;
   for (int i = 0; i < sent && i < static_cast<int>(spare.size()); ++i) {

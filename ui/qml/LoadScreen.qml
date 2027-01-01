@@ -8,11 +8,11 @@ Rectangle {
     id: load_screen
 
     property real progress: 0
-    property real display_progress: 0
-    property real target_progress: 0
+    // The engine reports fractions as floats. Round stage boundaries like 0.90,
+    // but reserve 100% for the engine's completion signal.
+    readonly property int display_percent: progress >= 1 ? 100 : Math.min(99, Math.max(0, Math.round(progress * 100)))
     property bool is_loading: false
     property string stage_text: qsTr("Loading...")
-    property bool use_real_progress: true
     property int bg_index: Math.floor(Math.random() * StyleGuide.backdrops.length)
 
     property var dispatch: null
@@ -27,11 +27,6 @@ Rectangle {
                 tip_plate.draw_tip();
             }
         }
-    }
-
-    function complete_loading() {
-        load_screen.target_progress = 1;
-        load_screen.display_progress = 1;
     }
 
     anchors.fill: parent
@@ -50,34 +45,9 @@ Rectangle {
     onIs_loadingChanged: {
         if (is_loading) {
             bg_index = (bg_index + 1) % StyleGuide.backdrops.length;
-            target_progress = 0;
-            display_progress = 0;
             tip_plate.draw_tip();
         } else {
             dispatch = null;
-            target_progress = 1;
-            display_progress = 1;
-        }
-    }
-    onProgressChanged: {
-        if (!use_real_progress)
-            return;
-        target_progress = Math.max(target_progress, progress);
-    }
-
-    Timer {
-        id: progressTicker
-
-        interval: 16
-        running: is_loading
-        repeat: true
-        onTriggered: {
-            const target = target_progress;
-            var delta = target - display_progress;
-            var step = delta * 0.15;
-            if (step < 0.001 && delta > 0)
-                step = 0.001;
-            display_progress = Math.min(target, Math.max(0, display_progress + step));
         }
     }
 
@@ -114,9 +84,11 @@ Rectangle {
         }
 
         Design.IronProgressBar {
+            objectName: "loading_progress_bar"
             width: parent.width
             height: Design.Metrics.space8
-            value: Math.max(0, Math.min(1, load_screen.display_progress))
+            animateChanges: false
+            value: load_screen.display_percent / 100
         }
 
         Item {
@@ -139,8 +111,9 @@ Rectangle {
             Text {
                 id: percentage
 
+                objectName: "loading_percentage"
                 anchors.right: parent.right
-                text: qsTr("%1%").arg(Math.floor(load_screen.display_progress * 100))
+                text: qsTr("%1%").arg(load_screen.display_percent)
                 color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label

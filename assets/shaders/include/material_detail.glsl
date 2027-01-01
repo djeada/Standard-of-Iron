@@ -428,6 +428,14 @@ vec3 soi_woven_cloth(vec3 dye, vec2 frame) {
   bands = max(bands, soi_cloth_band(at, 0.114, 0.123, soft));
   bands = max(bands, 0.85 * soi_cloth_band(at, 0.330, 0.345, soft));
   bands = max(bands, 0.85 * soi_cloth_band(at, 0.360, 0.375, soft));
+  // Two lozenges to a breadth, woven between the existing pairs of stripes.
+  // Keep the pattern on the moving fabric and lose it before the thin lines alias.
+  float repeat_width = 0.5 * k_breadth;
+  float fold = abs(fract(across / repeat_width + 0.5) - 0.5) * repeat_width;
+  float diamond = abs(at - 0.225) + 0.60 * fold;
+  float thread = soi_cloth_band(diamond, 0.049, 0.063, soft);
+  float resolved = 1.0 - smoothstep(0.012, 0.044, pixel);
+  bands = max(bands, 0.50 * thread * resolved);
   vec3 color = mix(ground, border, bands * 0.88);
 
   // Slubs run along the weft.
@@ -462,7 +470,9 @@ vec3 soi_woven_cloth(vec3 dye, vec2 frame) {
 
   // The seam between two breadths.
   float seam = abs(fract(across / k_breadth) - 0.5) * k_breadth;
-  color *= 1.0 - 0.30 * near * (1.0 - smoothstep(0.003, 0.009 + pixel, seam));
+  float join = 1.0 - smoothstep(0.003, 0.009 + pixel, seam);
+  float lip = soi_cloth_band(seam, 0.008, 0.016, soft);
+  color *= 1.0 + near * (0.12 * lip - 0.30 * join);
   return color;
 }
 
@@ -577,7 +587,16 @@ SoiSurfaceResponse soi_surface_response(int material_id) {
   return SoiSurfaceResponse(1.0, 0.0, 0.0, 0.0, 0.0);
 }
 
+// Average a narrow specular lobe over the normals covered by a pixel.
+// The matching normalization below lowers the peak as the lobe broadens.
+float soi_filtered_gloss(float gloss, float variance) {
+  return max(1.0, gloss / (1.0 + gloss * min(variance, 0.25)));
+}
+
 vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int material_id) {
+  vec3 dx = dFdx(normal);
+  vec3 dy = dFdy(normal);
+  float variance = 0.25 * (dot(dx, dx) + dot(dy, dy));
   SoiSurfaceResponse response = soi_surface_response(material_id);
   float wet = environment_wetness();
   float strength = response.strength + wet * response.wet_gain * 0.10;
@@ -594,6 +613,7 @@ vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int materia
   float gloss = mix(response.gloss, max(response.gloss, 48.0), wet * response.wet_gain);
   vec3 tint = mix(
       vec3(1.0), mix(albedo, sqrt(max(albedo, vec3(0.0))), 0.35), response.metallic);
+  gloss = soi_filtered_gloss(gloss, variance);
   float normalisation = (gloss + 8.0) / 64.0;
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 highlight =

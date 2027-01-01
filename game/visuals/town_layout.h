@@ -435,6 +435,10 @@ inline constexpr float k_hall_roof_front = k_shop_front + 0.07F;
 } // namespace MarketLot
 
 namespace DockLot {
+inline constexpr Block k_fire_stand{
+    -1.24F, 1.14F, 0.095F, 0.095F, MarketLot::k_quay + 0.575F};
+inline constexpr Block k_bollard{
+    0.80F, MarketLot::k_half - 0.20F, 0.07F, 0.07F, MarketLot::k_quay + 0.16F};
 inline constexpr Block k_mast{1.06F, 0.86F, 0.035F, 0.035F, MarketLot::k_quay + 1.36F};
 inline constexpr Block k_net_rack{
     0.08F, 1.10F, 0.38F, 0.016F, MarketLot::k_quay + 0.50F};
@@ -648,9 +652,18 @@ inline constexpr std::array k_stock_loads{
   return 0;
 }
 
-// The renderer and the collision field change on the same piece, even while
-// a deposit is settling. A change of fill within a piece costs no rebuild.
+// The renderer and whoever bumps into the stores count the same pieces, even while
+// a deposit is settling.
 using StockCounts = std::array<std::uint8_t, k_stock_loads.size()>;
+
+inline constexpr StockCounts k_full_stores = [] {
+  StockCounts counts{};
+  for (auto const load : k_stock_loads) {
+    counts.at(static_cast<std::size_t>(load)) =
+        static_cast<std::uint8_t>(stock_pieces(load));
+  }
+  return counts;
+}();
 
 [[nodiscard]] inline auto pieces_lying(StockLoad load, float fill) -> std::uint8_t {
   if (!(fill > 0.01F)) {

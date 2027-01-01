@@ -99,10 +99,9 @@ struct AuthoredSwordPoseKey {
   QVector3D left_hand;
   QVector3D blade_dir{0.12F, 0.86F, 0.50F};
   QVector3D pelvis_delta;
-  QVector3D shoulder_r_delta;
-  QVector3D shoulder_l_delta;
-  QVector3D neck_delta;
-  QVector3D head_delta;
+  // How he carries his trunk over his hips, in degrees: bent forward, bent to his
+  // right, and turned until his right shoulder leads.
+  QVector3D trunk;
   QVector3D foot_r_delta;
   QVector3D knee_r_delta;
   QVector3D foot_l_delta;
@@ -121,7 +120,6 @@ struct ProfileBinding {
   BakeProfile profile;
   std::uint32_t species_id;
   std::string_view species_name;
-  std::string_view bpat_file_name;
   Render::Creature::BakeClipFrameFn bake_clip_frame;
   Render::Creature::BakeClipMarkersFn clip_markers;
   Render::Creature::CreatureSpecProviderFn creature_spec;
@@ -166,9 +164,6 @@ defensive_shield_pose(BakerHoldType type) noexcept -> Animation::ShieldFormation
 }
 
 auto to_showcase_move(BakerShowcaseType t) noexcept -> Animation::HumanoidShowcaseMove;
-
-auto animation_profile_for_bake(BakeProfile profile) noexcept
-    -> Animation::HumanoidClipProfile;
 
 [[nodiscard]] auto is_rpg_sword_clip(const HumanoidClipSpec& clip) noexcept -> bool;
 
@@ -268,14 +263,6 @@ auto clip_descriptors() noexcept
 auto socket_descriptors() noexcept
     -> std::span<const Render::Creature::BakeSocketDescriptor>;
 
-auto profile_bindings() noexcept -> std::span<const ProfileBinding>;
-
-auto build_runtime_manifest(const ProfileBinding& binding)
-    -> Render::Creature::CreatureRuntimeManifest;
-
-auto runtime_manifests() noexcept
-    -> const std::array<Render::Creature::CreatureRuntimeManifest, 6>&;
-
 template <BakeProfile P>
 void bake_clip_frame_for(std::size_t clip_index,
                          std::uint32_t frame_index,
@@ -297,22 +284,16 @@ void clip_markers_for(std::size_t clip_index,
                       Animation::ClipMarkers& out) {
   (void)clip_name;
   out = Animation::authored_humanoid_clip_markers(
-      static_cast<std::uint16_t>(clip_index), animation_profile_for_bake(P));
+      static_cast<std::uint16_t>(clip_index), P);
 }
 
 template <BakeProfile P>
 constexpr auto
 make_binding(std::uint32_t species_id,
              std::string_view species_name,
-             std::string_view bpat_file_name,
              Render::Creature::CreatureSpecProviderFn spec) -> ProfileBinding {
-  return {P,
-          species_id,
-          species_name,
-          bpat_file_name,
-          &bake_clip_frame_for<P>,
-          &clip_markers_for<P>,
-          spec};
+  return {
+      P, species_id, species_name, &bake_clip_frame_for<P>, &clip_markers_for<P>, spec};
 }
 
 } // namespace humanoid_manifest_detail

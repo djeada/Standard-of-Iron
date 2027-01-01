@@ -52,5 +52,5 @@ void main() {
   v_color = i_color;
   v_alpha = i_alpha;
 
-  gl_Position = u_view_proj * vec4(world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(world_pos, 1.0));
 }

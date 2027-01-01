@@ -18,6 +18,7 @@
 #include "campaign_ui.h"
 #include "campaign_workspace.h"
 #include "game/strategic/strategic_events.h"
+#include "ui/theme.h"
 #include "world_document.h"
 
 namespace MapEditor {
@@ -31,7 +32,7 @@ public:
   explicit ChronologyStrip(WorldDocument* document, QWidget* parent = nullptr)
       : QWidget(parent)
       , m_document(document) {
-    setMinimumHeight(58);
+    setMinimumHeight(Theme::scaled(68));
     setMouseTracking(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setCursor(Qt::PointingHandCursor);
@@ -41,27 +42,31 @@ protected:
   void paintEvent(QPaintEvent*) override {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.fillRect(rect(), QColor(28, 21, 15));
+    const auto colors = Theme::toolPalette();
+    painter.fillRect(rect(), colors.paper);
     const auto& events = m_document->definition().events;
     m_hits.clear();
     if (events.isEmpty()) {
       return;
     }
-    const double left = 26.0;
-    const double right = width() - 16.0;
-    const double axis = height() - 22.0;
+    QFont font = painter.font();
+    font.setPixelSize(std::max(13, Theme::scaled(13)));
+    painter.setFont(font);
+    const int label_height = painter.fontMetrics().height();
+    const int label_width =
+        painter.fontMetrics().horizontalAdvance(QStringLiteral("0000 BC"));
+    const double left = label_width * 0.5;
+    const double right = std::max(left, width() - left);
+    const double axis = height() - label_height - 9.0;
     const int slot_count = static_cast<int>(events.size()) + 1;
     const auto x_of = [&](int slot) {
       return left + ((right - left) * slot / (slot_count - 1.0));
     };
-    painter.setPen(QPen(QColor(140, 106, 62), 2.0));
+    painter.setPen(QPen(colors.muted, 2.0));
     painter.drawLine(QPointF(left, axis), QPointF(right, axis));
     const int current = m_document->timeline_index();
-    painter.setPen(QPen(QColor(212, 161, 90), 3.0));
+    painter.setPen(QPen(colors.pigment, 3.0));
     painter.drawLine(QPointF(left, axis), QPointF(x_of(current), axis));
-    QFont font = painter.font();
-    font.setPointSizeF(7.5);
-    painter.setFont(font);
     int last_year = 0;
     double last_label_x = -1e9;
     for (int slot = 0; slot < slot_count; ++slot) {
@@ -69,12 +74,13 @@ protected:
       const auto* event = slot == 0 ? nullptr : &events[slot - 1];
       const int year = event != nullptr ? event->year : events.first().year;
       if (slot == 0 || year != last_year) {
-        painter.setPen(QPen(QColor(140, 106, 62), 1.0));
+        painter.setPen(QPen(colors.muted, 1.0));
         painter.drawLine(QPointF(x, axis + 3), QPointF(x, axis + 7));
-        if (x - last_label_x >= 46.0) {
-          painter.setPen(QColor(199, 166, 109));
-          painter.drawText(
-              QRectF(x - 30, axis + 7, 60, 13), Qt::AlignCenter, S::format_year(year));
+        if (x - last_label_x >= label_width) {
+          painter.setPen(colors.muted);
+          painter.drawText(QRectF(x - left, axis + 7, label_width, label_height),
+                           Qt::AlignCenter,
+                           S::format_year(year));
           last_label_x = x;
         }
         last_year = year;
@@ -83,26 +89,25 @@ protected:
       const bool applied = slot <= current;
       const bool is_current = slot == current;
       const double r = is_current ? 7.0 : mission ? 5.5 : 3.8;
-      QColor fill = slot == 0 ? QColor(244, 231, 200)
-                    : mission ? (applied ? QColor(206, 64, 52) : QColor(110, 50, 44))
-                              : (applied ? QColor(212, 161, 90) : QColor(90, 72, 50));
+      const QColor fill =
+          applied ? (mission ? colors.pigment : colors.ink) : colors.paper;
       if (is_current) {
-        painter.setPen(QPen(QColor(232, 201, 139), 2.0));
+        painter.setPen(QPen(colors.pigment, 2.0));
         painter.setBrush(Qt::NoBrush);
         painter.drawEllipse(QPointF(x, axis), r + 3.5, r + 3.5);
       }
-      painter.setPen(QPen(QColor(20, 14, 8), 1.0));
+      painter.setPen(QPen(mission ? colors.rubric : colors.ink, 1.0));
       painter.setBrush(fill);
       painter.drawEllipse(QPointF(x, axis), r, r);
       m_hits.append(QRectF(x - 7, axis - 10, 14, 20));
     }
     const auto* event = m_document->current_event();
-    font.setPointSizeF(9.0);
+    font.setPixelSize(std::max(13, Theme::scaled(14)));
     font.setBold(true);
     painter.setFont(font);
-    painter.setPen(QColor(244, 231, 200));
+    painter.setPen(colors.ink);
     painter.drawText(
-        QRectF(left, 2, right - left, 18),
+        QRectF(left, 2, right - left, painter.fontMetrics().height()),
         Qt::AlignLeft | Qt::AlignVCenter,
         event != nullptr
             ? QStringLiteral("%1  —  %2").arg(event->date_label(), event->name)
@@ -241,7 +246,7 @@ void CampaignWorkspace::refresh_timeline() {
       auto* item = new QListWidgetItem(
           QStringLiteral("%1 — %2").arg(event.date_label(), event.name));
       if (!event.mission.isEmpty()) {
-        item->setForeground(QColor(232, 201, 139));
+        item->setForeground(Theme::toolPalette().rubric);
         item->setToolTip(QStringLiteral("Mission %1").arg(event.mission));
       }
       m_event_list->addItem(item);

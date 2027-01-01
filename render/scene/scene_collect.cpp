@@ -266,6 +266,26 @@ auto is_unit_combat_active(
   return unit.spawn_type == Game::Units::SpawnType::Barracks;
 }
 
+// An off-screen wall can still shade a visible street. Enclose the path
+// of its shadow before spending time resolving the building archetype.
+// Individual cascades do the tighter bounds and terrain tests later.
+[[nodiscard]] auto may_shade_view(const Renderer& renderer,
+                                  const SubmissionVisibilityPolicy& visibility,
+                                  const QVector3D& position,
+                                  float radius) -> bool {
+  const auto* light = renderer.backend_lighting();
+  const auto& settings = Render::GraphicsSettings::instance().directional_shadows();
+  if (!settings.enabled || light == nullptr || light->shadow_strength <= 0.0F) {
+    return false;
+  }
+  const auto& sun = light->primary_direction;
+  const float drop = 2.0F * radius;
+  const float reach = drop / std::max(sun.y(), 0.15F);
+  const QVector3D half_throw = QVector3D(-sun.x(), 0.0F, -sun.z()) * (0.5F * reach);
+  return visibility.sphere_in_frustum(position + half_throw,
+                                      radius + half_throw.length());
+}
+
 } // namespace
 
 void Renderer::collect_unit_entries(Engine::Core::World& world,
@@ -298,11 +318,8 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
 
     if (unit_comp != nullptr) {
 
-      // Most of a city is buildings that are off screen. Everything a building
-      // keeps in the render cache is derived from its current components, so
-      // one that fails the frustum test is dropped here, on the same sphere
-      // the full path below would test, before the cache, selection and fog
-      // lookups are paid for it.
+      // Keep only nearby shadow casters outside the visible frustum.
+      bool shadow_only = false;
       if (world.has<Engine::Core::BuildingComponent>(entity_id)) {
         auto const* transform =
             world.try_get<Engine::Core::TransformComponent>(entity_id);
@@ -317,7 +334,9 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
                                        entity_id,
                                        position,
                                        Game::Units::is_cavalry(unit_comp->spawn_type)));
-          if (!m_submission_visibility.sphere_in_frustum(position, radius)) {
+          shadow_only = !m_submission_visibility.sphere_in_frustum(position, radius);
+          if (shadow_only &&
+              !may_shade_view(*this, m_submission_visibility, position, radius)) {
             Render::Profiling::CombatAnimationDiagnostics::instance().record_unit_cull(
                 entity_id, Render::Profiling::SoldierCullReason::Frustum);
             continue;
@@ -413,7 +432,8 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
         entry.view_distance_sq = entry.distance_sq + dy * dy;
       }
 
-      if (!entry.in_frustum || !entry.fog_visible) {
+      entry.shadow_only = shadow_only && !entry.in_frustum && !entry.fog_unseen;
+      if ((!entry.in_frustum && !entry.shadow_only) || !entry.fog_visible) {
         Render::Profiling::CombatAnimationDiagnostics::instance().record_unit_cull(
             entity_id,
             entry.in_frustum ? Render::Profiling::SoldierCullReason::Fog
@@ -421,6 +441,10 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
         continue;
       }
 
+      if (entry.shadow_only) {
+        out.push_back(std::move(entry));
+        continue;
+      }
       ++visible_unit_count;
 
       auto const* presentation =
@@ -472,7 +496,12 @@ void Renderer::collect_non_unit_entries(
     const auto fog_mode = visibility_enabled && static_world_visibility_filter_enabled()
                               ? SubmissionFogMode::Revealed
                               : SubmissionFogMode::Ignore;
-    if (!m_submission_visibility.accepts_sphere(position, cull_radius, fog_mode)) {
+    const auto visible =
+        m_submission_visibility.evaluate_sphere(position, cull_radius, fog_mode);
+    if (!visible.fog_visible ||
+        (!visible.in_frustum &&
+         (!entity->has_component<Engine::Core::BuildingComponent>() ||
+          !may_shade_view(*this, m_submission_visibility, position, cull_radius)))) {
       continue;
     }
     if (m_camera != nullptr) {
@@ -483,6 +512,7 @@ void Renderer::collect_non_unit_entries(
     }
 
     RenderEntry entry;
+    entry.shadow_only = !visible.in_frustum;
     entry.entity = entity;
     entry.renderable = renderable;
     entry.transform = transform;

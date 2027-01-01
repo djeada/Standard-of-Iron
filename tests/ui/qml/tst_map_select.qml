@@ -62,6 +62,192 @@ TestCase {
         screen.destroy();
     }
 
+    function test_new_map_uses_settings_and_seats_the_requested_players() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        verify(dialog);
+        var saved;
+        dialog.setup = {
+            "save_generated_map": function (map) {
+                saved = map;
+                return {
+                    "name": map.name,
+                    "path": "generated-1.json",
+                    "playerCount": 4
+                };
+            }
+        };
+        mouseClick(findChild(screen, "skirmishNewMap"));
+        tryCompare(dialog, "opened", true);
+        compare(dialog.players, 2);
+        compare(dialog.barracks, 4);
+        findChild(dialog.contentItem, "generatorSize").selected = 0;
+        findChild(dialog.contentItem, "generatorPlayers").selected = 2;
+        findChild(dialog.contentItem, "generatorNeutral").selected = 1;
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var generate = findChild(dialog.footer, "generateMap");
+        seed.text = "";
+        verify(!generate.enabled);
+        var chart = findChild(dialog.contentItem, "generatorPreview");
+        compare(chart.battlefield, null);
+        seed.text = "1234";
+        var first = JSON.stringify(chart.battlefield);
+        dialog.reroll();
+        var second = seed.text;
+        verify(second !== "1234");
+        verify(JSON.stringify(chart.battlefield) !== first);
+        mouseClick(findChild(dialog.contentItem, "generatorPrevious"));
+        compare(JSON.stringify(chart.battlefield), first);
+        mouseClick(findChild(dialog.contentItem, "generatorNext"));
+        compare(seed.text, second);
+        dialog.browse(true);
+        var roads = JSON.stringify(chart.battlefield.roads);
+        findChild(dialog.contentItem, "generatorWoodland").selected = 2;
+        findChild(dialog.contentItem, "generatorTime").selected = 3;
+        compare(chart.battlefield.environment.start_time, 17);
+        verify(chart.battlefield.biome.forest_density > 1);
+        compare(JSON.stringify(chart.battlefield.roads), roads);
+        verify(saved === undefined, "previewing must not write any files");
+        mouseClick(findChild(dialog.contentItem, "generatorCamp3"));
+        compare(dialog.startingPlayer, 3);
+        var chosen = JSON.stringify(chart.battlefield);
+        mouseClick(generate);
+        tryCompare(dialog, "visible", false);
+        compare(JSON.stringify(saved), chosen);
+        compare(saved.grid.width, 240);
+        compare(saved.biome.seed, 1234);
+        compare(saved.structures.length, 5);
+        compare(saved.structures.filter(s => s.player_id === 0).length, 1);
+        compare(screen.map_count, 2);
+        compare(screen.maps_model.length, 1);
+        compare(screen.selected_map_index, 1);
+        compare(screen.selected_map_path, "generated-1.json");
+        compare(screen.player_configs.length, 4);
+        compare(screen.roster.human_seat.player_id, 3);
+        verify(screen.can_start() && screen.can_observe());
+        screen.select_generated_map({
+                "path": "generated-2.json",
+                "playerCount": 2
+            });
+        compare(screen.map_count, 2);
+        compare(screen.selected_map_path, "generated-2.json");
+        compare(screen.player_configs.length, 2);
+        screen.select_map(0);
+        compare(screen.selected_map_path, two_slot_map[0].path);
+        screen.destroy();
+    }
+
+    function test_new_map_random_choices_replay_the_same_world() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var biome = findChild(dialog.contentItem, "generatorBiome");
+        var landscape = findChild(dialog.contentItem, "generatorLandscape");
+        seed.text = "48264";
+        landscape.selected = 3;
+        compare(dialog.draft.rivers.length, 2);
+        compare(dialog.draft.bridges.length, 4);
+        landscape.selected = 4;
+        verify(dialog.draft.terrain.filter(t => t.type === "mountain").length >= 9);
+        biome.selected = 5;
+        landscape.selected = 5;
+        var world = JSON.stringify(dialog.draft);
+        dialog.reroll();
+        dialog.browse(true);
+        compare(JSON.stringify(dialog.draft), world);
+        biome.selected = dialog.biomeIndex;
+        landscape.selected = dialog.landscapeIndex;
+        compare(JSON.stringify(dialog.draft), world);
+        dialog.close();
+        screen.destroy();
+    }
+
+    function test_pin_restores_settings_camp_and_seed_history() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var players = findChild(dialog.contentItem, "generatorPlayers");
+        var landscape = findChild(dialog.contentItem, "generatorLandscape");
+        var pin = findChild(dialog.footer, "generatorPin");
+        var swap = findChild(dialog.footer, "generatorSwap");
+        seed.text = "1234";
+        dialog.reroll();
+        players.selected = 4;
+        landscape.selected = 5;
+        mouseClick(findChild(dialog.contentItem, "generatorCamp6"));
+        var first = JSON.stringify(dialog.draft);
+        mouseClick(pin);
+        verify(!swap.enabled);
+        players.selected = 0;
+        compare(dialog.startingPlayer, 0);
+        landscape.selected = 4;
+        dialog.reroll();
+        var second = JSON.stringify(dialog.draft);
+        mouseClick(swap);
+        compare(JSON.stringify(dialog.draft), first);
+        compare(landscape.selected, 5);
+        compare(dialog.startingPlayer, 6);
+        mouseClick(swap);
+        compare(JSON.stringify(dialog.draft), second);
+        compare(dialog.startingPlayer, 0);
+        mouseClick(swap);
+        dialog.browse(true);
+        compare(seed.text, "1234");
+        mouseClick(pin);
+        compare(dialog.pinned, null);
+        dialog.close();
+        screen.destroy();
+    }
+
+    function test_generated_starts_leave_neutral_objectives_unclaimed() {
+        var screen = make_screen(two_slot_map);
+        screen.select_generated_map({
+                "path": "generated-1.json",
+                "playerCount": 2,
+                "preferHomeBases": true
+            });
+        // The vacant toll is further from the human than the CPU's own camp.
+        var bases = JSON.parse(JSON.stringify(four_bases));
+        bases[1].previewX = 0.25;
+        bases[1].previewY = 0.75;
+        screen.map_bases = bases;
+        screen.reseat_bases();
+        compare(screen.roster.get(0).baseKey, "p1_barracks");
+        compare(screen.roster.get(1).baseKey, "p2_barracks");
+        screen.roster.choose_human_slot(2);
+        compare(screen.roster.get(0).baseKey, "p2_barracks");
+        compare(screen.roster.get(1).baseKey, "p1_barracks");
+        screen.set_player_base(0, "north_toll_barracks");
+        compare(screen.roster.get(0).baseKey, "north_toll_barracks");
+        screen.destroy();
+    }
+
+    function test_new_map_failure_and_cancel_leave_the_selection_intact() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.setup = {
+            "save_generated_map": function () {
+                return {
+                    "error": "No space"
+                };
+            }
+        };
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        dialog.generate();
+        compare(dialog.problem, "No space");
+        verify(dialog.visible);
+        keyClick(Qt.Key_Escape);
+        tryCompare(dialog, "visible", false);
+        compare(screen.selected_map_path, two_slot_map[0].path);
+        compare(screen.map_count, 1);
+        screen.destroy();
+    }
+
     function test_replacing_the_catalog_at_the_same_index_refreshes_the_match() {
         var screen = make_screen(two_slot_map);
         screen.maps_model = solo_map;

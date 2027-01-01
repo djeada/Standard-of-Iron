@@ -116,7 +116,10 @@ void MountedPoseController::apply_sword_strike(const MountedAttachmentFrame& mou
         (slash_axis * 0.70F + swing_axis * 0.30F).normalized();
     grip_dir = (follow_axis * (1.0F - t) + ready_axis * t).normalized();
   }
-  m_pose.weapon_grip = {.up = grip_dir, .right = {}};
+  // Keep the grip socket square to the blade as the rider leans out.
+  auto const edge = QVector3D::crossProduct(mount.seat_right, grip_dir).normalized();
+  auto const right = QVector3D::crossProduct(grip_dir, edge);
+  m_pose.weapon_grip = {.up = grip_dir, .right = right};
 }
 
 void MountedPoseController::apply_spear_thrust(const MountedAttachmentFrame& mount,

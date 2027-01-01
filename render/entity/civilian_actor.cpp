@@ -2,21 +2,29 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <utility>
 
+#include "render/cache/static_attachment_spec.h"
+#include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/asset/facial_hair_catalog.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
+#include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
+#include "render/creature/sepulcher_palette.h"
 #include "render/entity/nations/civilian_clothing.h"
 #include "render/entity/registry.h"
 #include "render/equipment/helmets/hair_bun.h"
 #include "render/frame/graphics_settings.h"
+#include "render/frame/render_archetype.h"
 #include "render/frame/world_view.h"
 #include "render/math/hash.h"
 
@@ -37,6 +45,42 @@ auto crew_rigs() -> std::array<NationCivilianRig, 2>& {
   return registered;
 }
 
+// Leather wound around the narrow end of each loom. Like the haft of a tool,
+// the binding is rigid in the palm and selects a closed hand in the mesh baker.
+auto register_rower(Creature::ArchetypeId idle,
+                    bool carthage) -> Creature::ArchetypeId {
+  auto& registry = Creature::ArchetypeRegistry::instance();
+  auto const* base = registry.get(idle);
+  constexpr auto k_limit = Creature::Pipeline::k_max_attachment_set_specs;
+  if (base == nullptr || base->bake_attachment_count + 2U > k_limit) {
+    return Creature::k_invalid_archetype;
+  }
+
+  static const auto binding = [] {
+    RenderArchetypeBuilder builder("oar_binding");
+    builder.add_palette_cylinder(
+        {0.0F, -0.065F, 0.0F}, {0.0F, 0.071F, 0.0F}, 0.019F, 0U);
+    builder.add_palette_cylinder(
+        {0.0F, -0.084F, 0.0F}, {0.0F, -0.055F, 0.0F}, 0.022F, 1U);
+    return std::move(builder).build();
+  }();
+
+  using Bone = Humanoid::HumanoidBone;
+  auto const bind = Humanoid::humanoid_bind_palette();
+  auto rower = *base;
+  rower.debug_name += "/rower";
+  for (auto hand : {Bone::HandL, Bone::HandR}) {
+    rower.bake_attachments[rower.bake_attachment_count++] = {
+        .archetype = &binding,
+        .socket_bone_index = static_cast<std::uint16_t>(hand),
+        .local_offset = bind[static_cast<std::size_t>(hand)],
+        .palette_role_remap = {Humanoid::k_humanoid_leather_role,
+                               Humanoid::k_humanoid_leather_dark_role},
+        .grip = Creature::AttachmentGrip::Upright};
+  }
+  return register_civilian_outfit(registry.register_archetype(rower), carthage);
+}
+
 auto batch() -> Render::Creature::Pipeline::CreatureRenderBatch& {
   static thread_local Render::Creature::Pipeline::CreatureRenderBatch shared;
   return shared;
@@ -55,6 +99,11 @@ auto civilian_render_scale(const DrawContext& ctx,
                            const NationCivilianRig& rig) -> float {
   constexpr float k_fallback_civilian_scale = 0.56F;
   constexpr float k_fallback_builder_scale = 0.57F;
+  if (rig.spec.creature_asset_id == Creature::Pipeline::k_skeleton_humanoid_asset) {
+    return ctx.world_view.troop_render_scale(Game::Systems::NationID::IronSepulcher,
+                                             Game::Units::TroopType::SkeletonSwordsman,
+                                             k_fallback_civilian_scale);
+  }
   const auto type = rig.builder  ? Game::Units::TroopType::Builder
                     : rig.healer ? Game::Units::TroopType::Healer
                                  : Game::Units::TroopType::Civilian;
@@ -83,6 +132,27 @@ void register_nation_crew_rig(bool carthage, NationCivilianRig rig) {
 
 auto nation_crew_rig(bool carthage) -> const NationCivilianRig& {
   return crew_rigs()[carthage ? 1U : 0U];
+}
+
+auto sepulcher_ram_crew_rig() -> const NationCivilianRig& {
+  static const auto rig = [] {
+    // Crew clips need empty hands. Use the skeleton body without a soldier's
+    // weapons or the builder's apron, hair and tools.
+    NationCivilianRig crew{};
+    crew.spec.debug_name = "iron_sepulcher/ram_crew";
+    crew.spec.creature_asset_id = Creature::Pipeline::k_skeleton_humanoid_asset;
+    crew.spec.animation_manifest.pose_policy =
+        Render::Humanoid::HumanoidPosePolicy::SkeletonProportions;
+    crew.spec.archetype_id = Creature::ArchetypeRegistry::k_humanoid_base;
+    crew.idle = crew.spec.archetype_id;
+    crew.working = crew.idle;
+    crew.fill_variant = [](const DrawContext&, std::uint32_t seed, HumanoidVariant& v) {
+      v.palette.skin = Sepulcher::k_bone;
+      seed_missing_humanoid_wear(v, seed);
+    };
+    return crew;
+  }();
+  return rig;
 }
 
 void seed_civilian_appearance(HumanoidVariant& variant, std::uint32_t seed) {
@@ -164,7 +234,10 @@ auto register_civilian_outfit(Render::Creature::ArchetypeId base,
 
 void register_nation_civilian_rig(bool carthage, NationCivilianRig rig) {
   rig.carthage = carthage;
-  rigs()[carthage ? 1U : 0U] = rig;
+  auto& current = rigs()[carthage ? 1U : 0U];
+  rig.rowing =
+      current.idle == rig.idle ? current.rowing : register_rower(rig.idle, carthage);
+  current = rig;
 }
 
 auto nation_civilian_rig(bool carthage) -> const NationCivilianRig& {
@@ -206,6 +279,10 @@ void add_civilian_actor(const DrawContext& ctx,
   output.spec = rig.spec;
   HumanoidVariant variant{};
   rig.fill_variant(ctx, actor.seed, variant);
+  if (actor.dress) {
+    variant.palette.cloth = actor.dress->tunic;
+    variant.palette.team_cloth = actor.dress->mantle;
+  }
   auto const resolved =
       Render::Humanoid::resolve_facial_hair_archetype(actor.archetype, variant);
   Pipeline::HumanoidAnimationSelection selection{};
@@ -244,15 +321,23 @@ void add_civilian_actor(const DrawContext& ctx,
 }
 
 void submit_civilian_actors(ISubmitter& out, float visibility) {
-  static thread_local Render::Creature::Pipeline::CreaturePipeline pipeline;
   if (batch().empty()) {
     return;
   }
   if (visibility > 0.0F) {
     batch().fade_requests_from(0, visibility);
-    (void)pipeline.submit_requests(batch().requests(), out);
+    (void)Render::Creature::Pipeline::CreaturePipeline::submit_requests(
+        batch().requests(), out);
   }
   batch().clear();
+}
+
+auto take_civilian_requests() -> std::vector<Render::Creature::CreatureRenderRequest> {
+  const auto requests = batch().requests();
+  std::vector<Render::Creature::CreatureRenderRequest> taken(requests.begin(),
+                                                             requests.end());
+  batch().clear();
+  return taken;
 }
 
 } // namespace Render::GL

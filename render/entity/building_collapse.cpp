@@ -153,6 +153,31 @@ auto building_collapse_footprint(Game::Units::SpawnType type) noexcept
             .height = WallWalk::k_gatehouse.passage_top,
             .timber_share = 0.88F,
             .rubble_mass = 0.70F};
+  case SpawnType::Barricade:
+    return {.half_width = 1.9F,
+            .half_depth = 0.5F,
+            .height = 1.1F,
+            .timber_share = 1.0F,
+            .rubble_mass = 0.45F};
+  case SpawnType::Spikes:
+    return {.half_width = 1.2F,
+            .half_depth = 0.6F,
+            .height = 0.6F,
+            .timber_share = 1.0F,
+            .rubble_mass = 0.20F};
+  case SpawnType::SnareTrap:
+  case SpawnType::BurningOil:
+    return {.half_width = 0.8F,
+            .half_depth = 0.8F,
+            .height = 1.0F,
+            .timber_share = 1.0F,
+            .rubble_mass = 0.20F};
+  case SpawnType::IncendiaryBarrel:
+    return {.half_width = 0.45F,
+            .half_depth = 0.45F,
+            .height = 0.7F,
+            .timber_share = 1.0F,
+            .rubble_mass = 0.15F};
   default:
     return {};
   }

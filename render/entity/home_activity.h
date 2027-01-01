@@ -8,6 +8,7 @@
 #include "render/creature/spec.h"
 #include "render/entity/ambient_reach.h"
 #include "render/entity/civilian_actor.h"
+#include "render/entity/colosseum_crowd.h"
 #include "render/entity/street_mood.h"
 
 namespace Engine::Core {
@@ -134,6 +135,9 @@ struct HomeActivity {
   AmbientReach people;
   StreetMood mood;
   int max_plumes{0};
+  // The share of the seats in the Colosseum that are taken on the day of the games.
+  float stands_filled{0.0F};
+  ColosseumCrowd crowd;
   float night_factor{0.0F};
   bool actors_allowed{false};
 

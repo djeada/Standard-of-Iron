@@ -60,6 +60,11 @@ struct LensGapExclusion {
   static constexpr float k_lens_clear_metres = 0.45F;
   // Standing in the way he is seen through, not removed.
   static constexpr float k_in_the_way = 0.18F;
+  // Where a wall has drawn the lens in to his back, the man it follows fills the
+  // picture. He thins out there, or nobody could see whom he fights.
+  static constexpr float k_at_his_back_metres = 0.40F;
+  static constexpr float k_clear_of_his_back_metres = 0.80F;
+  static constexpr float k_seen_past = 0.30F;
 
   [[nodiscard]] auto focus_chest() const noexcept -> std::optional<QVector3D> {
     constexpr float k_chest_height = 1.0F;
@@ -108,6 +113,16 @@ struct LensGapExclusion {
     return std::min(beside_lens, std::max({across, near_end, far_end, k_in_the_way}));
   }
 
+  [[nodiscard]] auto focus_visibility() const noexcept -> float {
+    float const behind_him = std::hypot(focus_x - eye_x, focus_z - eye_z);
+    return focus_entity_id == 0U ? 1.0F
+                                 : std::lerp(k_seen_past,
+                                             1.0F,
+                                             ramp(k_at_his_back_metres,
+                                                  k_clear_of_his_back_metres,
+                                                  behind_him));
+  }
+
   [[nodiscard]] auto
   focus_body_push(const QVector3D& point) const noexcept -> QVector3D {
     if (!enabled) {
@@ -142,7 +157,7 @@ public:
 
   void reset(const Camera* camera,
              const Game::Map::VisibilityService::Snapshot* snapshot) noexcept {
-    m_camera = camera;
+    m_frustum = camera != nullptr ? std::optional(camera->get_frustum()) : std::nullopt;
     m_snapshot = snapshot;
     m_lens_gap = {};
   }
@@ -169,7 +184,7 @@ public:
       std::uint32_t entity_id = 0,
       float body_radius = k_default_body_radius) const noexcept -> float {
     if (entity_id != 0 && entity_id == m_lens_gap.focus_entity_id) {
-      return 1.0F;
+      return m_lens_gap.focus_visibility();
     }
     return m_lens_gap.visibility(body_position, body_radius);
   }
@@ -188,8 +203,7 @@ public:
       SubmissionFogMode fog_mode = SubmissionFogMode::Ignore,
       FogExtent fog_extent = FogExtent::Footprint) const -> SubmissionVisibilityResult {
     SubmissionVisibilityResult result;
-    result.in_frustum =
-        m_camera == nullptr || m_camera->is_in_frustum(center, std::max(radius, 0.1F));
+    result.in_frustum = is_in_view(center, std::max(radius, 0.1F));
     result.fog_visible = accepts_fog_sphere(
         center, fog_extent == FogExtent::Anchor ? 0.0F : radius, fog_mode);
     return result;
@@ -211,9 +225,7 @@ public:
   // an off-screen body before they pay for anything else about it.
   [[nodiscard]] auto sphere_in_frustum(const QVector3D& center,
                                        float radius) const -> bool {
-    return m_camera == nullptr ||
-           m_camera->is_in_frustum(center,
-                                   std::max(radius, 0.1F) + k_frustum_guard_band);
+    return is_in_view(center, std::max(radius, 0.1F) + k_frustum_guard_band);
   }
 
   [[nodiscard]] auto accepts_segment(
@@ -223,8 +235,7 @@ public:
       SubmissionFogMode fog_mode = SubmissionFogMode::Ignore) const -> bool {
     const QVector3D center = (start + end) * 0.5F;
     const float bounds_radius = (end - center).length() + std::max(radius, 0.1F);
-    if (m_camera != nullptr &&
-        !m_camera->is_in_frustum(center, bounds_radius + k_frustum_guard_band)) {
+    if (!is_in_view(center, bounds_radius + k_frustum_guard_band)) {
       return false;
     }
     return accepts_fog_sphere(center, bounds_radius, fog_mode);
@@ -236,6 +247,11 @@ public:
   }
 
 private:
+  // Without a camera everything is in view.
+  [[nodiscard]] auto is_in_view(const QVector3D& center, float radius) const -> bool {
+    return !m_frustum.has_value() || m_frustum->shows(center, radius);
+  }
+
   [[nodiscard]] static auto state_matches(Game::Map::VisibilityState state,
                                           SubmissionFogMode mode) noexcept -> bool {
     return mode == SubmissionFogMode::VisibleOnly
@@ -289,7 +305,8 @@ private:
     return false;
   }
 
-  const Camera* m_camera = nullptr;
+  // Of this frame, taken once. Every thread that prepares soldiers asks it.
+  std::optional<Frustum> m_frustum;
   const Game::Map::VisibilityService::Snapshot* m_snapshot = nullptr;
   LensGapExclusion m_lens_gap;
 };

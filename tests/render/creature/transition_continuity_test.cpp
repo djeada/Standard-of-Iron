@@ -104,6 +104,22 @@ TEST(TransitionManifest, EveryTransitionIsBoundedAndABlowReadsBeforeAnAnswer) {
       << "planted feet must not be dragged at the speed the flinch reads";
 }
 
+TEST(TransitionManifest, TheHarderTheBlowTheSoonerItShows) {
+  using Animation::StateId;
+  auto const struck = [](float strength) {
+    return Animation::humanoid_transition_timing({.from_state = StateId::AttackSword,
+                                                  .to_state = StateId::Idle,
+                                                  .to_hit_reaction = true,
+                                                  .hit_strength = strength});
+  };
+  auto const scratch = struck(0.8F);
+  auto const wound = struck(1.6F);
+  EXPECT_LE(wound.upper_body_seconds, 0.08F) << "a sword in his chest has to be seen";
+  EXPECT_LT(wound.upper_body_seconds, 0.5F * scratch.upper_body_seconds);
+  EXPECT_LT(wound.lower_body_seconds, scratch.lower_body_seconds);
+  EXPECT_GT(wound.lower_body_seconds, wound.upper_body_seconds);
+}
+
 TEST(TransitionManifest, SmoothCrossfadesNeverCountAsSnaps) {
   float const dt = k_frame;
   float const smooth_step = dt / 0.12F;

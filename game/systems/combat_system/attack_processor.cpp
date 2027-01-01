@@ -9,6 +9,7 @@
 #include "../../core/commander_ride.h"
 #include "../../core/component.h"
 #include "../../core/ownership_constants.h"
+#include "../../core/rampager.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../../units/squad.h"
@@ -32,6 +33,7 @@
 #include "melee_lock.h"
 #include "mounted_charge_processor.h"
 #include "rts_commander_attack.h"
+#include "scramble_after.h"
 #include "structure_combat.h"
 #include "target_assignment.h"
 #include "target_rules.h"
@@ -152,10 +154,13 @@ auto load_eligible_attacker(Engine::Core::Entity* entity,
       attacker.unit->health <= 0) {
     return std::nullopt;
   }
-  // Under a rider it strikes nobody but whom he has it stamp on.
+  // Under a rider it strikes nobody but whom he has it stamp on. And a champion
+  // picks his own moment, as the dead do who are after the public.
   bool const ridden =
       Engine::Core::rider_of(ctx.world->registry(), entity->get_id()) != 0;
   if (ridden || entity->has_component<Engine::Core::WildlifeComponent>() ||
+      ctx.world->has<Engine::Core::DuellistComponent>(entity->get_id()) ||
+      ctx.world->has<Engine::Core::RampagerComponent>(entity->get_id()) ||
       ctx.ranks.is_reserve(entity)) {
     Game::Systems::CombatRules::clear_rts_combat_tracking(entity);
     return std::nullopt;
@@ -238,6 +243,8 @@ void select_ordered_target(const Attacker& attacker,
   if (ring_holds_back(attacker.entity, target)) {
     return;
   }
+  bool const goes_by_hand =
+      scrambles_after(*ctx.world, *attacker.entity, *target, stats.range);
   if (reached_by_range_or_contact(attacker, target, stats.range)) {
     choice.target = target;
     choice.unit = target_unit;
@@ -246,6 +253,9 @@ void select_ordered_target(const Attacker& attacker,
     if (!in_melee_lock) {
       face_target(attacker.transform, target_transform);
     }
+    return;
+  }
+  if (goes_by_hand) {
     return;
   }
   if (!keeps_pursuing(attacker.entity, target)) {

@@ -73,7 +73,9 @@ Item {
         return marked;
     }
 
-    readonly property real reservedTop: bearingStrip.y + bearingStrip.height + root.scaled(35)
+    // How far down the tablet of the man he is up against reaches, nothing without one.
+    property real foeReach: 0
+    readonly property real reservedTop: foeReach > 0 ? foeReach : bearingStrip.y + bearingStrip.height + root.scaled(35)
     readonly property real topWidth: Math.max(0, width - 2 * topSideInset)
 
     readonly property real resolutionScale: Math.max(0.75, Math.min(2.0, height / 1080))
@@ -138,23 +140,6 @@ Item {
     // What carries him: "horse", "elephant" or "boat".
     readonly property string mount: String(status_value("mount", ""))
     readonly property real mountHealth: Math.max(0.0, Math.min(1.0, Number(status_value("mount_health_ratio", 1.0))))
-    // Whom he is up against. A champion is the one enemy on this ground worth naming.
-    readonly property var champion: status_value("champion_present", false) === true && !equipmentOpen ? opponent_record("champion_", "champion_hp") : null
-    readonly property var focusTarget: Number(status_value("focus_target_max_hp", 0)) > 0 && !equipmentOpen ? opponent_record("focus_target_", "focus_target_hp") : null
-
-    function opponent_record(key, health) {
-        return {
-            "id": Number(status_value(key + "id", 0)),
-            "name": String(status_value(key + "name", "")),
-            "nation": String(status_value(key + "nation", "")),
-            "epithet": String(status_value(key + "epithet", "")),
-            "health": Number(status_value(health, 0)),
-            "max_health": Number(status_value(key + "max_hp", 0)),
-            "ratio": Math.max(0, Math.min(1, Number(status_value(key + "hp_ratio", 0)))),
-            "poise": Number(status_value(key + "poise", -1)),
-            "state": status_value(key + "guard_broken", false) === true ? qsTr("Guard broken") : status_value(key + "staggered", false) === true ? qsTr("Staggered") : ""
-        };
-    }
 
     readonly property bool skirmishContext: String(status_value("fight_context", "none")) === "skirmish"
 
@@ -228,7 +213,7 @@ Item {
     Connections {
         target: root.visible ? root.projector : null
 
-        function onTickChanged() {
+        function onBeatChanged() {
             focusMarker.projection = root.project_focus();
         }
     }
@@ -371,7 +356,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.verticalCenter
         anchors.topMargin: root.scaled(44)
-        duration: 680
+        duration: 440
         width: contactLabel.implicitWidth
         height: contactLabel.implicitHeight
         property string text: ""
@@ -426,8 +411,10 @@ Item {
         rotation: said.bearing || 0
         // A warning is there at once.
         comes: 0
-        says: root.incomingStrength > 0 && !root.equipmentOpen ? {
-            "bearing": Number(root.status_value("incoming_tell_bearing", 0)),
+        // A man in the picture gives himself away by the glint on his own weapon.
+        readonly property real from: Number(root.status_value("incoming_tell_bearing", 0))
+        says: root.incomingStrength > 0 && Math.abs(from) > 50 && !root.equipmentOpen ? {
+            "bearing": from,
             "strength": root.incomingStrength,
             "flash": Number(root.status_value("incoming_tell", 0)) === 2,
             "unblockable": root.unblockable
@@ -663,7 +650,9 @@ Item {
             if (root.unblockable && root.mount === "")
                 return {
                     "text": qsTr("%1  DODGE").arg(root.key_for("commander.dodge")),
-                    "danger": true
+                    "danger": true,
+                    "nears": root.incomingStrength,
+                    "now": Number(root.status_value("incoming_tell", 0)) === 2
                 };
             if (root.punishActive && !root.bowStance)
                 return {
@@ -672,7 +661,9 @@ Item {
                 };
             return null;
         }
-        readonly property color toneColor: said.danger ? root.ember : root.ochre
+        readonly property color toneColor: said.now ? root.lime : said.danger ? root.ember : root.ochre
+        // It grows with the blow that is coming, and is white when there is no more time.
+        readonly property real urgency: said.nears === undefined ? 0.5 : Math.min(1, said.nears)
 
         Word {
             id: calloutLabel
@@ -680,7 +671,8 @@ Item {
             objectName: "rpgCombatCalloutLabel"
             text: combatCallout.said.text || ""
             color: combatCallout.toneColor
-            font.pixelSize: root.fontSize(Design.Typography.subheading)
+            font.pixelSize: root.fontSize(Design.Typography.heading)
+            scale: 0.75 + 0.5 * combatCallout.urgency
         }
 
         Rectangle {
@@ -850,9 +842,16 @@ Item {
         fontPixels: root.fontSize(Design.Typography.caption)
         bearings: root.compass_bearings()
         district: root.status_value("district", "")
-        opponentName: hudBand.opponent.shown ? hudBand.opponent.said.name || "" : ""
         viewYaw: Number(root.status_value("view_yaw", 0))
-        visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
+        visible: opacity > 0 && width >= root.scaled(120) && root.status_value("has_commander", false) === true
+        // The place belongs to his foe while there is one.
+        opacity: root.foeReach > 0 ? 0 : 1
+
+        Behavior on opacity  {
+            NumberAnimation {
+                duration: Design.Motion.fast
+            }
+        }
     }
 
     RpgControlsStrip {
@@ -914,6 +913,8 @@ Item {
                 modeToast.show(qsTr("NOTHING TO RIDE IN REACH"));
             else if (root.mount === "boat")
                 modeToast.show(qsTr("NO SHORE IN REACH"));
+            else
+                modeToast.show(qsTr("NO ROOM TO GET DOWN"));
             return;
         }
         if (action === "commander.jump" || action === "commander.dodge") {
@@ -1011,7 +1012,9 @@ Item {
             hitMarker.critical = !hitMarker.blocked && status_value("recent_hit_critical", false) === true;
             if (hitMarker.critical)
                 contactWord.show(qsTr("CRITICAL"), ochre);
-            hitMarker.play();
+            // A blade shows for itself what it met. An arrow lands too far off.
+            if (now.stance === "bow")
+                hitMarker.play();
         }
         if (now.locked && !before.locked)
             combatEntryFlash.play();

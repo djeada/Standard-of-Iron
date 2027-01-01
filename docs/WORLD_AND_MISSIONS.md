@@ -24,6 +24,53 @@ skirmish list in the order given by [skirmish_maps.json](../assets/data/skirmish
 It loads local exports separately under My Maps. Adding a JSON file to
 the source directory alone will not put it on the built-in list.
 
+### Generating a skirmish map
+
+Choose **New Map** at the bottom of the Skirmish battlefield list. Pick a
+size, biome and landscape, then set the number of players and neutral
+barracks. Every player starts with one barracks. For example, four players
+and two neutral camps give you six bases to choose from. The spare camps
+are up for capture.
+
+Click a numbered red circle in the preview to pick your starting camp.
+You can also use Tab and Space. The gold ring marks your choice. Each
+starting camp has harvestable trees, stone, iron and gold nearby. Gold
+diamonds mark cursed gold veins. White squares mark neutral barracks.
+Play and Observe leave those barracks open for capture by default.
+You can still change base assignments in the lobby.
+
+Pick a landscape for the kind of fight you want.
+
+- **River** has three bridges between opposing banks.
+- **Twin rivers** puts neutral camps on a central strip of land. Four
+  bridges lead to its supply road. Hold the crossings or race for the camps.
+- **Mountain pass** splits the road around a ridge. The first two neutral
+  forts overlook the passes. Extra camps sit in the foothills.
+- **Lakes** and **Highlands** put the armies on a loop with room to flank.
+  Lakes narrow the approaches while hills offer higher ground.
+
+Choose **Random** for either the biome or landscape to let the seed decide.
+The preview shows the result. Change the woodland density or try dawn,
+midday and sunset on the same terrain.
+
+Use **Reroll** to try another seed. The buttons beside the seed field step
+back and forward through recent seeds with your current settings. Use
+**Copy seed** to keep the number. To recreate the map, use the same settings
+and paste the seed into the field. Nothing is written while you browse.
+
+Choose **Pin map**, then try another seed or change the settings. **Swap
+maps** switches between the two previews, restoring each one's settings,
+starting camp and seed history. The pin lasts while this Skirmish screen
+is open. **Unpin** releases it.
+
+Choose **Generate** to save the displayed battlefield and adjust the roster
+before starting.
+
+Each distinct map is saved under **My Maps** on this computer. Keep its file
+if you want to watch a recording later. Generating another map leaves the
+earlier one in place. These local maps are for Skirmish and Observe. LAN
+matches still use the shared list of built-in maps.
+
 ### Coordinates and footprints
 
 Beacon Pass is 128 cells wide and 82 deep. Its `tile_size` is one metre.
@@ -246,6 +293,49 @@ until the preceding wave for the same opponent is clear and a grace
 period has passed. A capture, a cleared zone or a convoy checkpoint can
 also trigger a wave.
 
+In [Four Bouts in the Colosseum](../assets/missions/colosseum_duels.json),
+you start in direct control of Scipio. Hanno brings a spear and Hasdrubal
+a bow. Hannibal brings a sword and two elephants, each through a gate of its
+own. In the last bout the dead rise from the sand: ten swordsmen, five
+archers and three grave priests. You have twelve seconds or a little more
+between bouts to pick up a weapon or spend a skill point. A field dressing
+restores up to half your maximum health. With the default bindings, press T
+to lock on, C to change the camera distance and G near a fallen weapon to
+pick it up. See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
+
+![Scipio faces an African war elephant as it comes through its gate in the third bout](screenshots/colosseum.webp)
+
+The stands are no refuge, and neither is a gateway. Climb the wall and your opponents climb after you,
+or shoot at you from the sand. Leave the arena over the top and they follow
+you out, then come in again by the nearest gate once you go back. Should the
+dead win the last bout, watch what they do next.
+
+On the [arena map](../assets/maps/map_colosseum.json), `"arena_games": true`
+fills the stands and flies the pennants. [The audience](../render/entity/colosseum_crowd.cpp)
+is drawn with the same civilian models as the people in the streets, and
+the graphics preset decides how many seats are taken. Watch the section
+closest to a strike react first. The crowd roars at the first hit and
+again when a fighter drops to a quarter of his health. When a challenger
+falls, the spectators shower the sand with petals. The city of Rome keeps
+its usual smaller audience outside the games.
+
+The biome's `ground_type` of `arena_sand` lays raked sand and keeps grass,
+stones and puddles off it. Use it for any other yard where people fight.
+
+The `duel` trigger calls a bout at the marked entrances, even in plain
+sight. Give each bout a distinct `phase` and use the same opponent for the
+series. The first uses `timing`. Each later bout waits `grace_seconds` after
+the last fighter of the one before it falls. Difficulty cannot add extra
+fighters, and a retreating champion still has to be beaten.
+
+A bout has one commander at most, and he comes first in the `composition`.
+Company can follow him, or fight without him. Every group takes the entry
+point with its own number, and a gate there opens for it and closes once it
+is on the sand. Troops marked `"lone": true` come as single fighters instead
+of squads. For anybody in the wave, `health` and `damage` set how long he lasts
+and how hard he hits. Upgrades and auras leave that `damage` alone. How a
+commander then fights is described under [champions](COMBAT_SYSTEM.md#champions).
+
 A wave can list troops directly or name a [built-in archetype](../game/map/wave_archetype_catalog.cpp).
 For example, `probe` supplies four swordsman units and two archer units.
 The optional overlay at `assets/data/waves/archetypes.json` can extend
@@ -348,6 +438,19 @@ houses. The two ridges have level tops with room for several companies each, a
 ramp at either end and a ballista already in place. Waves come out of portals before
 the old tombs.
 
+The first rising marches all the way. On the next three, roughly 20%, 35%
+and 45% of the ordinary skeleton swordsmen can rush. The first runner onto
+the bridge sounds a warning. The pack stops for 1.5 seconds, then runs at
+1.7 times its usual pace for 7.5 seconds. The rest keep marching. Use the
+pause to concentrate fire or brace the gate. Later endless risings keep the
+same 45% share. A company raised from the dead cannot rush again.
+
+At the gate, skeleton archers cover the approach and shoot exposed defenders.
+Watch for a beam between a Grave Priest and fallen skeletons. Killing the priest
+or drawing it out of range within two seconds stops the raising. A successful
+cast brings the company back once at half health and starts a nine-second
+cooldown for that priest.
+
 On the north bank of the Grey Water, each `mausoleum` with a `radius` greater
 than the default 3 metres marks a patch of permanent blight. The radius is
 measured in world metres and affects only the ground and vegetation. The
@@ -375,6 +478,23 @@ The detours change the fight at the shrine.
 The watch display tracks the rising, the remaining defenders, the outposts
 and the distance to the chosen target. The next-target action cycles through
 the orders. Its default key is **O** and can be rebound in Settings.
+
+Each side shrine has a thread to the Sepulcher on the minimap. Capturing
+the shrine cuts the thread and wakes a distant roar. Between the two Barrow
+Field risings, stand Fabius or a fighting squad within 3.5 metres of either
+burial stone for one second. Each stone broken keeps one company of swordsmen
+underground. The priest still rises.
+
+Clearing Barrow Field creates a separate checkpoint. On defeat, resume from
+the field or restart the mission. On the Iron Way, use Rally to plant the flag
+and bring the surviving squads back together before waking the final shrine.
+If the Roll-Caller is still abroad when the dragon rises, drive him off within
+ten seconds or two weakened guardians will join the fight. Only Fabius can
+kill him. His calls and rescue deadlines continue in army view.
+
+The Waystation swordsman is Titus. His company’s survival determines who
+answers the final roll. Every victory reveals the origin of the prison and
+the fate of the first watch before the battle report.
 
 A squad's `source_zone` links it to a shrine. Purifying the source prevents
 that squad from rising in a future wave. Troops already in the field stay in

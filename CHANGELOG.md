@@ -11,10 +11,85 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Added
 
+- **A fourth bout in the Colosseum.** Hannibal now brings two elephants, and each of them
+  comes in by a gate of its own. After him the dead rise from the sand: ten swordsmen, five
+  archers and three grave priests.
+
+### Changed
+
+- **No more blood.** Fights are fit for younger players, in every mode and without a
+  setting. A fighter loses paint and shows bare plaster, as the figures on the wall do.
+  Blood no longer sprays, stains the ground or soaks into clothes, and the sounds of a hit
+  no longer tear or break bones.
+- **Blows land.** This holds for every fight in direct control, for your blows and for
+  theirs.
+    - Weapon and target hold together at the moment of contact, and the body that was struck
+      gives way in the direction of the blow.
+    - A blow knocks the paint off the body where the edge landed, and the bare plaster
+      stays to be seen. Chips, dust, splinters or sparks fly from that same place,
+      depending on what was hit.
+    - A blow that lands interrupts a commander who was still drawing back. A heavy blow
+      cannot be stopped by a light one, and it drives a man back even through his guard.
+    - Both feet stay planted while the weapon comes through. The guard has a stance of its
+      own for each weapon.
+    - A glint and the sound of the draw warn you of a heavy blow, and a step across its line
+      makes it miss.
+- **The public in the Colosseum is made of the game's own people.** They rise, cheer and
+  groan with the fight.
+- **Each Colosseum bout has its own music.** The drums give way to a low pulse between
+  fights. The stands answer the first blow, cheer when Scipio gains ground and groan
+  when he falters. A choir greets the final wave.
+- **One tablet for every great foe.** The champion in the arena, the Cinder Warden and the
+  barracks your troops attack are all named on the same stone at the top of the screen.
+  Their life is red paint that flakes off with every blow. It replaces the plate in the
+  corner and the Warden's own bar.
+
+### Fixed
+
+- Climbing onto the stands, or right out of the Colosseum, no longer gets you away from your
+  opponents. They climb after you and find their way back in through the gates.
+- A champion no longer waits outside when you back into a gateway. He comes in after you.
+
+## [0.6.0] — 2026-12-31
+
+### Added
+
 - **Take a boat out.** In direct control you can step into the rowing boats at the docks
   of Rome and Carthage, as you would mount a horse or an elephant. You steer, two men row,
   and you can fight and shoot from the deck. Press J beside the stern to get in, and near a
   quay or bank to step ashore.
+- **Hold the Sepulcher Bridge is a longer fight.**
+    - You have time to prepare before the dead come, or start at once when you are ready.
+    - Builders put up works for the field: barricades, sharpened stakes, snares, burning oil
+      and incendiary barrels. Each has its own model and picture, burns or breaks when it is
+      spent, and leaves its mark on the ground.
+    - Grave priests raise the fallen once, rams from the barrows come for the gate, and the
+      Warden shows how much strength is left in each of its phases.
+    - If the gate falls, you can still bring the villagers to safety for extra points.
+    - A victory unlocks an endless siege for your next visit, and the game remembers your
+      longest stand.
+- **Three duels in the Colosseum.** A mission of its own: you fight as Scipio against Hanno's
+  spear, Hasdrubal's bow and Hannibal's sword, one after the other.
+    - Each champion walks in through his gate, salutes and fights in his own way. He circles
+      you, guards, parries and leaps clear, and you can lock on to him from right across the
+      arena.
+    - Between the bouts you have a moment to recover and to pick up a fallen champion's
+      weapon.
+    - The stands are full of people who watch, clap and jump up to cheer, and petals fall on
+      the sand for the winner.
+- **Who built the Iron Sepulcher.** The Watch mission tells the story of Titus from the
+  Waystation to the last roll call, with an epilogue that depends on whether he lives.
+  You can break the burial stones between risings, stop the Roll-Caller before he raises
+  the fallen, and go on from the Barrow Field after a defeat.
+- **New ways to win a skirmish.** Hold the camps in Domination or kill the enemy commander
+  in Assassination. You choose the starting army and supplies and whether vacant camps pay
+  their owner, and you can look at each opponent before the battle. A rematch swaps the
+  camps.
+- **Reserves travel by wagon.** A barracks can send part of its reserve to another one, and
+  whoever catches the wagon on the road destroys the load. You see what is on its way and
+  how many people your houses can hold.
+- **A fuller battle report** shows what your commander did, how the land changed hands and
+  what each side lost.
 
 ### Changed
 
@@ -45,6 +120,35 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Undergrowth you can recognise.** Flowering shrubs, acanthus, ferns and tall reeds
   replace flat pictures of leaves. Ferns like damp ground, shrubs dry ground, and reeds
   stand in beds along the rivers.
+- **Orders leave the ground clean.** The path that was drawn in front of marching troops is
+  gone. A click is answered by a short mark where they are going.
+- **One outline for buildings.** A thin lime line on the ground shows the true plot of a
+  building you select or are about to place, and breaks into dashes where it cannot stand.
+  It replaces the green slab. The ring under your commander is a fine double line.
+- **Everything builders can build is in one place.** The menu shows all of it at once, on
+  stones of one size and with pictures drawn to one scale, where it used to turn pages.
+- **The campaign map tells you where you are.** It shows the whole briefing beside a
+  numbered list of battles that matches the stops on the map. You can look ahead or replay
+  a battle while the standard stays at your next one, and a victory appears on the map at
+  once.
+- **A commander's sword strikes** follow smoother arcs, with a planted foot and a timed step.
+- **The Arena and the Map Editor look like the game**, with the same colours and lettering.
+  The Arena has a list of scenarios you can search. The Map Editor saves the document you
+  mean, and keeps your campaign and your selection.
+- **Smoother battles and streets**, above all on Ultra. Soldiers, their shadows, paved
+  streets, the sky and the light under eaves and trees ask less of both the processor and
+  the graphics card, and look the same.
+- **Grander landmarks and new Roman homes.** The Senate in Rome and the palace on the Byrsa
+  are far larger, with tiered benches in the one and a high audience hall in the other.
+  Roman houses come in six distinct shapes, with open courts, shops and upper galleries.
+- **Smaller downloads,** above all on Linux.
+- Drawing the commander's bow is quieter: leather and cord, and a soft tap at full draw.
+- **Building sites sit in the land.** The ground is trodden down little by little as the
+  work goes on.
+- Opponents take back lost camps and vacant ones, and bring their columns together before
+  an assault.
+- Shift+X selects your troops without their commander. Banners over the troops can be
+  switched off, and the card with your objectives folds away.
 
 ### Fixed
 
@@ -59,6 +163,39 @@ may change in any release — see [Save compatibility](#save-compatibility).
   told which docks have no room for either.
 - The harbours of Rome and Carthage are filled with water right up to their quays, and
   strips of shore no longer lie across their mouths.
+- Marks and names over the troops stay with them while the camera moves, instead of trailing
+  behind the picture.
+- **Saves are safer.** If a save cannot be written or fails its check, the one before it is
+  kept. A damaged save is refused before it touches the battle you are in.
+- **Troops keep out of walls.** Commanders, riders and soldiers no longer pass through
+  columns, stairs, market stalls and stockpiles, and their feet stay on raised floors.
+- **Cavalry stays in stride.** A horse keeps galloping while its rider strikes, and soldiers
+  start and stop walking without a jerk.
+- The rams that come out of the barrows are pushed by skeletons, where Roman builders used
+  to stand.
+- Walls, doorways and paving no longer flicker where buildings meet the ground.
+- Harbours and canals join without straight seams in the water.
+- The view widens smoothly as you take over a commander, where it used to jump.
+- Rings on the ground are round. The large ones used to show their corners.
+
+### Contributors
+
+Thank you to everyone who worked on 0.6.0. Follow the links to see their changes on GitHub.
+
+- Adam Djellouli brought the [strong colours and the boats](https://github.com/djeada/Standard-of-Iron/pull/1869),
+  the [new skirmish modes](https://github.com/djeada/Standard-of-Iron/pull/1868) and the
+  [longer defence of the Sepulcher Bridge](https://github.com/djeada/Standard-of-Iron/pull/1866) to the game.
+- Alex Karpov tested how the game reads [damaged map exploration in a save](https://github.com/djeada/Standard-of-Iron/pull/1872).
+- jinshanshan1237 added a [test for version reporting](https://github.com/djeada/Standard-of-Iron/pull/1864).
+- Messing777 explained how to [record and follow the camera in replays](https://github.com/djeada/Standard-of-Iron/pull/1876)
+  and when [translations are compiled](https://github.com/djeada/Standard-of-Iron/pull/1877).
+- shijiziren tested that the [captains on the main menu](https://github.com/djeada/Standard-of-Iron/pull/1878)
+  can be opened with assistive tools.
+- surya57596 made the [checks in the pull request template safe to copy](https://github.com/djeada/Standard-of-Iron/pull/1863).
+- xml-nya-meow tested when the [compass hides the nearest supply wagon](https://github.com/djeada/Standard-of-Iron/pull/1879).
+
+[All contributors and their commits](https://github.com/djeada/Standard-of-Iron/blob/v0.6.0/CONTRIBUTORS.md)
+· [All changes since 0.5.0](https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...v0.6.0)
 
 ## [0.5.0] — 2026-12-28
 
@@ -2266,7 +2403,8 @@ While the project is at 0.x this is the intended behaviour, and any release may
 trigger it. Before 1.0 the policy needs to become one of: migrate forward, or
 warn the player before the wipe rather than only writing to the log.
 
-[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.1

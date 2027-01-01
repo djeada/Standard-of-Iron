@@ -121,6 +121,8 @@ auto flower_palette_for(Game::Map::GroundType ground_type) -> FlowerPalette {
               {{0.80F, 0.44F, 0.70F}, 0.18F, 0.30F, 0.046F, 0.064F, 0.8F}}},
             4,
             0.60F};
+  case GroundType::ArenaSand:
+    return {{}, 0, 0.0F};
   case GroundType::SoilFertile:
   default:
     return {{{{{0.86F, 0.19F, 0.08F}, 0.18F, 0.32F, 0.058F, 0.084F, 1.2F},

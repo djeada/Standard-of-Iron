@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -305,6 +306,12 @@ public:
   std::uint8_t next_event_index{0};
   bool action_running{false};
   bool action_completed{false};
+
+  // A shield or a blade has met this stroke and thrown it back. It is spent.
+  [[nodiscard]] auto turned_aside() const noexcept -> bool {
+    return contact_normalized_time > 0.0F &&
+           exchange_outcome == Animation::MeleeExchangeOutcome::Blocked;
+  }
 };
 
 enum class CombatIntentOutcome : std::uint8_t {
@@ -435,22 +442,70 @@ enum class BodyRegion : std::uint8_t {
 };
 inline constexpr std::size_t k_body_region_count = 4U;
 
+// What a weapon met, and so what flies from the place.
+enum class StruckMatter : std::uint8_t {
+  Flesh = 0,
+  Bone,
+  Iron,
+  // The city and no body: stone, timber or the paving.
+  Scenery,
+};
+
 class RpgContactPresentationComponent {
 public:
   struct Entry {
     float x{0.0F};
     float y{0.0F};
     float z{0.0F};
+    // Which way whatever it struck loose flies, as a unit vector.
+    float way_x{0.0F};
+    float way_y{0.0F};
+    float way_z{0.0F};
+    // How far it can fall before it meets the ground.
+    float height{0.0F};
     float age{0.0F};
     float lifetime{0.24F};
     float intensity{1.0F};
     RpgContactOutcome outcome{RpgContactOutcome::Damage};
-    // The blade met the city, not a body: stone, timber or the paving.
-    bool scenery{false};
+    StruckMatter matter{StruckMatter::Flesh};
   };
 
+  // The oldest makes room for one more.
   static constexpr std::size_t k_max_entries = 6U;
+  void add(const Entry& entry) {
+    if (entries.size() >= k_max_entries) {
+      entries.erase(entries.begin());
+    }
+    entries.push_back(entry);
+  }
+
   std::vector<Entry> entries;
+};
+
+// What the weapons have left on the body of a man who fights alone. They are there for
+// the eye: what his wounds do to him is kept in his health.
+class CutMarksPresentationComponent {
+public:
+  // Measured on the authored 1.8 m figure, however large he is drawn.
+  struct Cut {
+    // How far round from his front to his right it is, and how high.
+    float bearing_degrees{0.0F};
+    float height{0.0F};
+    // Which way the edge ran: 0 level to his right, 90 straight up.
+    float slant_degrees{0.0F};
+    // 1 for an edge drawn all the way across him, next to nothing for a stab.
+    float drawn{0.0F};
+  };
+
+  // Four show whatever happened to him. A fifth takes the place of the first.
+  static constexpr std::size_t k_max_cuts = 4U;
+  std::array<Cut, k_max_cuts> cuts{};
+  std::uint32_t given{0U};
+
+  void add(const Cut& cut) { cuts[given++ % k_max_cuts] = cut; }
+  [[nodiscard]] auto shown() const -> std::span<const Cut> {
+    return {cuts.data(), std::min<std::size_t>(given, k_max_cuts)};
+  }
 };
 
 enum class CommanderSignatureForm : std::uint8_t {
@@ -463,8 +518,8 @@ enum class CommanderSignatureForm : std::uint8_t {
   Landing,
 };
 
-// Where a commander's blows landed a moment ago, and he himself. The light behind
-// his weapon is not kept here: it is read off the blow itself.
+// The ground under a man whom a commander struck a moment ago, or on which he came down
+// himself. The streak behind his weapon is not kept here: it is read off the blow.
 
 class CommanderSignaturePresentationComponent {
 public:
@@ -704,8 +759,11 @@ public:
   float knockback_z{0.0F};
   float knockback_applied{0.0F};
   HitReactionKind reaction_kind{HitReactionKind::Flinch};
+  // The way his body gives, level and a unit long, and how far the blow wrings it
+  // round: 1 is all the way to his right, -1 to his left.
   float hit_direction_x{0.0F};
   float hit_direction_z{0.0F};
+  float hit_twist{0.0F};
 
   float recent_damage_remaining{0.0F};
 
@@ -721,5 +779,11 @@ public:
   size_t current_waypoint{0};
   bool patrolling{false};
 };
+
+// The definitions live in component.cpp.
+extern template auto Registry::storage() -> ComponentStorage<AttackComponent>&;
+extern template auto Registry::emplace(EntityID) -> AttackComponent*;
+extern template auto Registry::storage() -> ComponentStorage<AttackTargetComponent>&;
+extern template auto Registry::emplace(EntityID) -> AttackTargetComponent*;
 
 } // namespace Engine::Core

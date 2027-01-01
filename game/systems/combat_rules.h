@@ -5,6 +5,7 @@
 #include "../core/component_commander.h"
 #include "../core/component_core.h"
 #include "../core/component_presentation.h"
+#include "../core/duellist.h"
 #include "../core/world.h"
 #include "../units/spawn_type.h"
 
@@ -40,10 +41,14 @@ blow_is_seen_from_the_ground(const Engine::Core::Entity* attacker,
 // A man on foot, hand to hand in the fight round a commander whom a player drives: as
 // that commander, or as one of the ring about him. He looks at his opponent whichever
 // way he steps, and between blows his weapon stays up. A company draws up its own men.
+// A champion on his guard does the same, whatever he fights with and however far off.
 [[nodiscard]] inline auto
 fights_in_the_ring(const Engine::Core::World& world,
                    const Engine::Core::Entity& fighter) -> bool {
   using namespace Engine::Core;
+  if (auto const* duellist = world.try_get<DuellistComponent>(fighter.get_id())) {
+    return duellist->on_guard();
+  }
   auto const* attack = fighter.get_component<AttackComponent>();
   auto const* unit = fighter.get_component<UnitComponent>();
   if (attack == nullptr || unit == nullptr ||
@@ -77,6 +82,16 @@ uses_rpg_combat_rules(const Engine::Core::Entity* entity) -> bool {
 
   auto const* rpg = entity->get_component<Engine::Core::RpgHealthComponent>();
   return (rpg != nullptr) && rpg->active;
+}
+
+// A commander's own blow at one body, seen from the ground by either of the two. It is
+// the only kind that can hold a commander where he stands, shove him or knock a stroke
+// out of his hands: a crowd hacking at him must never be able to stall him.
+[[nodiscard]] inline auto is_personal_blow(const Engine::Core::Entity* attacker,
+                                           const Engine::Core::Entity* struck) -> bool {
+  return attacker != nullptr &&
+         attacker->has_component<Engine::Core::CommanderComponent>() &&
+         (uses_rpg_combat_rules(attacker) || uses_rpg_combat_rules(struck));
 }
 
 [[nodiscard]] inline auto

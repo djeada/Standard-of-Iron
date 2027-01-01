@@ -29,6 +29,8 @@ struct CombatHitContact {
   float local_forward{0.0F};
   float local_right{0.0F};
   float relative_speed{0.0F};
+  // Which way the weapon was going, as a unit vector.
+  QVector3D travel{0.0F, 0.0F, 0.0F};
   bool from_projectile{false};
   Game::Systems::ProjectileKind projectile_kind{Game::Systems::ProjectileKind::Arrow};
   // Damage with no point arriving anywhere, such as a tick of fire: it is not

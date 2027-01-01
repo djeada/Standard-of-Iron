@@ -18,6 +18,26 @@ namespace {
 
 using namespace Render::Creature::Pipeline;
 
+TEST(CreatureAssetRegistry, EveryBakedSpeciesHasMatchingRuntimeAssets) {
+  const auto& registry = CreatureAssetRegistry::instance();
+  for (CreatureAssetId id = 0; id < k_creature_asset_count; ++id) {
+    SCOPED_TRACE(id);
+    const auto* asset = registry.get(id);
+    ASSERT_NE(asset, nullptr);
+    EXPECT_EQ(asset->id, id);
+    EXPECT_EQ(asset->bpat_species_id, id);
+    ASSERT_NE(asset->spec, nullptr);
+    EXPECT_EQ(asset->topology, &asset->spec->topology);
+    EXPECT_NE(asset->bind_palette, nullptr);
+    if (asset->kind == CreatureKind::Humanoid) {
+      EXPECT_NE(asset->body_pose_probe, nullptr);
+      EXPECT_NE(asset->fill_role_colors, nullptr);
+      EXPECT_EQ(asset->body_variant_spec == nullptr, id == k_skeleton_humanoid_asset);
+    }
+  }
+  EXPECT_EQ(registry.get(k_invalid_creature_asset), nullptr);
+}
+
 TEST(CreatureAssetRegistry, ResolvesHumanoidByKindFallback) {
   UnitVisualSpec spec{};
   spec.kind = CreatureKind::Humanoid;

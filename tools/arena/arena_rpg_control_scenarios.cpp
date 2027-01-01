@@ -780,11 +780,11 @@ auto build_rpg_control_definitions() -> std::vector<ArenaScenarioDefinition> {
         QString::fromLatin1(k_rpg_jump_into_facade_id),
         QStringLiteral("RPG Jump Into Facade"),
         QStringLiteral(
-            "Behind-head commander jumps straight at a house, then diagonally into "
-            "its facade, then away from it. A 0.72 m jump clears nothing a house "
-            "stands on: the airborne body has to stop at the facade or slide along "
-            "it exactly as a walking one does, and land where it stopped. Passing "
-            "through and snapping back on landing is the defect this pins."),
+            "Behind-head commander jumps straight at a house and lands where its "
+            "facade stops him. The second jump, from close by, takes hold of the "
+            "wall and brings him onto the roof, and the last one takes him down "
+            "again. The airborne body never passes into the house: it stops, slides "
+            "along the facade or climbs."),
         8.0F);
     s.rpg_mode = true;
     s.rpg_commander_group = QStringLiteral("rpg_commander");

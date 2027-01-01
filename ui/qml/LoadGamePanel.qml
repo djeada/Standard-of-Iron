@@ -65,6 +65,7 @@ Item {
     }
     focus: true
     Component.onCompleted: {
+        loadListModel.load_from_game();
         loadListView.selected_index = loadListModel.first_loadable_index();
         if (visible)
             root.forceActiveFocus();
@@ -210,8 +211,6 @@ Item {
                                         });
                                 }
                             }
-
-                            Component.onCompleted: load_from_game()
                         }
 
                         delegate: SaveSlotRow {

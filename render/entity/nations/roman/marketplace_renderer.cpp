@@ -93,7 +93,6 @@ void register_marketplace_renderer(EntityRendererRegistry& registry) {
       MarketplaceRendererConfig{.nation_slug = "roman",
                                 .archetype = &marketplace_archetype,
                                 .palette = &roman_town_palette,
-                                .selection = BuildingSelectionStyle{1.8F, 1.8F},
                                 .people = k_people,
                                 .walk_surfaces = k_walk_surfaces});
 }

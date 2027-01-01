@@ -60,6 +60,7 @@ public:
   void seal();
   [[nodiscard]] auto is_sealed() const -> bool { return m_sealed; }
   [[nodiscard]] auto field_defences() const -> bool { return m_field_defences; }
+  [[nodiscard]] auto arena_games() const -> bool { return m_arena_games; }
 
   [[nodiscard]] auto get_terrain_height(float world_x, float world_z) const -> float;
 
@@ -251,7 +252,8 @@ public:
                                const HillNavigation& hills = {},
                                const std::vector<FordCrossing>& fords = {},
                                bool replay_checkpoint = false,
-                               bool field_defences = false);
+                               bool field_defences = false,
+                               bool arena_games = false);
 
   [[nodiscard]] auto ford_profile_at(float world_x,
                                      float world_z) const -> const FordProfile*;
@@ -291,6 +293,7 @@ private:
   std::uint64_t m_next_world_prop_id{1};
   bool m_sealed{false};
   bool m_field_defences{false};
+  bool m_arena_games{false};
   std::uint64_t m_authored_world_props_revision{0};
   std::uint64_t m_world_props_revision{0};
   std::uint64_t m_navigation_topology_revision{0};

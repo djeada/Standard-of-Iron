@@ -60,6 +60,30 @@ public:
   }
 };
 
+// Whatever is drawn inside the scope leaves no color behind.
+class NoColorScope {
+public:
+  NoColorScope()
+      : m_previous(render_state().color_write()) {
+    render_state().set_color_write(false);
+  }
+  ~NoColorScope() { render_state().set_color_write(m_previous); }
+
+  NoColorScope(const NoColorScope&) = delete;
+  auto operator=(const NoColorScope&) -> NoColorScope& = delete;
+
+private:
+  bool m_previous;
+};
+
+class StencilScope : public CapabilityScope {
+public:
+  StencilScope(GLenum func, GLenum on_pass)
+      : CapabilityScope(GL_STENCIL_TEST, true) {
+    render_state().set_stencil(func, on_pass);
+  }
+};
+
 class PolygonModeScope {
 public:
   explicit PolygonModeScope(GLenum mode)

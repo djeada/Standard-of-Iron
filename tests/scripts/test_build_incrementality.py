@@ -2,13 +2,85 @@
 
 import json
 import os
+import runpy
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class ColdBuildTest(unittest.TestCase):
+    def test_partition_by_object_even_when_database_order_differs(self):
+        select = runpy.run_path(str(ROOT / "scripts/ci-compile.py"))["select_commands"]
+        with tempfile.TemporaryDirectory() as directory:
+            # Several targets can compile one source with different flags.
+            Path(directory, "shared.cpp").touch()
+            objects = [f"target {i}/shared.cpp.o" for i in range(19)]
+            database = [
+                {"directory": directory, "file": "shared.cpp", "output": obj}
+                for obj in [*objects, "unrelated.o", "header.gch", "app"]
+            ]
+            database.append(
+                {"directory": directory, "file": "generated.cpp", "output": "qml.o"}
+            )
+            inputs = {*objects, "header.gch", "app", "qml.o"}
+            compiled = []
+            for part in range(1, 9):
+                database.reverse()
+                commands = list(select(database, inputs, part, 8))
+                self.assertTrue(commands)
+                compiled.extend(entry["output"] for entry in commands)
+            self.assertCountEqual(compiled, objects)
+
+
+@unittest.skipUnless(shutil.which("g++"), "GCC is required")
+class SharedHeaderTest(unittest.TestCase):
+    def test_probe_checks_header_use_without_recompiling_the_source(self):
+        if "clang" in subprocess.check_output(["g++", "--version"], text=True).lower():
+            self.skipTest("The shared header probe is specific to GCC")
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            build = root / "build"
+            header = build / "CMakeFiles/soi_pch_plain.dir/cmake_pch.hxx"
+            header.parent.mkdir(parents=True)
+            header.write_text("constexpr int value = CONFIG;\n")
+            source = root / "consumer.cpp"
+            source.write_text("#error the probe must stop before the source\n")
+            subprocess.run(
+                ["g++", "-DCONFIG=1", "-x", "c++-header", header], check=True
+            )
+
+            def probe(config):
+                entry = {
+                    "directory": str(build),
+                    "file": str(source),
+                    "output": "CMakeFiles/consumer.dir/consumer.cpp.o",
+                    "command": (
+                        f"g++ -DCONFIG={config} -include {shlex.quote(str(header))} "
+                        f"-MD -MF deps -o consumer.o -c {shlex.quote(str(source))}"
+                    ),
+                }
+                (build / "compile_commands.json").write_text(json.dumps([entry]))
+                return subprocess.run(
+                    [sys.executable, ROOT / "scripts/check-shared-pch.py"],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+            result = probe(1)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("FAIL consumer", probe(2).stdout)
+            Path(f"{header}.gch").unlink()
+            self.assertIn("FAIL consumer", probe(1).stdout)
+            self.assertFalse((build / "deps").exists())
+            self.assertFalse((build / "consumer.o").exists())
 
 
 @unittest.skipUnless(shutil.which("cmake"), "CMake is required")
@@ -90,6 +162,40 @@ class BuildIncrementalityTest(unittest.TestCase):
             with self.subTest(consumer=consumer.name):
                 self.assertEqual(consumer.stat().st_mtime_ns, timestamp)
 
+    @unittest.skipUnless(shutil.which("c++"), "C++ is required")
+    def test_default_language_only_recompiles_language_manager(self):
+        self.resource_fixture()
+        manager = self.source / "app/core/language_manager.cpp"
+        manager.parent.mkdir(parents=True)
+        manager.write_text("const char* language = DEFAULT_LANG;\n")
+        (self.source / "other.cpp").write_text(
+            "#ifdef DEFAULT_LANG\n#error unrelated source got DEFAULT_LANG\n#endif\n"
+        )
+        with (self.source / "CMakeLists.txt").open("a") as project:
+            project.write(
+                "enable_language(CXX)\n"
+                "set(CMAKE_EXPORT_COMPILE_COMMANDS ON)\n"
+                "add_library(app_core STATIC app/core/language_manager.cpp other.cpp)\n"
+            )
+
+        def commands():
+            self.run_command(
+                "cmake", "--build", str(self.build), "--target", "app_core"
+            )
+            return {
+                entry["file"]: entry["command"]
+                for entry in json.loads(
+                    (self.build / "compile_commands.json").read_text()
+                )
+            }
+
+        self.configure()
+        before = commands()
+        self.run_command("cmake", "-B", str(self.build), "-DDEFAULT_LANG=de")
+        after = commands()
+        changed = {path for path in before if before[path] != after[path]}
+        self.assertEqual(changed, {str(manager)})
+
     def test_changed_resource_manifests_are_regenerated(self):
         self.resource_fixture()
         self.configure()
@@ -102,6 +208,29 @@ class BuildIncrementalityTest(unittest.TestCase):
             with self.subTest(manifest=manifest.name):
                 self.assertEqual(manifest.read_text(), expected)
                 self.assertEqual(manifest.with_suffix(".copied").read_text(), expected)
+
+    @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
+    def test_daily_and_release_builds_reset_cached_options_in_the_same_tree(self):
+        shutil.copy(ROOT / "Makefile", self.source)
+        shutil.copytree(ROOT / "make", self.source / "make")
+        (self.source / "CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.21)\n"
+            "project(BuildProfiles NONE)\n"
+            'file(APPEND "${CMAKE_BINARY_DIR}/profiles" '
+            '"${CMAKE_BUILD_TYPE},${SOI_ENABLE_LTO},${SOI_PRECOMPILE_QML},${SOI_LINKER};")\n'
+        )
+        self.run_command("make", "configure")
+        self.run_command("make", "release")
+        self.run_command("make", "configure")
+        self.run_command(
+            "make",
+            "configure",
+            "CMAKE_ARGS=-DSOI_ENABLE_LTO=ON -DSOI_PRECOMPILE_QML=ON -DSOI_LINKER=lld",
+        )
+        self.assertEqual(
+            (self.build / "profiles").read_text(),
+            "Release,OFF,OFF,auto;Release,ON,ON,;Release,OFF,OFF,auto;Release,ON,ON,lld;",
+        )
 
     @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
     def test_fast_build_only_builds_the_game_and_reuses_configuration(self):

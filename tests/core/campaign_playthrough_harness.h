@@ -42,6 +42,7 @@
 #include "game/mission/campaign_manager.h"
 #include "game/mission/mission_definition_view.h"
 #include "game/mission/mission_setup_coordinator.h"
+#include "game/save/serialization.h"
 #include "game/session/map_session.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
@@ -652,6 +653,20 @@ public:
     return true;
   }
 
+  // What a player does who saves in the middle of a mission and loads it again.
+  void save_and_reload() {
+    using Engine::Core::Serialization;
+    const auto world = Serialization::serialize_world(&m_world);
+    const auto waves = m_runtime.waves().serialize();
+    const auto stages = m_runtime.serialize_stages();
+    TestSupport::quiesce_ai(m_world);
+    m_world.clear();
+    Serialization::deserialize_world(&m_world, world);
+    m_runtime.restore_waves(binding(), waves);
+    m_runtime.configure_stages(binding());
+    m_runtime.restore_stages(binding(), stages);
+  }
+
   auto run(Plan plan, float cap_seconds) -> Report {
     const auto wall_start = std::chrono::steady_clock::now();
     for (const auto id : barracks()) {
@@ -732,7 +747,7 @@ public:
 
     report.outcome = m_outcome;
     report.seconds = seconds();
-    report.defeat_description = m_victory.get_defeat_description();
+    report.defeat_description = m_victory.get_outcome_reason();
     if (m_outcome == QStringLiteral("defeat")) {
       for (const auto& condition :
            m_campaign.current_mission_definition()->defeat_conditions) {

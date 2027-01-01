@@ -20,6 +20,8 @@ class WaveViewModel : public QObject {
   Q_PROPERTY(int live_enemies READ live_enemies NOTIFY status_changed)
   Q_PROPERTY(QString state READ state NOTIFY status_changed)
   Q_PROPERTY(QVariantList alerts READ alerts NOTIFY status_changed)
+  // Who comes out next, or stands there now, when every wave is one man in an arena.
+  Q_PROPERTY(QString challenger READ challenger NOTIFY status_changed)
 
 public:
   explicit WaveViewModel(QObject* parent = nullptr);
@@ -39,6 +41,7 @@ public:
   [[nodiscard]] auto live_enemies() const -> int;
   [[nodiscard]] auto state() const -> QString;
   [[nodiscard]] auto alerts() const -> QVariantList;
+  [[nodiscard]] auto challenger() const -> QString;
 
 signals:
   void assault_requested(bool endless);

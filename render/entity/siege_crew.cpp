@@ -12,6 +12,7 @@
 #include "animation/siege_wreck_manifest.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/nation_id.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/units/siege_operators.h"
@@ -132,6 +133,20 @@ constexpr std::array<Station, 4> k_tower_rest{{
     {0.15F, -0.60F, 0.10F, -0.35F, -0.15F * k_pi, k_humanoid_idle_squat_clip, 3.0F},
     {0.45F, -0.60F, 0.25F, -0.45F, -0.40F * k_pi, k_humanoid_idle_clip, 8.0F},
 }};
+
+auto crew_rig(const DrawContext& ctx,
+              SiegeCrewKind kind,
+              bool carthage) -> const NationCivilianRig& {
+  // Barrow rams share the Roman chassis. The unit's nation identifies the crew.
+  if (kind == SiegeCrewKind::Ram && ctx.world != nullptr && ctx.entity != nullptr) {
+    const auto* unit =
+        ctx.world->try_get<Engine::Core::UnitComponent>(ctx.entity->get_id());
+    if (unit != nullptr && unit->nation_id == Game::Systems::NationID::IronSepulcher) {
+      return sepulcher_ram_crew_rig();
+    }
+  }
+  return nation_crew_rig(carthage);
+}
 
 auto resolved_kind(const SiegeCrewFrame& frame) -> int {
   switch (frame.kind) {
@@ -348,7 +363,7 @@ void submit_siege_crew(const DrawContext& ctx,
   if (pixels >= 0.0F && pixels < k_min_pixels) {
     return;
   }
-  const auto& rig = nation_crew_rig(carthage);
+  const auto& rig = crew_rig(ctx, frame.kind, carthage);
   if (!rig.valid()) {
     return;
   }

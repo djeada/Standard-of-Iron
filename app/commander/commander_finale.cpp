@@ -41,6 +41,7 @@ void CommanderFinale::begin(Kind kind,
   }
   m_elapsed = 0.0F;
   m_handed_back = false;
+  m_aftermath.reset();
   m_scale = scale;
   float const focus_height =
       kind == Kind::Fallen ? k_fallen_focus_height : k_standing_focus_height;
@@ -62,12 +63,26 @@ void CommanderFinale::advance(float real_seconds) {
   if (!active()) {
     return;
   }
-  m_elapsed = std::min(m_elapsed + std::max(real_seconds, 0.0F), k_duration_seconds);
+  m_elapsed = std::min(m_elapsed + std::max(real_seconds, 0.0F), duration());
+}
+
+void CommanderFinale::look_over_to(const CommanderFinalePose& scene,
+                                   float real_seconds) {
+  constexpr float k_follows_per_second = 1.6F;
+  if (!m_aftermath) {
+    m_aftermath = scene;
+    return;
+  }
+  float const share =
+      1.0F - std::exp(-k_follows_per_second * std::max(real_seconds, 0.0F));
+  m_aftermath->eye += (scene.eye - m_aftermath->eye) * share;
+  m_aftermath->target += (scene.target - m_aftermath->target) * share;
 }
 
 void CommanderFinale::end() {
   m_elapsed = 0.0F;
   m_handed_back = false;
+  m_aftermath.reset();
   m_kind.store(Kind::None, std::memory_order_release);
 }
 
@@ -112,6 +127,13 @@ auto CommanderFinale::pose() const -> CommanderFinalePose {
       m_focus + QVector3D(std::sin(angle) * radius, height, std::cos(angle) * radius);
   float const refocus = smoother(progress() / k_refocus_share);
   pose.target = m_start_target + ((m_focus - m_start_target) * refocus);
+  if (m_aftermath) {
+    constexpr float k_leaves_him = 2.4F;
+    constexpr float k_goes_over = 2.8F;
+    float const over = smoother((m_elapsed - k_leaves_him) / k_goes_over);
+    pose.eye += (m_aftermath->eye - pose.eye) * over;
+    pose.target += (m_aftermath->target - pose.target) * over;
+  }
   return pose;
 }
 

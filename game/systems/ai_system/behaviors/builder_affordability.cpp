@@ -4,6 +4,7 @@
 
 #include "../../../map/terrain_service.h"
 #include "../../economy/construction_cost_catalog.h"
+#include "../../harvest_yields.h"
 #include "../ai_doctrine_catalog.h"
 #include "builder_catalog.h"
 
@@ -40,16 +41,8 @@ auto any_node_left(const AISnapshot& snapshot, ResourceType resource) -> bool {
 } // namespace
 
 auto harvest_type_for_resource(ResourceType resource) -> const char* {
-  switch (resource) {
-  case ResourceType::Wood:
-    return HARVEST_TREE;
-  case ResourceType::Stone:
-    return HARVEST_STONE;
-  case ResourceType::Iron:
-    return HARVEST_IRON;
-  default:
-    return nullptr;
-  }
+  const auto product = harvest_product_for_resource(resource);
+  return is_harvest_builder_product(product) ? product.data() : nullptr;
 }
 
 auto starved_of_food(const AISnapshot& snapshot) -> bool {

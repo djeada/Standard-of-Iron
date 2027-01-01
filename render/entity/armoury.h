@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <optional>
+
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/town_dress.h"
 
@@ -15,6 +17,8 @@ struct Shield {
   QVector3D at;
   float height{0.40F};
   float facing{0.0F};
+  // A fixed metal facing replaces the usual dyed leather on shipboard.
+  std::optional<QVector3D> metal_facing{};
 };
 void add_shield(BuildingArchetypeDesc& desc,
                 const Dress::Style& style,

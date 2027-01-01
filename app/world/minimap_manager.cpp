@@ -343,7 +343,8 @@ void MinimapManager::stage_units(Engine::Core::World* world,
 
     for (auto [entity_id, unit, transform] :
          world->view<Engine::Core::UnitComponent, Engine::Core::TransformComponent>()) {
-      if (unit.health <= 0 || Game::Units::is_wildlife_spawn(unit.spawn_type)) {
+      if (unit.health <= 0 || Game::Units::is_wildlife_spawn(unit.spawn_type) ||
+          Game::Units::is_ground_trap(unit.spawn_type)) {
         continue;
       }
       const auto marker_class = classify_marker(unit.spawn_type);

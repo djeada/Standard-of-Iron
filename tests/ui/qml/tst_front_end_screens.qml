@@ -457,6 +457,81 @@ TestCase {
         host.destroy();
     }
 
+    function test_campaign_dispatch_and_preview_do_not_move_the_standard() {
+        var missions = campaign_missions();
+        missions[2].summary = "Win the cavalry duel. Take the reserve camp before reinforcements arrive.";
+        missions[3].intro_text = "Hold the line. Break all three crossings. Then hunt down the officers.";
+        var campaign = {
+            "id": "test",
+            "missions": missions
+        };
+        var host = make(campaignComponent, {
+                "current_campaign": campaign
+            });
+        var screen = host.children[0];
+        var map = findChild(host, "campaignMapPanel");
+        var description = findChild(host, "campaignMissionDescription");
+        compare(screen.selected_mission_index, 2);
+        compare(description.text, missions[2].summary);
+        verify(!description.truncated);
+        compare(findChild(host, "campaignMissionTitle").text, missions[2].title);
+        compare(findChild(host, "campaignProgress").text, qsTr("%1 of %2 won").arg(2).arg(8));
+        var next = findChild(host, "campaignStop_3");
+        verify(next && next.visible);
+        mouseClick(next, next.width / 2, next.height / 2);
+        compare(screen.selected_mission_index, 3);
+        compare(map.current_index, 2);
+        compare(map.reached_mission, 2);
+        compare(description.text, missions[3].intro_text);
+        verify(!description.truncated);
+        verify(findChild(host, "campaignMissionNote").text.indexOf(missions[2].title) !== -1);
+        verify(!findChild(host, "campaignStartWord").painted);
+        var launches = [];
+        screen.mission_selected.connect(function (campaign_id, mission_id, difficulty) {
+                launches.push(mission_id);
+            });
+        screen.start();
+        compare(launches.length, 0);
+        map.mission_chosen(0);
+        screen.start();
+        compare(launches, [missions[0].mission_id]);
+        compare(map.current_index, 2);
+        host.destroy();
+    }
+
+    function test_campaign_progress_after_a_win_and_the_last_battle() {
+        var host = make(campaignComponent, {
+                "current_campaign": testCase.campaign
+            });
+        var screen = host.children[0];
+        var map = findChild(host, "campaignMapPanel");
+        var advanced = campaign_missions();
+        advanced[2].completed = true;
+        advanced[3].unlocked = true;
+        screen.current_campaign = {
+            "id": testCase.campaign.id,
+            "missions": advanced
+        };
+        compare(screen.selected_mission_index, 3);
+        compare(map.current_index, 3);
+        compare(map.reached_mission, 3);
+        var finished = campaign_missions();
+        for (var entry of finished) {
+            entry.unlocked = true;
+            entry.completed = true;
+        }
+        screen.current_campaign = {
+            "id": testCase.campaign.id,
+            "missions": finished
+        };
+        compare(map.current_index, -1);
+        compare(map.reached_mission, finished.length);
+        compare(screen.selected_mission_index, finished.length - 1);
+        compare(findChild(host, "campaignProgress").text, qsTr("Campaign complete"));
+        verify(findChild(host, "campaignStartWord").painted);
+        host.destroy();
+    }
+
     function test_each_difficulty_is_marked_with_its_own_icon_not_only_a_colour() {
         var seen = {};
         var ids = ["easy", "normal", "hard", "very_hard"];

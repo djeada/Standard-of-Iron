@@ -27,5 +27,5 @@ void main() {
   v_tex_coord = a_tex_coord;
   v_world_pos = world.xyz;
   v_alpha = a_instance_color_alpha.a;
-  gl_Position = u_view_proj * world;
+  gl_Position = soi_stable_depth(u_frame_view_proj * world);
 }

@@ -319,8 +319,8 @@ void render_command_marks(
       context.renderer, res, *context.snapshot, context.patrol_preview_waypoint);
 
   if (context.selected_ids != nullptr) {
-    Render::GL::render_queued_marches(
-        context.renderer, res, *context.snapshot, *context.selected_ids);
+    Render::GL::render_queued_stops(
+        context.renderer, *context.snapshot, *context.selected_ids);
   }
 
   Render::GL::render_commander_rally_flags(context.renderer,
@@ -366,6 +366,21 @@ void render_effects(const RenderEffectsContext& context) {
     Render::GL::render_rafts(context.renderer, *context.effects);
     Render::GL::render_weapon_drops(context.renderer, *context.effects);
     Render::GL::render_shrine_pulses(context.renderer, view.reduced_effects);
+
+    // In both views the outer edge marks the last ground that counts.
+    for (const auto& ring : context.effects->capture_rings) {
+      Render::GL::GroundMarkerCmd marker;
+      marker.center = ring.position;
+      marker.outer_radius = ring.radius;
+      marker.thickness = 0.14F;
+      marker.color =
+          ring.contested ? QVector3D(1.0F, 0.36F, 0.18F) : k_objective_marker_color;
+      marker.alpha = 0.85F;
+      marker.pattern = ring.contested ? Game::Accessibility::TeamPattern::Dashed
+                                      : Game::Accessibility::TeamPattern::Solid;
+      marker.focused = true;
+      context.renderer->ground_marker(marker);
+    }
   }
 
   if (context.effects != nullptr) {
@@ -381,7 +396,6 @@ void render_effects(const RenderEffectsContext& context) {
   Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
   Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
   Render::GL::render_wading_effects(context.renderer, res, context.snapshot);
-  Render::GL::render_blood_stains(context.renderer, res, context.snapshot);
 
   if (!context.renderer->command_marks_visible()) {
     Render::GL::render_rpg_telegraphs(

@@ -5,6 +5,8 @@
 #include <cmath>
 
 #include "core/component_gameplay.h"
+#include "core/component_structures.h"
+#include "core/duellist.h"
 #include "movement_system.h"
 #include "route_follow_system_arrival.h"
 #include "route_follow_system_frame.h"
@@ -181,11 +183,13 @@ auto RouteFollowSystem::access() const -> Engine::Core::SystemAccess {
             BuildingComponent,
             AttackComponent,
             StaminaComponent,
+            UndeadComponent,
             CommanderComponent,
             HoldModeComponent,
             BuilderProductionComponent,
             WallWalkerComponent,
             RaftRiderComponent,
+            DuellistComponent,
             PendingRemovalComponent>{},
       Writes<MovementComponent, MovementFactsComponent, GuardModeComponent>{});
 }

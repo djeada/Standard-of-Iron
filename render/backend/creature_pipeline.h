@@ -47,6 +47,11 @@ public:
     return m_stream.max_texel_bytes() / sizeof(CreatureTexel);
   }
 
+  // Whether the page that was sent for the last frame can still be read in this one.
+  [[nodiscard]] auto keeps_last_page() const noexcept -> bool {
+    return m_frame.pages.size() == 1U && m_stream.frame() == m_sent_in + 1U;
+  }
+
   // Sends the creatures of a frame. Call it once, before the first draw of the frame.
   void upload(const CreatureFrame& frame);
 
@@ -68,10 +73,19 @@ public:
   [[nodiscard]] auto shader() const noexcept -> Shader* { return m_color.shader; }
 
 private:
-  // Where the creatures of a frame lie.
+  // Where the creatures of a frame lie, and the poses that some of them have kept from
+  // the frame before.
   struct Sent {
     std::vector<FrameStream::Texels> pages;
     FrameStream::Place list;
+    BorrowedGlName last_poses{0};
+  };
+  struct Colors {
+    BufferHandle buffer;
+    TextureHandle texels;
+    // How many of this round are there already.
+    std::size_t sent{0};
+    std::uint32_t round{0};
   };
   struct Sample;
 
@@ -80,14 +94,16 @@ private:
     Shader::UniformHandle view_proj{Shader::InvalidUniform};
     Shader::UniformHandle creatures{Shader::InvalidUniform};
     Shader::UniformHandle poses{Shader::InvalidUniform};
+    Shader::UniformHandle last_poses{Shader::InvalidUniform};
     Shader::UniformHandle baked_poses{Shader::InvalidUniform};
-    Shader::UniformHandle baked_range{Shader::InvalidUniform};
     Shader::UniformHandle last_bone{Shader::InvalidUniform};
   };
 
   void send(Sent& sent, const CreatureFrame& frame);
+  void make_room_for(const KeptColors& colors);
+  void send(const KeptColors& colors);
   auto sample() -> const CreatureFrame&;
-  void begin(const Program& program, const QMatrix4x4& view_proj);
+  void begin(const Program& program, const Sent& sent, const QMatrix4x4& view_proj);
   // False when the batch cannot be drawn.
   auto bind_batch(const Program& program,
                   const Sent& sent,
@@ -110,6 +126,7 @@ private:
   FrameStream& m_stream;
 
   Program m_color;
+  Shader::UniformHandle m_color_texels{Shader::InvalidUniform};
   Shader::UniformHandle m_camera_position{Shader::InvalidUniform};
   Shader::UniformHandle m_wear_sampler{Shader::InvalidUniform};
   Shader::UniformHandle m_has_wear{Shader::InvalidUniform};
@@ -118,6 +135,8 @@ private:
 
   BorrowedGlName m_wear_volume{0};
   Sent m_frame;
+  std::uint64_t m_sent_in{0};
+  Colors m_colors;
   std::unique_ptr<Sample> m_sample;
   Sent m_sent_sample;
   // The page whose textures are bound. None right after begin().

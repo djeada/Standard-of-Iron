@@ -24,11 +24,13 @@ SOI_TEST_SUITES=persistence_tests make test-only TEST_ARGS='--gtest_filter=SaveL
 ```
 
 `SOI_TEST_SUITES` selects which binaries run. `--gtest_filter` selects
-cases inside each binary. Using both avoids starting eight unrelated suites
+cases inside each binary. Using both avoids starting unrelated suites
 and running the full acceptance scenarios. To see the names available in a
 binary, run `./build/bin/persistence_tests --gtest_list_tests`.
 
-The [runner](../scripts/run-tests.sh) defaults `QT_QPA_PLATFORM` to
+The [runner](../scripts/run-tests.sh) uses `python3` to select suites and
+read filters. Set `PYTHON` to use another Python interpreter. The runner
+defaults `QT_QPA_PLATFORM` to
 `offscreen`. Set it yourself when starting a graphical test directly
 without a display.
 
@@ -38,9 +40,13 @@ QT_QPA_PLATFORM=offscreen ./build/bin/render_tests --gtest_filter='CarthageArmor
 
 ## Choosing a suite
 
-The links go to the source lists and link targets in [suites](suites/).
-Choose the smallest binary that already has the production dependencies
-your test needs.
+[suites.txt](suites.txt) lists the default GoogleTest binaries in launch
+order. Keep the longest suites near the top so parallel runs start them
+early. To add a binary, add one name to the list and its matching CMake
+file under [suites](suites/). CMake, the runner and the timing checker all
+read this list. The optional model and Qt Quick targets stay separate.
+
+Choose the smallest binary with the production dependencies your test needs.
 
 | Suite                                                     | What it exercises                                                                         |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -62,7 +68,7 @@ one model test in isolation. Their tests also run in `render_tests`.
 
 ## Full and pull request profiles
 
-Both profiles run all nine GoogleTest binaries unless you select specific
+Both profiles run all default GoogleTest binaries unless you select specific
 suites. A missing required binary is an error.
 
 The default `full` profile runs every case, the battlefield verifier, the
@@ -84,9 +90,13 @@ python3 scripts/check-test-speed.py --build-dir build \
 ```
 
 `SOI_TEST_JOBS` controls how many suites can run concurrently. The speed
-check uses the JSON reports to flag slow cases and patterns that no longer
-match a test. Measure the cost before adding a pattern to the extended
-list and record why the test needs a longer run.
+check expects a fresh JSON report for each suite. To measure a subset,
+export the same space-separated `SOI_TEST_SUITES` list for both commands.
+The manifest check still lists all default binaries so it can flag patterns
+that no longer match a test. Measure the cost before adding a pattern to
+the extended list and record why the test needs a longer run. Each line
+of [extended_tests.txt](extended_tests.txt) holds one GoogleTest pattern.
+The runner and checker share the parser in [test_profile.py](../scripts/test_profile.py).
 
 ## Adding a test
 
@@ -94,6 +104,19 @@ Put the source beside similar tests and add it to the relevant
 `tests/suites/*.cmake` file. Link the production target. Compiling a
 second copy of a production source can let the test pass against different
 build settings from the game.
+
+When a fixture covers several behaviours, group its cases in a directory
+and give each behaviour its own `*_test.cpp`. For example, the
+[commander motor tests](core/commander_motor/) separate steering, obstacles,
+actions and jumps. Keep a shared GoogleTest fixture in a header in a named
+namespace so every translation unit uses the same fixture type. Put
+helpers used by only one file in that file. Compile shared non-inline
+helpers once in the same suite.
+
+List each GoogleTest source once in a default suite. The
+[module boundary tests](architecture/module_boundary_test.cpp) check
+the lists for missing or duplicate entries. When moving a case, keep its
+suite and case names so filters and the extended profile still find it.
 
 Some simulation and combat tests round-trip state through a save, so both
 binaries link `soi_persistence`. The simulation library itself still has

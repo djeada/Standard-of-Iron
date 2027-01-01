@@ -58,6 +58,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/SkirmishNations.qml
             ui/qml/SkirmishBases.qml
             ui/qml/SkirmishCatalog.qml
+            ui/qml/SkirmishMapGenerator.qml
             ui/qml/SkirmishBriefing.qml
             ui/qml/SkirmishSeats.qml
             ui/qml/SkirmishSeat.qml
@@ -89,6 +90,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BrushLine.qml
             ui/qml/BrushWord.qml
             ui/qml/CampaignOrders.qml
+            ui/qml/CampaignRoad.qml
             ui/qml/CampaignScreen.qml
             ui/qml/MediterraneanMapPanel.qml
             ui/qml/StyleGuide.qml
@@ -111,7 +113,10 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ErrandTracker.qml
             ui/qml/MatchClock.qml
             ui/qml/Lime.qml
+            ui/qml/Inscription.qml
             ui/qml/QuestLog.qml
+            ui/qml/WatchField.qml
+            ui/qml/WatchEpilogue.qml
             ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
             ui/qml/StateBook.qml
@@ -123,9 +128,11 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/Battlements.qml
             ui/qml/BreakingShield.qml
             ui/qml/CommanderWall.qml
-            ui/qml/RpgOpponent.qml
+            ui/qml/FoeTablet.qml
+            ui/qml/FlakingPaint.qml
             ui/qml/WallEnd.qml
             ui/qml/WallStone.qml
+            ui/qml/WallTile.qml
             ui/qml/SquadStone.qml
             ui/qml/HUDBottomSpectator.qml
             ui/qml/UnitInspectPanel.qml
@@ -194,6 +201,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/map_names.js
             ui/qml/settings_values.js
             ui/qml/skirmish_rules.js
+            ui/qml/skirmish_map.js
+            ui/qml/skirmish_preview.js
             ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl
@@ -314,7 +323,12 @@ add_dependencies(
 # QML reads it back as Qt.application.version. Nothing else may spell it out --
 # a hard-coded copy in a .qml or a .ts file silently outlives the tag it was
 # written for.
-target_compile_definitions(standard_of_iron PRIVATE SOI_VERSION="${PROJECT_VERSION}")
+# Avoid rebuilding the generated QML and resource sources on a version bump.
+set_property(
+    SOURCE main.cpp app/bootstrap/version_info.cpp
+    APPEND
+    PROPERTY COMPILE_DEFINITIONS SOI_VERSION="${PROJECT_VERSION}"
+)
 
 # `standard_of_iron --version` also names the commit and the build type. The
 # commit is the one game/CMakeLists.txt already stamps into replays ("unknown"

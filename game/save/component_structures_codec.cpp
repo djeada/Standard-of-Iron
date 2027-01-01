@@ -72,6 +72,9 @@ void structures_fields(Archive archive) {
     if (field.reading || building.defence_cooldown > 0.0F) {
       field("defence_cooldown", building.defence_cooldown, 0.0F);
     }
+    if (field.reading || building.mission_stake) {
+      field("mission_stake", building.mission_stake, false);
+    }
     if (field.reading || !building.visual_style.empty()) {
       field.text("visual_style", building.visual_style);
     }

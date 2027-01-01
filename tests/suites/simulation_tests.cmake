@@ -7,7 +7,11 @@ add_executable(
     session/map_session_restore_test.cpp
     session/session_context_test.cpp
     session/battle_stats_test.cpp
-    command/command_pipeline_test.cpp
+    command/command_pipeline/validation_and_queue_test.cpp
+    command/command_pipeline/training_and_trade_test.cpp
+    command/command_pipeline/crew_orders_test.cpp
+    command/command_pipeline/walls_and_cancellation_test.cpp
+    command/command_pipeline/placement_test.cpp
     command/command_codec_test.cpp
     core/entity_handle_test.cpp
     core/world_view_test.cpp
@@ -16,6 +20,7 @@ add_executable(
     core/system_schedule_test.cpp
     core/world_teardown_ownership_test.cpp
     core/percentile_test.cpp
+    core/sort_by_key_test.cpp
     core/resource_utils_test.cpp
     core/resource_utils_test.qrc
     core/nav_profile_test.cpp

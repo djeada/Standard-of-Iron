@@ -341,7 +341,10 @@ auto ActivityViewModel::death_time_scale() const -> float {
 }
 
 auto ActivityViewModel::tactical_frame() const -> QVariantMap {
-  const auto frame_lock = m_host.lock_frame();
+  const auto lock = m_host.try_lock_frame();
+  if (!lock.owns_lock()) {
+    return {{QStringLiteral("busy"), true}};
+  }
   return {{QStringLiteral("marks"), m_marks}, {QStringLiteral("notice"), m_notice}};
 }
 
@@ -550,6 +553,14 @@ void ActivityViewModel::set_focus_targets(const QVariantMap& inspect,
   m_inspect_target = inspect;
   m_selection_target = target;
   emit focus_targets_changed();
+}
+
+void ActivityViewModel::set_great_foe(const QVariantMap& foe) {
+  if (m_great_foe == foe) {
+    return;
+  }
+  m_great_foe = foe;
+  emit great_foe_changed();
 }
 
 void ActivityViewModel::set_attack_target_hint(const QVariantMap& hint) {

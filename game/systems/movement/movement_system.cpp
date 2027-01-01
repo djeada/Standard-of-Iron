@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "game/core/component_structures.h"
+#include "game/core/duellist.h"
 #include "game/core/nav_profile.h"
 #include "game/util/checkpoint_values.h"
 #include "movement_orders_assignment.h"
@@ -62,6 +64,11 @@ void MovementSystem::update(Engine::Core::World* world, float delta_time) {
       [this, world, delta_time](Engine::Core::EntityID id,
                                 Engine::Core::MovementComponent&) {
         move_unit(world->get_entity(id), world, delta_time);
+        // Steering and the motor must see the same phase for the whole step.
+        auto* undead = world->try_get<Engine::Core::UndeadComponent>(id);
+        if (undead && undead->bridge_rush.remaining > 0.0F) {
+          undead->bridge_rush.advance(delta_time);
+        }
       });
 
   world->spatial_index().invalidate();
@@ -169,6 +176,11 @@ void MovementSystem::move_unit(Engine::Core::Entity* entity,
   case MovementGate::MeleeLock:
     Gates::step_melee_lock(mover, m_duel_footwork);
     return;
+  case MovementGate::RushWindup:
+    // Keep the road and the attack order for the first stride of the rush.
+    movement->vx = 0.0F;
+    movement->vz = 0.0F;
+    return;
   case MovementGate::MidBlow:
     Gates::stand_through_blow(mover);
     return;
@@ -201,6 +213,7 @@ auto MovementSystem::access() const -> Engine::Core::SystemAccess {
                                      WallWalkerComponent,
                                      RaftRiderComponent,
                                      PortalArrivalComponent,
+                                     DuellistComponent,
                                      RenderableComponent,
                                      PendingRemovalComponent>{},
                                Writes<MovementComponent,
@@ -208,6 +221,7 @@ auto MovementSystem::access() const -> Engine::Core::SystemAccess {
                                       TransformComponent,
                                       AttackComponent,
                                       StaminaComponent,
+                                      UndeadComponent,
                                       TerrainContextComponent,
                                       UnitTraversalLayoutStateComponent,
                                       FormationPresentationComponent,

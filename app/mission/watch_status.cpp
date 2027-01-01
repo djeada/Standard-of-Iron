@@ -1,3 +1,5 @@
+#include <QCoreApplication>
+
 #include <algorithm>
 #include <cmath>
 
@@ -55,6 +57,8 @@ void MissionRuntime::publish_watch(const MissionBinding& binding) {
     return;
   }
   auto& world = *binding.world;
+  auto& rings = world.render_effects_frame().capture_rings;
+  rings.clear();
   const auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>();
   if (undead == nullptr) {
     return;
@@ -80,8 +84,19 @@ void MissionRuntime::publish_watch(const MissionBinding& binding) {
     site["world_z"] = at.z();
     site["distance"] = distance;
     const auto* capture = world.try_get<CaptureComponent>(id);
+    if (capture && !capture->capture_blocked && !site.value("complete").toBool()) {
+      site["contested"] = capture->contested;
+      site["radius"] = static_cast<int>(CaptureComponent::k_radius);
+      if ((distance >= 0 && distance <= 24) ||
+          capture->capturing_player_id == binding.local_owner_id) {
+        rings.push_back({.position = at + QVector3D(0.0F, 0.08F, 0.0F),
+                         .radius = CaptureComponent::k_radius,
+                         .contested = capture->contested || capture->receding});
+      }
+    }
     if (capture && capture->capturing_player_id == binding.local_owner_id &&
         capture->capture_progress > 0 && capture->required_time > 0) {
+      site["receding"] = capture->receding;
       site["progress"] = std::clamp(
           static_cast<int>(100 * capture->capture_progress / capture->required_time),
           1,
@@ -180,13 +195,14 @@ void MissionRuntime::publish_watch(const MissionBinding& binding) {
     }
     const bool opening_rescue = first_post;
     first_post = false;
+    // Rescue happens only once. The same post may need retaking many times.
     if (wave.spawned) {
       ++rescued;
-      continue;
     }
     const auto id = post_at(world, *wave.capture_site);
     const auto* unit = world.try_get<UnitComponent>(id);
-    if (!unit || unit->owner_id == binding.local_owner_id) {
+    const auto* at = world.try_get<TransformComponent>(id);
+    if (!unit || !at || unit->owner_id == binding.local_owner_id) {
       continue;
     }
     int squads = 0;
@@ -198,13 +214,32 @@ void MissionRuntime::publish_watch(const MissionBinding& binding) {
          {"id", QStringLiteral("post/") + wave.label},
          {"first_post", opening_rescue},
          {"name", Game::Util::tr_asset(Game::Util::k_missions_context, wave.label)},
-         {"squads", squads},
+         {"squads", wave.spawned ? 0 : squads},
          {"lost", unit->owner_id > 0}},
-        *wave.capture_site,
+        QVector3D(at->position.x, at->position.y, at->position.z),
         id);
   }
-  m_mission_view_model->set_watch(
-      {{"sites", sites}, {"focus", focus}, {"pins", pins}, {"rescued", rescued}});
+  const auto tale = m_waves.watch_status(world, binding.local_owner_id);
+  const auto muster = tale.value("muster").toMap();
+  if (!muster.isEmpty() && binding.minimap && binding.minimap->has_minimap()) {
+    float nx = 0.0F;
+    float ny = 0.0F;
+    if (binding.minimap->world_to_normalized(
+            muster.value("x").toFloat(), muster.value("z").toFloat(), nx, ny)) {
+      pins.append(
+          QVariantMap{{"nx", std::clamp(nx, 0.0F, 1.0F)},
+                      {"ny", std::clamp(ny, 0.0F, 1.0F)},
+                      {"id", QStringLiteral("iron_way")},
+                      {"title", QCoreApplication::translate("WatchField", "Iron Way")},
+                      {"optional", true}});
+    }
+  }
+  m_mission_view_model->set_watch({{"sites", sites},
+                                   {"tale", tale},
+                                   {"focus", focus},
+                                   {"pins", pins},
+                                   {"rescued", rescued},
+                                   {"elapsed", static_cast<int>(m_waves.elapsed())}});
 }
 
 } // namespace App::Mission

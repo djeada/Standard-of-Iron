@@ -75,6 +75,8 @@ Rectangle {
     }
 
     function kind_label() {
+        if (row.kind === "checkpoint")
+            return qsTr("Checkpoint");
         if (row.kind === "autosave")
             return qsTr("Autosave");
         if (row.kind === "quicksave")

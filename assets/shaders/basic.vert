@@ -20,7 +20,7 @@ vec3 soi_transform_normal(mat3 m, vec3 n) {
 
 void main() {
   vec4 world_pos4 = u_model * vec4(a_position, 1.0);
-  gl_Position = u_view_proj * world_pos4;
+  gl_Position = soi_stable_depth(u_frame_view_proj * world_pos4);
   v_normal = soi_transform_normal(mat3(u_model), a_normal);
   v_tex_coord = a_tex_coord;
   v_world_pos = world_pos4.xyz;

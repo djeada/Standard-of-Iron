@@ -55,6 +55,8 @@ struct CommanderDamageProfile {
   float guard_pressure{0.0F};
   // How the blow was swung, when it was swung at all.
   std::optional<Engine::Core::AttackDirection> swing{};
+  // Which way the weapon was going as it landed.
+  QVector3D travel{0.0F, 0.0F, 0.0F};
 
   bool unblockable{false};
   std::optional<QVector3D> projectile_origin{};

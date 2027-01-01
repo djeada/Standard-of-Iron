@@ -29,17 +29,19 @@ public:
 
   [[nodiscard]] auto begin_scene(int width, int height) -> bool;
   // Only where nothing nearer has been drawn yet.
-  void draw_sky(const QMatrix4x4& view_projection);
+  void draw_sky();
   void set_depth_range(float near_plane, float far_plane) noexcept;
   void set_portrait_lens(float focus, float aperture) noexcept {
     m_portrait_lens = QVector2D(focus, aperture);
   }
-  void set_atmosphere(const QMatrix4x4& inverse_view_projection,
+  void set_atmosphere(const QMatrix4x4& view_projection,
+                      const QMatrix4x4& inverse_view_projection,
                       const QVector3D& camera_position,
                       float fog_start,
                       float fog_end,
                       float time) noexcept;
-  void set_mist(const std::vector<Render::MistVolume>& volumes);
+  // Every pixel looks at all of them, so they should be only those in view.
+  void set_mist(std::vector<Render::MistVolume> volumes);
   void set_sun_screen(const QVector2D& sun_screen, float sun_visibility) noexcept;
   void set_ground_fog(const Render::GroundFogSettings& fog) noexcept {
     m_ground_fog = fog;
@@ -58,6 +60,10 @@ public:
   }
 
   [[nodiscard]] auto is_capturing() const noexcept -> bool { return m_capturing; }
+  // How far away everything is that has been drawn into the scene so far.
+  [[nodiscard]] auto scene_depth() const noexcept -> BorrowedGlName {
+    return m_scene_depth.id();
+  }
 
 private:
   struct RenderTarget {
@@ -105,6 +111,7 @@ private:
   GL::Shader* m_bright_shader{nullptr};
   GL::Shader* m_bloom_down_shader{nullptr};
   GL::Shader* m_bloom_up_shader{nullptr};
+  GL::Shader* m_distance_shader{nullptr};
   GL::Shader* m_occlusion_shader{nullptr};
   GL::Shader* m_occlusion_soften_shader{nullptr};
   GL::Shader* m_composite_shader{nullptr};
@@ -117,6 +124,7 @@ private:
   RenderTarget m_scene{};
   RenderTarget m_composite{};
   std::array<RenderTarget, k_bloom_levels> m_bloom{};
+  RenderTarget m_distance{};
   std::array<RenderTarget, 2> m_occlusion{};
   RenderTarget m_rays{};
   Render::GroundFogSettings m_ground_fog{};
@@ -126,6 +134,7 @@ private:
   QVector2D m_portrait_lens;
   float m_near_plane{1.0F};
   float m_far_plane{200.0F};
+  QMatrix4x4 m_view_proj;
   QMatrix4x4 m_inverse_view_proj;
   QVector3D m_camera_position;
   float m_fog_start{0.0F};

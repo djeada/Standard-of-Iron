@@ -62,6 +62,7 @@
 #include "scene/camera.h"
 #include "terrain_alignment.h"
 #include "ui/icon_art.h"
+#include "ui/preferences.h"
 
 using namespace arena_viewport_internal;
 
@@ -158,6 +159,15 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
       update();
     }
   });
+  const auto refresh_hud = [this]() {
+    m_controls_overlay_image = {};
+    m_stats_overlay_image = {};
+    update();
+  };
+  auto* prefs = UiPreferences::instance();
+  connect(prefs, &UiPreferences::ui_scale_changed, this, refresh_hud);
+  connect(prefs, &UiPreferences::high_contrast_changed, this, refresh_hud);
+  connect(prefs, &UiPreferences::color_vision_mode_changed, this, refresh_hud);
   m_frame_timer.start();
 }
 
@@ -569,7 +579,6 @@ void ArenaViewport::submit_world_effects(const Render::GL::DrawResources* res) {
       !m_scenario_runner->definition().suppress_combat_dust) {
     Render::GL::render_combat_dust(m_renderer.get(), res, m_world.get());
   }
-  Render::GL::render_blood_stains(m_renderer.get(), res, m_world.get());
   Render::GL::render_wading_effects(m_renderer.get(), res, m_world.get());
 
   // The game's own rule: marks belong to the view from above.
@@ -598,8 +607,6 @@ void ArenaViewport::record_render_profile(
       static_cast<double>(render_profile.humanoid_preparation_us) / 1000.0;
   timings.animation_sampling_ms =
       static_cast<double>(render_profile.animation_input_sampling_us) / 1000.0;
-  timings.bpat_playback_ms =
-      static_cast<double>(render_profile.bpat_playback_us) / 1000.0;
   timings.layout_generation_ms =
       static_cast<double>(render_profile.soldier_layout_generation_us) / 1000.0;
   // The humanoid runtime counter includes template baking and persists
@@ -649,7 +656,7 @@ void ArenaViewport::paint_ui_overlays(bool show_debug_overlays) {
     painter.restore();
   }
   painter.setRenderHint(QPainter::Antialiasing, false);
-  if (show_debug_overlays) {
+  if (show_debug_overlays && !m_controls_overlay_visible) {
     draw_stats_overlay(painter);
   }
   if (!hide_gameplay_overlays()) {

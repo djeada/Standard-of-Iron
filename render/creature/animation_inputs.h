@@ -94,6 +94,8 @@ struct AnimationInputs {
   std::uint16_t authored_action_clip{Animation::k_unmapped_clip};
   float authored_action_phase{0.0F};
   bool has_authored_action_phase{false};
+  // Where in it a shield or a blade threw the weapon back. Nought: nothing did.
+  float authored_action_turned_at{0.0F};
   bool simulation_owns_root_motion{false};
   // How far up a commander aims his bow. His whole upper body leans with it.
   float bow_pitch_degrees{0.0F};
@@ -138,6 +140,7 @@ struct AnimationInputs {
 
   float hit_recoil_x{0.0F};
   float hit_recoil_z{0.0F};
+  float hit_twist{0.0F};
   // Degrees his trunk goes forward over his hips of his own will.
   float gesture_bow{0.0F};
   bool is_healing{false};
@@ -158,6 +161,8 @@ struct AnimationInputs {
   float death_sink_progress{0.0F};
   float idle_duration{0.0F};
   bool is_guarding{false};
+  // He fights for himself and not as one of a rank.
+  bool is_commander{false};
   // How far this body has raised its place in the unit's defensive shell, from
   // 0 to 1. A formed shell is 1; it rises and falls rank by rank.
   float defensive_layout_amount{0.0F};
@@ -180,6 +185,13 @@ inline auto hold_transition_amount(const AnimationInputs& inputs) -> float {
 // up until it is back down. Nothing else may claim its stance in between.
 inline auto in_defensive_shell(const AnimationInputs& inputs) -> bool {
   return inputs.defensive_layout_amount > 0.0F;
+}
+
+// Shield up and low on his feet, for one man alone. A rank closes its wall instead.
+inline auto on_his_own_guard(const AnimationInputs& inputs) -> bool {
+  return inputs.is_commander && (inputs.is_guarding || inputs.is_exiting_guard) &&
+         !inputs.is_mounted && !inputs.is_in_hold_mode && !inputs.is_exiting_hold &&
+         !in_defensive_shell(inputs);
 }
 
 inline auto guard_pose_amount(const AnimationInputs& inputs) -> float {

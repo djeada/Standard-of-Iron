@@ -10,10 +10,12 @@
 #include "../audio/cue_ids.h"
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
+#include "../core/duellist.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
 #include "../map/terrain_service.h"
 #include "arrow_projectile.h"
+#include "combat_rules.h"
 #include "combat_system/combat_hit_resolver.h"
 #include "defensive_unit_layout_service.h"
 #include "formation_combat_geometry.h"
@@ -79,25 +81,39 @@ auto impact_cue_for(ProjectileKind kind,
   }
   return "combat.arrow_flyby";
 }
+// A company stands all round the spot its enemy aims at. A man in a duel stands alone,
+// and one who has left the spot is missed.
 constexpr float k_projectile_escape_radius = 1.5F;
+constexpr float k_duel_escape_radius = 0.55F;
+constexpr QVector3D k_burst_fire{1.0F, 0.42F, 0.10F};
 
-auto target_escaped_impact(const Engine::Core::Entity* target,
-                           const Projectile* projectile) -> bool {
-  if (target == nullptr || projectile == nullptr) {
-    return true;
+// How far the target has gone from the spot the missile was meant for.
+auto gone_since_it_was_loosed(const Engine::Core::Entity& target,
+                              const Projectile& projectile) -> QVector3D {
+  auto const* body = target.get_component<Engine::Core::TransformComponent>();
+  if (body == nullptr) {
+    return {};
   }
+  auto const meant_for = projectile.get_target_locked_position();
+  return {body->position.x - meant_for.x(), 0.0F, body->position.z - meant_for.z()};
+}
 
-  const auto* target_transform =
-      target->get_component<Engine::Core::TransformComponent>();
-  if (target_transform == nullptr) {
-    return false;
-  }
+// It strikes a commander where he is, not where he was, or his shield would never be
+// in its way.
+auto where_it_strikes(const Engine::Core::Entity& target,
+                      const Projectile& projectile) -> QVector3D {
+  return CombatRules::uses_rpg_combat_rules(&target)
+             ? projectile.get_end() + gone_since_it_was_loosed(target, projectile)
+             : projectile.get_end();
+}
 
-  QVector3D const current_pos(
-      target_transform->position.x, 0.0F, target_transform->position.z);
-  QVector3D locked_pos = projectile->get_target_locked_position();
-  locked_pos.setY(0.0F);
-  return (current_pos - locked_pos).length() > k_projectile_escape_radius;
+auto target_escaped_impact(Engine::Core::World& world,
+                           const Engine::Core::Entity& target,
+                           const Projectile& projectile) -> bool {
+  bool const duel =
+      world.has<Engine::Core::DuellistComponent>(projectile.get_attacker_id());
+  float const radius = duel ? k_duel_escape_radius : k_projectile_escape_radius;
+  return gone_since_it_was_loosed(target, projectile).length() > radius;
 }
 
 void confirm_commander_hit(Engine::Core::World& world,
@@ -234,7 +250,7 @@ valid_direct_target(Engine::Core::World* world,
   auto* target = world->get_entity(projectile->get_target_id());
   if (target == nullptr ||
       target->has_component<Engine::Core::PendingRemovalComponent>() ||
-      target_escaped_impact(target, projectile)) {
+      target_escaped_impact(*world, *target, *projectile)) {
     return nullptr;
   }
   auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
@@ -629,7 +645,7 @@ void resolve_impact(Engine::Core::World* world,
                                            projectile.get_damage(),
                                            projectile.get_attacker_id(),
                                            projectile.get_start(),
-                                           projectile.get_end(),
+                                           where_it_strikes(*target, projectile),
                                            projectile.get_kind(),
                                            projectile.get_speed(),
                                            impact.aimed_shot);
@@ -694,6 +710,21 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
   }
 
   record_spent_projectile(world, projectile, incoming_direction, ballista_bolt);
+}
+
+void ProjectileSystem::add_burst(ProjectileKind look,
+                                 const QVector3D& at,
+                                 float scale,
+                                 bool on_a_man) {
+  m_impacts.push_back({.sequence = ++m_impact_sequence,
+                       .position = at,
+                       .incoming_direction = QVector3D(0.0F, -1.0F, 0.0F),
+                       .color = k_burst_fire,
+                       .kind = look,
+                       .lifetime = impact_lifetime(look, false),
+                       .scale = scale,
+                       .hit_target = on_a_man,
+                       .damage_applied = on_a_man});
 }
 
 void ProjectileSystem::record_spent_projectile(Engine::Core::World* world,

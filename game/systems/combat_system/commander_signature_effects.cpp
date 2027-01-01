@@ -4,6 +4,7 @@
 #include <cmath>
 #include <vector>
 
+#include "../../core/commander_flight.h"
 #include "../../core/world.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
 #include "../rpg_combat_system/rpg_targeting.h"
@@ -165,7 +166,7 @@ void record_signature_contact(
   // The burst outlives the blow, so it keeps the strength the blow had.
   add_burst(attacker,
             {.x = contact.x(),
-             .y = contact.y(),
+             .y = Game::Commander::feet_height(commander, attacker_transform),
              .z = contact.z(),
              .dir_x = dx / length,
              .dir_z = dz / length,

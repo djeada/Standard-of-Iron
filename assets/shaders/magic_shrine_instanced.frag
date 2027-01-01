@@ -22,10 +22,10 @@ out vec4 frag_color;
 
 const vec3 k_ember_hot = vec3(2.30, 1.20, 0.46);
 const vec3 k_ember = vec3(1.55, 0.36, 0.07);
-const vec3 k_blood = vec3(0.78, 0.040, 0.028);
+const vec3 k_rune_red = vec3(0.78, 0.040, 0.028);
 const vec3 k_abyss = vec3(0.24, 0.020, 0.20);
 const vec3 k_ash = vec3(0.21, 0.195, 0.185);
-const vec3 k_ochre_blood = vec3(0.30, 0.045, 0.030);
+const vec3 k_soot = vec3(0.045, 0.040, 0.038);
 const vec3 k_bronze = vec3(0.34, 0.20, 0.085);
 const vec3 k_verdigris = vec3(0.13, 0.25, 0.20);
 
@@ -166,9 +166,9 @@ void main() {
   basalt = mix(basalt, k_ash, ash_dust * 0.60);
   float stain_field =
       fbm(vec3(lp.x * 6.0, lp.y * 1.6, lp.z * 6.0) + vec3(v_seed * 3.0));
-  float blood_stain = smoothstep(0.56, 0.70, stain_field) * (1.0 - top_face) *
-                      max(altar_block, monolith * (1.0 - smoothstep(0.30, 0.80, lp.y)));
-  basalt = mix(basalt, k_ochre_blood, blood_stain * 0.75);
+  float soot_stain = smoothstep(0.56, 0.70, stain_field) * (1.0 - top_face) *
+                     max(altar_block, monolith * (1.0 - smoothstep(0.30, 0.80, lp.y)));
+  basalt = mix(basalt, k_soot, soot_stain * 0.75);
   basalt *= mix(0.62, 1.0, smoothstep(0.02, 0.30, lp.y));
 
   float patina = smoothstep(0.50, 0.72, fbm(p * 9.0 + vec3(2.0, v_seed * 5.0, 7.0)));
@@ -269,15 +269,15 @@ void main() {
   color = apply_directional_shadow(color, v_world_pos, v_normal);
 
   vec3 fissure_color =
-      mix(k_blood, k_ember, smoothstep(0.40, 0.95, crack_core * molten));
+      mix(k_rune_red, k_ember, smoothstep(0.40, 0.95, crack_core * molten));
   fissure_color = mix(
       fissure_color, k_ember_hot, smoothstep(0.88, 1.0, crack_core) * base_heat * 0.6);
   vec3 emission = fissure_color * fissure * molten * pulse * 1.15;
   emission += k_abyss * scorch * (1.0 - fissure) * (0.10 + 0.16 * night);
-  emission += mix(k_blood, k_ember, 0.55) * spokes * molten * pulse * 1.35;
-  emission += mix(k_blood, k_ember, 0.70) * tanit * (0.75 + 0.25 * pulse) * 1.05;
-  emission += k_blood * glyphs * pulse * 0.55;
-  emission += mix(k_blood, k_ember, coal_field) * hearth * 0.45 * flicker;
+  emission += mix(k_rune_red, k_ember, 0.55) * spokes * molten * pulse * 1.35;
+  emission += mix(k_rune_red, k_ember, 0.70) * tanit * (0.75 + 0.25 * pulse) * 1.05;
+  emission += k_rune_red * glyphs * pulse * 0.55;
+  emission += mix(k_rune_red, k_ember, coal_field) * hearth * 0.45 * flicker;
   emission += mix(k_ember, k_ember_hot, coals) * coals * flicker * 1.6;
   emission += mix(k_ember, k_ember_hot, 1.0 - smoothstep(0.90, 1.22, lp.y)) *
               max(needle_fire, flames) * flicker * 1.4;
@@ -286,7 +286,7 @@ void main() {
 
   float aura =
       fresnel * (1.0 - bronze) * (0.10 + 0.32 * night) * (0.55 + 0.45 * base_heat);
-  emission += mix(k_abyss, k_blood, 0.55) * aura * pulse;
+  emission += mix(k_abyss, k_rune_red, 0.55) * aura * pulse;
 
   color += emission * strength * kindle * corruption_weight;
   if (u_has_corruption_tex == 1) {

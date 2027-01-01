@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <optional>
 
 #include "render/creature/pipeline/creature_pipeline_internal.h"
 #include "render/creature/pipeline/deferred_poses.h"
@@ -7,7 +8,24 @@ namespace Render::Creature::Pipeline {
 
 namespace creature_pipeline_detail {
 
+namespace {
+
+// For how long he may be drawn in the same pose before anybody could tell.
+auto longest_kept_pose_s(const Render::GL::DetailView& detail,
+                         const QMatrix4x4& world) -> float {
+  // Arms and legs move against the body at about this speed, in metres a second. A
+  // blow is faster, but is over before the eye has found it.
+  constexpr float k_limb_speed = 2.0F;
+  return detail.allowed_error(world.column(3).toVector3D(),
+                              k_stride_reach,
+                              world.column(1).toVector3D().length()) /
+         k_limb_speed;
+}
+
+} // namespace
+
 void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
+                            const Render::GL::RiggedMeshEntry& entry,
                             const CreatureRenderRequest& req,
                             const PlaybackLayers& layers,
                             const QMatrix4x4& draw_world,
@@ -20,42 +38,24 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
   }
   auto const& primary = layers.primary;
   auto const& blob = *primary.blob;
-  auto& cache = rigged_cache_for(submission);
 
-  const auto asset_key = rigged_asset_key(handle, req.lod, blob.species_id());
-  const auto* entry = cache.require_rigged_asset(asset_key);
-  if (entry == nullptr || entry->mesh == nullptr || entry->mesh->index_count() == 0U) {
-    report_submit_cache_miss("rigged",
-                             handle,
-                             req.lod,
-                             primary.archetype,
-                             req.variant,
-                             primary.state,
-                             primary.clip_id,
-                             primary.clip_variant,
-                             primary.frame_in_clip,
-                             handle.attachment_set_id,
-                             handle.attachments_hash);
-    return;
-  }
-
-  const auto* skin_atlas = entry->skin_atlas.get();
+  const auto* skin_atlas = entry.skin_atlas.get();
   if (skin_atlas == nullptr) {
     return;
   }
-  const bool layered = layers.overlap() || layers.needs_foot_fit();
+  const bool layered = layers.overlap() || layers.floor_slopes;
   const bool frame_resident = skin_atlas->palette_block != nullptr &&
                               primary.global_frame < skin_atlas->frame_total;
   const bool use_resident_frames =
       frame_resident && primary.next_global_frame < skin_atlas->frame_total && !layered;
 
   const QMatrix4x4* frame_palette =
-      frame_palette_for_global_frame(*entry, primary.global_frame);
+      frame_palette_for_global_frame(entry, primary.global_frame);
   if (frame_palette == nullptr) {
     return;
   }
 
-  auto cmd = make_rigged_cmd(entry->mesh.get(),
+  auto cmd = make_rigged_cmd(entry.mesh.get(),
                              draw_world,
                              frame_palette,
                              skin_atlas->bone_count,
@@ -66,12 +66,12 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                              req.alpha,
                              req.character_motion,
                              req.eyelid_closure);
-  cmd.worn = entry->worn.get();
-  cmd.from_afar = entry->from_afar.get();
+  cmd.cuts = req.cuts;
+  cmd.worn = entry.worn.get();
+  cmd.from_afar = entry.from_afar.get();
 
   if (frame_resident) {
     cmd.palette_block = skin_atlas->palette_block.get();
-    cmd.palette_range = skin_atlas->palette_range;
     cmd.palette_offset =
         static_cast<std::uint32_t>(static_cast<std::size_t>(primary.global_frame) *
                                    skin_atlas->frame_stride_bytes);
@@ -82,7 +82,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
       cmd.palette_lerp = std::clamp(primary.frame_lerp, 0.0F, 1.0F);
       cmd.palette_frames_resident = true;
       cmd.bone_palette_next =
-          frame_palette_for_global_frame(*entry, primary.next_global_frame);
+          frame_palette_for_global_frame(entry, primary.next_global_frame);
     }
   }
 
@@ -95,25 +95,34 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
       animation_diagnostics.enabled() || animation_diagnostics.logging_enabled();
   if (!use_resident_frames && (layered || lerp_bucket != 0U) &&
       can_compose_palette(blob, primary.global_frame, bone_count)) {
-    if (layered) {
+    // Diagnostics read the pose back as soon as it is submitted.
+    auto* const deferred = submission != nullptr && !record_body_pose
+                               ? submission->deferred_poses()
+                               : nullptr;
+    const PoseOwner owner{.entity_id = req.entity_id,
+                          .instance_index = req.instance_index,
+                          .species = static_cast<std::uint8_t>(blob.species_id())};
+    if (const auto kept =
+            layered && deferred != nullptr
+                ? deferred->keep(owner,
+                                 longest_kept_pose_s(submission->detail(), draw_world))
+                : std::nullopt) {
+      attach_packed_pose(cmd, *kept, bone_count);
+    } else if (layered) {
       LayeredPose pose{.blob = &blob,
                        .blend_profile = asset->blend_profile,
                        .bone_count = bone_count,
-                       .entity_id = req.entity_id,
-                       .instance_index = req.instance_index,
-                       .layers = layers,
-                       .palette = acquire_palette()};
-      attach_owned_palette(cmd, pose.palette, bone_count);
-      auto* const deferred =
-          submission != nullptr ? submission->deferred_poses() : nullptr;
-      // Diagnostics read the pose back as soon as it is submitted.
-      if (deferred != nullptr && !record_body_pose) {
-        cmd.packed_pose = deferred->add(std::move(pose));
+                       .owner = owner,
+                       .layers = layers};
+      if (deferred != nullptr) {
+        attach_packed_pose(cmd, deferred->add(std::move(pose)), bone_count);
       } else {
-        compose_palette(pose);
+        auto palette = acquire_palette();
+        compose_palette(pose, *palette);
+        attach_owned_palette(cmd, std::move(palette), bone_count);
       }
     } else {
-      const PaletteBlendKey key{.entry = entry,
+      const PaletteBlendKey key{.entry = &entry,
                                 .frame = primary.global_frame,
                                 .next_frame = primary.next_global_frame,
                                 .lerp_bucket = lerp_bucket};

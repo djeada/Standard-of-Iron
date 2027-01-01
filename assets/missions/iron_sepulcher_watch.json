@@ -422,12 +422,12 @@
     "reach_seconds": 25,
     "gold": 200,
     "name": "The Roll-Caller",
-    "brief": "Only Fabius can put him down. Your men barely scratch him.",
+    "brief": "Your men can weaken him. Only Fabius can strike the final blow.",
     "arrives": "The Roll-Caller has come for Fabius.",
     "leaves": "He shuts the book and is gone. He has not finished the page.",
     "ends": "The Roll-Caller lies down at last. No more names tonight.",
     "call_name": "A name is called",
-    "called": "The dead call one of your fallen. Reach the body before he answers.",
+    "called": "Bring Fabius to the fallen man before he answers.",
     "laid_to_rest": "You close his eyes. He keeps silent.",
     "answers": "He answered. The dead have one more company."
   },
@@ -448,12 +448,12 @@
     {
       "type": "purify_shrine",
       "zone_id": "old_graveyard",
-      "description": "Purify the Old Graveyard to cut off the Sepulcher’s archers."
+      "description": "Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers."
     },
     {
       "type": "purify_shrine",
       "zone_id": "sunken_necropolis",
-      "description": "Purify the Sunken Necropolis to cut off the Sepulcher’s priests."
+      "description": "Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests."
     }
   ],
   "defeat_conditions": [
@@ -504,7 +504,7 @@
         },
         "radius": 4
       },
-      "text": "His son. Same voice. Give the lad a shield. He stands with me.",
+      "text": "Titus. You have your father’s voice. Take this shield and stand with me.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 100
@@ -543,7 +543,7 @@
         "type": "undead_cleared",
         "zone_id": "old_graveyard"
       },
-      "text": "Hold the graveyard shrine. No more arrows for the Sepulcher.",
+      "text": "Plant our standard here. No more bowmen will rise from these graves.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 110
@@ -569,7 +569,7 @@
         "type": "undead_stirring",
         "zone_id": "ruins_guard"
       },
-      "text": "Here comes the one reading the names. The priest in the robes. Take him first.",
+      "text": "Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 105
@@ -582,7 +582,7 @@
         "type": "undead_cleared",
         "zone_id": "ruins_guard"
       },
-      "text": "The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.",
+      "text": "One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 110
@@ -608,7 +608,7 @@
         "type": "undead_cleared",
         "zone_id": "sunken_necropolis"
       },
-      "text": "Raise our standard by the tombs. That will keep the priests out of the Sepulcher.",
+      "text": "Hold the tombs. Cut the priests’ road to the Sepulcher.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 110
@@ -671,7 +671,7 @@
       "trigger": {
         "type": "mission_victory"
       },
-      "text": "I'll call the roll myself. This time, you may answer.",
+      "text": "Stand back. The seal is breaking.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 120

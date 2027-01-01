@@ -14,8 +14,9 @@ struct CombatRootPose {
   QVector2D offset{};
   float pitch_degrees{0.0F};
   // The way the trunk bends, in the world's axes, as long as the bend is in
-  // degrees.
+  // degrees, and how far the shoulders come round to his right.
   QVector2D give_degrees{};
+  float turn_degrees{0.0F};
   // His own blow carries him.
   bool in_a_swing{false};
 };
@@ -58,11 +59,13 @@ struct CombatRootMemory {
   CombatRootLag<QVector2D> offset{};
   CombatRootLag<float> pitch{};
   QVector2D give_behind{};
+  float turn_behind{0.0F};
 
   [[nodiscard]] auto shown() const -> CombatRootPose {
     return {.offset = wanted.offset - offset.behind,
             .pitch_degrees = wanted.pitch_degrees - pitch.behind,
-            .give_degrees = wanted.give_degrees - give_behind};
+            .give_degrees = wanted.give_degrees - give_behind,
+            .turn_degrees = wanted.turn_degrees - turn_behind};
   }
 };
 
@@ -75,6 +78,7 @@ struct CombatRootMemory {
   // one, or a reaction cut short, to run on from where the trunk is.
   constexpr float k_give_seconds = 0.03F;
   float const dt = std::clamp(time - last.time, 0.0F, k_combat_root_max_dt);
+  float const still_behind = std::exp(-dt / k_give_seconds);
   // A swing cut short, or one that comes back halfway from under a flinch, is a cut
   // from one pose to another and no movement of his.
   float const moves = wanted.in_a_swing == last.wanted.in_a_swing ? 1.0F : 0.0F;
@@ -87,7 +91,10 @@ struct CombatRootMemory {
                                     dt),
           .give_behind =
               (last.give_behind + wanted.give_degrees - last.wanted.give_degrees) *
-              std::exp(-dt / k_give_seconds)};
+              still_behind,
+          .turn_behind =
+              (last.turn_behind + wanted.turn_degrees - last.wanted.turn_degrees) *
+              still_behind};
 }
 
 } // namespace Render::Humanoid

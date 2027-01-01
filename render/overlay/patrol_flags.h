@@ -23,13 +23,11 @@ void render_patrol_flags(
     Engine::Core::World& world,
     const std::optional<QVector3D>& preview_waypoint = std::nullopt);
 
-// What a selected troop or builder still has to do when the player queued
-// orders with Shift: a dashed line from it through its current goal (or build
-// site) and every queued point, with a ring and a post at each queued stop.
-void render_queued_marches(FrameSubmitter* renderer,
-                           const DrawResources* resources,
-                           Engine::Core::World& world,
-                           std::span<const Engine::Core::EntityID> selected);
+// The march the player laid out with Shift: a fine ring on the ground at each of its
+// stops, for as long as the troops are selected.
+void render_queued_stops(FrameSubmitter* renderer,
+                         Engine::Core::World& world,
+                         std::span<const Engine::Core::EntityID> selected);
 
 void render_commander_rally_flags(
     FrameSubmitter* renderer,

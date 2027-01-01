@@ -843,9 +843,22 @@ TEST_F(StuckRecoveryTest, AUnitThatSteppedIntoAPocketWalksOutOnItsNextOrder) {
       CommandService::plan_ground_move(m_session->world(), unit, destination);
   ASSERT_TRUE(plan.anyone_can_move()) << "the order was refused as unreachable";
   CommandService::issue_ground_move(m_session->world(), unit, plan);
-  run_for(k_recovery_budget_seconds + 20.0);
 
-  EXPECT_LT((position_of(id) - destination).length(), 2.5F)
+  // Stop simulating the 120 wall cells once the unit finishes its order.
+  constexpr float k_tolerance = 2.5F;
+  constexpr double k_deadline = k_recovery_budget_seconds + 20.0;
+  const double step = m_session->clock().tick_seconds();
+  for (double elapsed = 0.0; elapsed < k_deadline; elapsed += step) {
+    run_for(step);
+    const auto* movement = movement_of(id);
+    ASSERT_NE(movement, nullptr);
+    const float distance = (position_of(id) - destination).length();
+    if (!movement->get_has_target() && distance < k_tolerance) {
+      break;
+    }
+  }
+
+  EXPECT_LT((position_of(id) - destination).length(), k_tolerance)
       << "the unit ended at (" << position_of(id).x() << ", " << position_of(id).z()
       << ")";
 }

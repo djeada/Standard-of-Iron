@@ -93,13 +93,16 @@ private:
     bool drawing_bow{false};
 
     float stagger_remaining{0.0F};
+    // Struck out of his stance. A flinch takes the blow out of his hands and no more:
+    // he can still cover himself, leap and walk.
+    bool off_balance{false};
     bool knocked_down{false};
     float look_delta_x{0.0F};
 
     [[nodiscard]] auto staggered() const -> bool { return stagger_remaining > 0.0F; }
 
     [[nodiscard]] auto recovering_soon() const -> bool {
-      return worth_waiting_for(stagger_remaining);
+      return off_balance && worth_waiting_for(stagger_remaining);
     }
   };
 

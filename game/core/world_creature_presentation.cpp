@@ -20,6 +20,7 @@
 #include "component.h"
 #include "core/entity.h"
 #include "death_sequence.h"
+#include "duellist.h"
 #include "world.h"
 
 namespace Engine::Core {
@@ -173,8 +174,9 @@ void add_hit_and_cast_inputs(Animation::HumanoidActionSampleInputs& inputs,
         .reaction_time = hit->reaction_time,
         .reaction_duration = hit->reaction_duration,
         .intensity = hit->reaction_intensity,
-        .knockback_x = hit->knockback_x,
-        .knockback_z = hit->knockback_z,
+        .direction_x = hit->hit_direction_x,
+        .direction_z = hit->hit_direction_z,
+        .twist = hit->hit_twist,
     };
   }
   if (special != nullptr && special->use_projectile_system &&
@@ -242,6 +244,7 @@ void apply_action_sample(CreaturePresentationComponent& next,
       hit != nullptr ? hit->reaction_kind : HitReactionKind::Flinch;
   next.hit_recoil_x = action.hit_recoil_x;
   next.hit_recoil_z = action.hit_recoil_z;
+  next.hit_twist = action.hit_twist;
   next.is_constructing = action.is_constructing;
   next.construction_progress = action.construction_progress;
   next.construction_job = construction_job;
@@ -269,6 +272,7 @@ void apply_formation_hit_gate(CreaturePresentationComponent& next,
     next.hit_reaction_progress = 0.0F;
     next.hit_recoil_x = 0.0F;
     next.hit_recoil_z = 0.0F;
+    next.hit_twist = 0.0F;
   }
 }
 
@@ -438,8 +442,10 @@ void apply_guard_and_layout(CreaturePresentationComponent& next,
           static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive) &&
       unit_layout->is_formed();
   next.defensive_layout_amount = defensive_shell_amount(unit_layout);
+  bool const covers_himself =
+      next.fpv_controlled || entity.has_component<DuellistComponent>();
   next.guard_requested =
-      (next.fpv_controlled && commander_guard != nullptr && commander_guard->active) ||
+      (covers_himself && commander_guard != nullptr && commander_guard->active) ||
       (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Swordsman &&
        next.formation_guard_active) ||
       (brace != nullptr && (brace->requested || brace->active));
@@ -483,6 +489,8 @@ void apply_hold_showcase_authored(CreaturePresentationComponent& next,
           &entity,
           world != nullptr ? world->get_entity(authored->active_target_id) : nullptr);
   next.authored_action_exchange_outcome = authored->exchange_outcome;
+  next.authored_action_turned_at =
+      authored->turned_aside() ? authored->contact_normalized_time : 0.0F;
   if (Actions::is_army_weapon_action(id) &&
       !next.authored_action_seen_from_the_ground) {
     next.attack_variant =

@@ -1,5 +1,6 @@
 #version 330 core
 #include "environment_lighting.glsl"
+#include "frame_data.glsl"
 #include "noise.glsl"
 
 layout(location = 0) in vec3 a_position;
@@ -70,5 +71,5 @@ void main() {
   v_cloth_depth = u;
   v_banner_seed = banner_seed;
 
-  gl_Position = u_mvp * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(u_mvp * vec4(pos, 1.0));
 }

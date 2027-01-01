@@ -54,6 +54,15 @@ void update_clip_id(HumanoidAnimationSelection& selection) noexcept {
   selection.clip_id = clip_id;
 }
 
+// How far the picture of his blow is. The blow itself keeps its clock, and everything
+// that is timed by it. A weapon that was thrown back only looks different.
+static auto
+shown_blow_phase(const Render::GL::AnimationInputs& inputs) noexcept -> float {
+  return Animation::turned_swing_phase(
+      inputs.authored_action_turned_at,
+      std::clamp(inputs.authored_action_phase, 0.0F, 1.0F));
+}
+
 void apply_named_sword_attack_state(
     HumanoidAnimationSelection& selection,
     const Render::GL::HumanoidAnimationContext& anim) noexcept {
@@ -68,7 +77,7 @@ void apply_named_sword_attack_state(
   }
   selection.state = state;
   selection.phase = anim.inputs.has_authored_action_phase
-                        ? std::clamp(anim.inputs.authored_action_phase, 0.0F, 1.0F)
+                        ? shown_blow_phase(anim.inputs)
                         : humanoid_phase_for_state(anim, selection.state);
   selection.clip_variant = 0U;
   update_clip_id(selection);
@@ -82,7 +91,7 @@ void apply_authored_action_clip(
     return;
   }
   selection.clip_id = anim.inputs.authored_action_clip;
-  selection.phase = std::clamp(anim.inputs.authored_action_phase, 0.0F, 1.0F);
+  selection.phase = shown_blow_phase(anim.inputs);
   selection.clip_variant = 0U;
 }
 
@@ -98,13 +107,40 @@ void apply_melee_reaction_clip(
   if (selection.state != Render::Creature::AnimationStateId::Idle) {
     return;
   }
-  auto const clip = Animation::humanoid_reaction_clip(anim.inputs.hit_reaction_kind);
+  auto const clip = reaction_clip_for(anim.inputs);
   if (clip == Animation::k_unmapped_clip) {
     return;
   }
   selection.clip_id = clip;
   selection.clip_variant = 0U;
   selection.phase = std::clamp(anim.inputs.hit_reaction_progress, 0.0F, 1.0F);
+}
+
+auto ready_breath_phase(const Render::GL::HumanoidAnimationContext& anim,
+                        std::uint32_t seed) noexcept -> float {
+  return Animation::wrap_locomotion_phase(
+      anim.inputs.time / Animation::k_humanoid_combat_ready_cycle_time +
+      Animation::humanoid_idle_breath_offset(seed));
+}
+
+auto reaction_clip_for(const Render::GL::AnimationInputs& inputs) noexcept
+    -> std::uint16_t {
+  return Render::GL::on_his_own_guard(inputs) && inputs.is_guarding &&
+                 inputs.hit_reaction_kind == Engine::Core::HitReactionKind::Block
+             ? Animation::k_humanoid_guard_struck_clip
+             : Animation::humanoid_reaction_clip(inputs.hit_reaction_kind);
+}
+
+static void apply_guard_clip(HumanoidAnimationSelection& selection,
+                             const Render::GL::HumanoidAnimationContext& anim,
+                             std::uint32_t seed) noexcept {
+  if (selection.state != Render::Creature::AnimationStateId::Hold ||
+      !Render::GL::on_his_own_guard(anim.inputs)) {
+    return;
+  }
+  selection.clip_id = Animation::k_humanoid_guard_clip;
+  selection.clip_variant = 0U;
+  selection.phase = ready_breath_phase(anim, seed);
 }
 
 void apply_combat_ready_clip(HumanoidAnimationSelection& selection,
@@ -124,9 +160,7 @@ void apply_combat_ready_clip(HumanoidAnimationSelection& selection,
   }
   selection.clip_id = Animation::k_humanoid_combat_ready_clip;
   selection.clip_variant = 0U;
-  selection.phase = Animation::wrap_locomotion_phase(
-      anim.inputs.time / Animation::k_humanoid_combat_ready_cycle_time +
-      Animation::humanoid_idle_breath_offset(seed));
+  selection.phase = ready_breath_phase(anim, seed);
 }
 
 void apply_construction_clip(
@@ -330,6 +364,7 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
         Animation::humanoid_ambient_clip(anim.ambient_idle_type, *selection.clip_id);
   }
   apply_melee_reaction_clip(selection, anim);
+  apply_guard_clip(selection, anim, seed);
   apply_combat_ready_clip(selection, anim, seed);
   apply_construction_clip(selection, anim);
   apply_authored_action_clip(selection, anim);

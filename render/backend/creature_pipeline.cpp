@@ -1,7 +1,5 @@
 #include "render/backend/creature_pipeline.h"
 
-#include <QVector2D>
-
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -12,6 +10,7 @@
 #include "render/frame/draw_queue.h"
 #include "render/geom/rigged_mesh.h"
 #include "render/gl/draw_tally.h"
+#include "render/gl/gl_resource_tracking.h"
 #include "render/gl/instance_buffer_table.h"
 #include "render/gl/rigged_mesh_gpu.h"
 #include "render/gl/rigged_mesh_gpu_table.h"
@@ -24,6 +23,8 @@ namespace {
 constexpr int k_creatures_unit = 0;
 constexpr int k_poses_unit = 1;
 constexpr int k_baked_poses_unit = 2;
+constexpr int k_last_poses_unit = 3;
+constexpr int k_colors_unit = 4;
 
 } // namespace
 
@@ -81,6 +82,7 @@ auto CreaturePipeline::initialize() -> bool {
 
 void CreaturePipeline::shutdown() {
   m_frame = {};
+  m_colors = {};
   m_sent_sample = {};
   m_sample.reset();
   m_bound_page = 0;
@@ -97,12 +99,13 @@ void CreaturePipeline::cache_uniforms() {
     program.view_proj = program.shader->uniform_handle(view_proj);
     program.creatures = program.shader->uniform_handle("u_creatures");
     program.poses = program.shader->uniform_handle("u_poses");
+    program.last_poses = program.shader->uniform_handle("u_last_poses");
     program.baked_poses = program.shader->uniform_handle("u_baked_poses");
-    program.baked_range = program.shader->uniform_handle("u_baked_range");
     program.last_bone = program.shader->uniform_handle("u_last_bone");
   };
   find_shared(m_color, "u_view_proj");
   find_shared(m_shadow, "u_light_vp");
+  m_color_texels = m_color.shader->uniform_handle("u_colors");
   m_camera_position = m_color.shader->uniform_handle("u_camera_position");
   m_wear_sampler = m_color.shader->optional_uniform_handle("u_wear_volume");
   m_has_wear = m_color.shader->optional_uniform_handle("u_has_wear_volume");
@@ -118,8 +121,51 @@ void CreaturePipeline::send(Sent& sent, const CreatureFrame& frame) {
   }
 }
 
+// For as many as there will ever be, so that the game never asks for memory in a
+// battle.
+void CreaturePipeline::make_room_for(const KeptColors& colors) {
+  const std::size_t bytes = colors.most_texels() * sizeof(PoseTexel);
+  m_colors.buffer = BufferHandle::create();
+  m_colors.texels = TextureHandle::create();
+  glBindBuffer(GL_TEXTURE_BUFFER, m_colors.buffer.id());
+  glBufferData(
+      GL_TEXTURE_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_DYNAMIC_DRAW);
+  note_buffer_storage(bytes, false);
+  glBindTexture(GL_TEXTURE_BUFFER, m_colors.texels.id());
+  glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA16, m_colors.buffer.id());
+  glBindTexture(GL_TEXTURE_BUFFER, 0);
+}
+
+// Goes on where the last one stopped. There is seldom anything to do.
+void CreaturePipeline::send(const KeptColors& colors) {
+  const auto texels = colors.texels();
+  if (m_colors.round != colors.round()) {
+    m_colors.round = colors.round();
+    m_colors.sent = 0;
+  }
+  if (texels.size() == m_colors.sent) {
+    return;
+  }
+  if (m_colors.buffer) {
+    glBindBuffer(GL_TEXTURE_BUFFER, m_colors.buffer.id());
+  } else {
+    make_room_for(colors);
+  }
+  const auto added = texels.subspan(m_colors.sent);
+  glBufferSubData(GL_TEXTURE_BUFFER,
+                  static_cast<GLintptr>(m_colors.sent * sizeof(PoseTexel)),
+                  static_cast<GLsizeiptr>(added.size_bytes()),
+                  added.data());
+  glBindBuffer(GL_TEXTURE_BUFFER, 0);
+  note_buffer_transfer(added.size_bytes());
+  m_colors.sent = texels.size();
+}
+
 void CreaturePipeline::upload(const CreatureFrame& frame) {
+  m_frame.last_poses = m_frame.pages.empty() ? 0U : m_frame.pages.front().shares;
   send(m_frame, frame);
+  m_sent_in = m_stream.frame();
+  send(frame.colors());
 }
 
 auto CreaturePipeline::sample() -> const CreatureFrame& {
@@ -130,12 +176,17 @@ auto CreaturePipeline::sample() -> const CreatureFrame& {
   return m_sample->frame;
 }
 
-void CreaturePipeline::begin(const Program& program, const QMatrix4x4& view_proj) {
+void CreaturePipeline::begin(const Program& program,
+                             const Sent& sent,
+                             const QMatrix4x4& view_proj) {
   m_bound_page = 0;
+  glActiveTexture(GL_TEXTURE0 + k_last_poses_unit);
+  glBindTexture(GL_TEXTURE_BUFFER, sent.last_poses);
   program.shader->use();
   program.shader->set_uniform(program.view_proj, view_proj);
   program.shader->set_uniform(program.creatures, k_creatures_unit);
   program.shader->set_uniform(program.poses, k_poses_unit);
+  program.shader->set_uniform(program.last_poses, k_last_poses_unit);
   program.shader->set_uniform(program.baked_poses, k_baked_poses_unit);
 }
 
@@ -151,9 +202,6 @@ auto CreaturePipeline::bind_batch(const Program& program,
       return false;
     }
     glBindTexture(GL_TEXTURE_2D, poses);
-    program.shader->set_uniform(
-        program.baked_range,
-        QVector2D(batch.baked_range.axes, batch.baked_range.moves));
   }
   const FrameStream::Texels page = sent.pages[batch.page];
   if (!page || !sent.list) {
@@ -202,7 +250,10 @@ auto CreaturePipeline::draw_from(const Sent& sent,
   if (frame.batches().empty() || !is_initialized()) {
     return 0U;
   }
-  begin(m_color, view_proj);
+  begin(m_color, sent, view_proj);
+  glActiveTexture(GL_TEXTURE0 + k_colors_unit);
+  glBindTexture(GL_TEXTURE_BUFFER, m_colors.texels.id());
+  m_color.shader->set_uniform(m_color_texels, k_colors_unit);
   m_color.shader->set_uniform(m_camera_position, camera_position);
   bind_character_wear_volume(
       *m_color.shader, m_wear_sampler, m_has_wear, m_wear_volume);
@@ -243,7 +294,7 @@ auto CreaturePipeline::draw_shadows_from(const Sent& sent,
   if (casters.empty() || !is_initialized()) {
     return 0U;
   }
-  begin(m_shadow, light_view_proj);
+  begin(m_shadow, sent, light_view_proj);
   m_shadow.shader->set_uniform(m_one_bone, one_bone ? 1 : 0);
 
   std::size_t draws = 0;

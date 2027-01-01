@@ -89,6 +89,8 @@ using TerrainPresence = std::array<bool, k_terrain_types>;
     return Palette::GRASS_ALPINE;
   case GroundType::SoilFertile:
     return Palette::GRASS_FERTILE;
+  case GroundType::ArenaSand:
+    return Palette::ARENA_SAND;
   case GroundType::ForestMud:
     break;
   }

@@ -92,3 +92,22 @@ class CiRunTest(unittest.TestCase):
         self.assertIn("SOI_AUDIO_SELF_TEST: PASS", result.stdout)
         self.assertNotIn("verbose", result.stdout)
         self.assertIn("verbose", self.run_ci(*command, debug=True).stdout)
+
+    def test_pipeline_failure_is_reported_without_cancelling_siblings(self):
+        result = self.run_ci(
+            "bash",
+            SCRIPTS / "run-parallel.sh",
+            "verify::false | cat",
+            "sibling::echo completed",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("completed", self.log.read_text())
+        summary = (self.root / "summary").read_text()
+        self.assertIn("| verify | FAILED |", summary)
+        self.assertIn("| sibling | ok |", summary)
+
+    def test_empty_tasks_are_configuration_errors(self):
+        for task in ("verify::  ", "::true"):
+            with self.subTest(task=task):
+                result = self.run_ci("bash", SCRIPTS / "run-parallel.sh", task)
+                self.assertEqual(result.returncode, 2)

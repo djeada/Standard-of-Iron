@@ -22,12 +22,46 @@ TestCase {
         anchors.fill: parent
     }
 
+    Component {
+        id: resizableHud
+
+        HUD {
+            width: 720
+            height: 1280
+        }
+    }
+
     function initTestCase() {
         testCase.showed_fps = UiPreferences.showFps;
     }
 
     function cleanupTestCase() {
         UiPreferences.showFps = testCase.showed_fps;
+    }
+
+    function test_long_objective_clears_the_foe_shield_in_portrait() {
+        const view = createTemporaryObject(resizableHud, testCase);
+        verify(view !== null);
+        const card = findChild(view, "activeObjectiveCard");
+        const tablet = findChild(view, "foeTablet");
+        verify(card !== null && tablet !== null);
+        card.visible = true;
+        card.width = 320;
+        tablet.foe = {
+            "id": 8,
+            "name": "Hasdrubal Barca",
+            "nation": "carthage",
+            "kind": "carthage_bow_commander",
+            "ratio": 1,
+            "guard": -1,
+            "joints": [],
+            "phase": 0
+        };
+        tryVerify(() => tablet.reach > 0 && view.left_stack_right > tablet.x);
+        tryVerify(() => card.mapToItem(view, 0, 0).y >= tablet.reach);
+        view.width = 1920;
+        tryVerify(() => view.left_stack_right < tablet.x);
+        tryVerify(() => card.mapToItem(view, 0, 0).y < tablet.reach);
     }
 
     // Playtest: the counter was switched on in the settings and nothing appeared.

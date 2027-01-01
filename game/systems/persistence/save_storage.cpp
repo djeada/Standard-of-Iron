@@ -2,7 +2,6 @@
 
 #include <QCoreApplication>
 #include <QDebug>
-#include <QFile>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QString>
@@ -48,19 +47,8 @@ auto SaveStorage::initialize(QString* out_error) const -> bool {
   }
 
   QString error;
-  bool ready = open(&error);
-
-  if (!ready && !is_memory_database() && QFile::exists(m_database_path)) {
-    QString quarantine_error;
-    if (quarantine_and_recreate(error, &quarantine_error)) {
-      m_health_error.clear();
-      m_initialized = true;
-      return true;
-    }
-    error = quarantine_error;
-  }
-
-  if (!ready || !ensure_schema(&error)) {
+  // A locked file or a transient open error is no reason to replace the database.
+  if (!open(&error) || !ensure_schema(&error)) {
     m_health_error = error.isEmpty()
                          ? QCoreApplication::translate(
                                "SaveStorage", "The save database could not be opened.")

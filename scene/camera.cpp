@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <ranges>
 #include <utility>
 
 namespace Render::GL {
@@ -1036,11 +1037,11 @@ void Camera::rebuild_cached_geometry() const {
       [this](std::size_t index, float nx, float ny, float nz, float distance) {
         const float length = std::sqrt(nx * nx + ny * ny + nz * nz);
         if (length < k_eps) {
-          m_cached_frustum[index] = {QVector3D(), 1.0F};
+          m_cached_frustum.planes[index] = {QVector3D(), 1.0F};
           return;
         }
         const float inverse_length = 1.0F / length;
-        m_cached_frustum[index] = {
+        m_cached_frustum.planes[index] = {
             QVector3D(nx * inverse_length, ny * inverse_length, nz * inverse_length),
             distance * inverse_length};
       };
@@ -1280,16 +1281,21 @@ void Camera::compute_yaw_pitch_from_offset(const QVector3D& off,
   pitch_deg = pitch;
 }
 
-auto Camera::is_in_frustum(const QVector3D& center, float radius) const -> bool {
+auto Frustum::shows(const QVector3D& center, float radius) const -> bool {
+  const float safe_radius = std::max(radius, 0.0F);
+  return std::ranges::all_of(planes, [&](const Plane& plane) {
+    return QVector3D::dotProduct(center, plane.normal) + plane.distance >= -safe_radius;
+  });
+}
+
+auto Camera::get_frustum() const -> Frustum {
   const std::lock_guard<CacheLock> guard(m_cache_mutex);
   rebuild_cached_geometry();
-  const float safe_radius = std::max(radius, 0.0F);
-  for (const FrustumPlane& plane : m_cached_frustum) {
-    if (QVector3D::dotProduct(center, plane.normal) + plane.distance < -safe_radius) {
-      return false;
-    }
-  }
-  return true;
+  return m_cached_frustum;
+}
+
+auto Camera::is_in_frustum(const QVector3D& center, float radius) const -> bool {
+  return get_frustum().shows(center, radius);
 }
 
 } // namespace Render::GL

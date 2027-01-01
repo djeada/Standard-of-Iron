@@ -1,6 +1,7 @@
 #include "app/world/world_feedback_events.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "game/core/component_structures.h"
 #include "game/core/event_manager.h"
@@ -52,12 +53,19 @@ auto combat_feedback_tick(Engine::Core::World& world,
   hit.x = transform->position.x;
   hit.y = label_height_of(*target, *transform);
   hit.z = transform->position.z;
-  // A number beside the blow, not over the middle of the squad it fell on.
+  // A number beside the blow, not over the middle of the squad it fell on. On a man's
+  // own body it only leans to the side he was struck on: an arm stretched out would
+  // carry it away from him.
   if (style == FeedbackStyle::Struck && event.contact_point.has_value()) {
     constexpr float k_above_the_blow = 0.45F;
-    hit.x = event.contact_point->x();
+    constexpr float k_arms_length = 0.6F;
+    constexpr float k_leans = 0.4F;
+    float const aside = std::hypot(event.contact_point->x() - transform->position.x,
+                                   event.contact_point->z() - transform->position.z);
+    float const share = aside < k_arms_length ? k_leans : 1.0F;
+    hit.x = std::lerp(transform->position.x, event.contact_point->x(), share);
     hit.y = event.contact_point->y() + k_above_the_blow;
-    hit.z = event.contact_point->z();
+    hit.z = std::lerp(transform->position.z, event.contact_point->z(), share);
   }
   hit.amount = event.damage;
   hit.severity = unit->max_health > 0

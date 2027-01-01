@@ -33,6 +33,8 @@ class ActivityViewModel : public QObject {
       QVariantMap inspect_target READ inspect_target NOTIFY focus_targets_changed)
   Q_PROPERTY(
       QVariantMap selection_target READ selection_target NOTIFY focus_targets_changed)
+  // Whom the player is up against, see app/world/great_foe.h. Empty for nobody.
+  Q_PROPERTY(QVariantMap great_foe READ great_foe NOTIFY great_foe_changed)
 
 public:
   ActivityViewModel(const App::Core::ClientContext& context,
@@ -66,6 +68,8 @@ public:
     return m_selection_target;
   }
   void set_focus_targets(const QVariantMap& inspect, const QVariantMap& target);
+  [[nodiscard]] auto great_foe() const -> QVariantMap { return m_great_foe; }
+  void set_great_foe(const QVariantMap& foe);
 
   [[nodiscard]] auto attack_target_hint() const -> QVariantMap {
     return m_attack_target_hint;
@@ -89,6 +93,7 @@ signals:
   void attack_target_hint_changed();
   void interaction_target_hint_changed();
   void focus_targets_changed();
+  void great_foe_changed();
 
   void inspect_target_cleared();
 
@@ -113,6 +118,7 @@ private:
   QVariantMap m_interaction_target_hint;
   QVariantMap m_inspect_target;
   QVariantMap m_selection_target;
+  QVariantMap m_great_foe;
 };
 
 } // namespace App::ViewModels

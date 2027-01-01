@@ -37,5 +37,5 @@ void main() {
   v_cover = float(dot(a_normal, a_normal) < 0.5);
   v_local_normal = normalize(a_normal);
 
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

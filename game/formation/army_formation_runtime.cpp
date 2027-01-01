@@ -60,6 +60,12 @@ void close_files(ArmyFormation& formation) {
     };
     FormationSlot* behind = nullptr;
     for (auto& slot : formation.slot_list) {
+      // A yielding centre opens gaps on purpose. Pulling a wing into one
+      // breaks the line before the order to wheel.
+      if (gap.band == BattleBand::CrescentCentre &&
+          slot.band == BattleBand::CrescentWing && !formation.manoeuvre.wheel_ordered) {
+        continue;
+      }
       if (slot.is_occupied() && slot.rank > gap.rank &&
           (behind == nullptr || steps_away(slot) < steps_away(*behind))) {
         behind = &slot;

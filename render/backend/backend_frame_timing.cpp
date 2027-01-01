@@ -57,7 +57,6 @@
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/rigged_mesh.h"
-#include "render/geom/selection_disc.h"
 #include "render/geom/shared_geometry_cache.h"
 #include "render/gl/buffer.h"
 #include "render/gl/draw_tally.h"

@@ -106,7 +106,6 @@ void register_defense_tower_renderer(Render::GL::EntityRendererRegistry& registr
       DefenseTowerRendererConfig{.nation_slug = "roman",
                                  .archetype = &tower_archetype,
                                  .draw_banner = &draw_tower_banner_for_team,
-                                 .selection = BuildingSelectionStyle{1.6F, 1.6F},
                                  .torches = k_torches,
                                  .lookout_deck_top = 3.07F,
                                  .lookout_deck_top_damaged = 2.67F,

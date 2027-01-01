@@ -86,6 +86,22 @@ namespace Render::GL {
 
 namespace {
 
+// With no colour queue, effects, people, and decorations from a building
+// renderer stay off screen. Only the merged structure enters its shadow batch.
+class BuildingShadowSubmitter final : public QueueSubmitter {
+public:
+  explicit BuildingShadowSubmitter(StaticBuildingBatch& batch)
+      : QueueSubmitter(nullptr)
+      , m_batch(batch) {}
+
+  void render_instance(const RenderInstance& instance) override {
+    (void)m_batch.place_shadow(instance);
+  }
+
+private:
+  StaticBuildingBatch& m_batch;
+};
+
 auto unit_should_emit_rigged_body(Game::Units::SpawnType spawn_type) noexcept -> bool {
   switch (spawn_type) {
   case Game::Units::SpawnType::Catapult:
@@ -157,8 +173,8 @@ auto stable_combat_creature_lod(const Engine::Core::UnitComponent* unit,
 auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
                                const UnitSubmitContext& ctx) -> UnitDrawPlan {
   UnitDrawPlan plan{};
-  if (!entry.in_frustum || !entry.fog_visible || entry.cache == nullptr ||
-      m_entity_registry == nullptr) {
+  if ((!entry.in_frustum && !entry.shadow_only) || !entry.fog_visible ||
+      entry.cache == nullptr || m_entity_registry == nullptr) {
     return plan;
   }
 
@@ -183,7 +199,9 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     return plan;
   }
   plan.fn = fn;
-  plan.preparer = m_entity_registry->get_preparer(entry.renderer_handle);
+  if (!entry.shadow_only) {
+    plan.preparer = m_entity_registry->get_preparer(entry.renderer_handle);
+  }
   if (plan.preparer != nullptr && entry.entity != nullptr) {
     plan.preparer->ensure_prepare_components(*entry.entity);
   }
@@ -244,6 +262,9 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     draw_ctx.animation_throttled = !should_update_animation;
 
     draw_ctx.screen_metrics = ctx.screen_metrics;
+    if (entry.shadow_only) {
+      return plan;
+    }
 
     float const projected_radius_px =
         ctx.full_creature_detail
@@ -313,13 +334,21 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
   return plan;
 }
 
-void Renderer::submit_unit_entry(
+auto Renderer::submit_unit_entry(
     UnitRenderEntry& entry,
     UnitDrawPlan& plan,
     const UnitSubmitContext& ctx,
-    Render::Creature::Pipeline::CreaturePreparationResult* prepared) {
+    Render::Creature::Pipeline::CreaturePreparationResult* prepared)
+    -> Render::Creature::Pipeline::SubmitStats {
+  Render::Creature::Pipeline::SubmitStats stats;
+  if (entry.shadow_only && entry.fog_visible && !entry.fog_unseen &&
+      plan.fn != nullptr) {
+    BuildingShadowSubmitter shadows(m_static_buildings);
+    (*plan.fn)(plan.draw_ctx, shadows);
+    return stats;
+  }
   if (!entry.in_frustum || !entry.fog_visible || entry.cache == nullptr) {
-    return;
+    return stats;
   }
   if (entry.selected) {
     enqueue_layout_indicator(entry, ctx.screen_metrics.focal_length_px);
@@ -337,7 +366,7 @@ void Renderer::submit_unit_entry(
       RiggedBodyProbeSubmitter probe(entry.fog_unseen ? static_cast<ISubmitter&>(unseen)
                                                       : sink);
       if (prepared != nullptr) {
-        Render::Creature::Pipeline::submit_preparation(*prepared, probe);
+        stats = Render::Creature::Pipeline::submit_preparation(*prepared, probe);
       } else {
         (*plan.fn)(plan.draw_ctx, probe);
       }
@@ -388,21 +417,10 @@ void Renderer::submit_unit_entry(
                         return soldier.cull_reason !=
                                Render::Profiling::SoldierCullReason::None;
                       });
-      std::size_t prepared_requests = 0;
-      std::size_t prepared_visible_requests = 0;
-      if (prepared != nullptr) {
-        auto const requests = prepared->bodies.requests();
-        prepared_requests = requests.size();
-        prepared_visible_requests = static_cast<std::size_t>(
-            std::count_if(requests.begin(), requests.end(), [](const auto& request) {
-              return request.pass !=
-                     Render::Creature::Pipeline::RenderPassIntent::Shadow;
-            }));
-      }
-
-      const bool prepared_only_casts_shadows = prepared != nullptr &&
-                                               prepared_requests > 0 &&
-                                               prepared_visible_requests == 0;
+      const std::size_t prepared_requests =
+          prepared != nullptr ? prepared->bodies.requests().size() : 0U;
+      const bool prepared_only_casts_shadows =
+          prepared_requests > 0 && stats.entities_submitted == 0U;
 
       if (entry.unit != nullptr && entry.unit->health > 0 &&
           probe.rigged_body_count() == 0U && soldier_visibility_is_known &&
@@ -428,7 +446,7 @@ void Renderer::submit_unit_entry(
                      .arg(plan.lod_tier)
                      .arg(static_cast<int>(prepared != nullptr))
                      .arg(prepared_requests)
-                     .arg(prepared_visible_requests);
+                     .arg(stats.entities_submitted);
         }
       }
 
@@ -437,7 +455,7 @@ void Renderer::submit_unit_entry(
   }
   if (drawn_by_registry) {
     if (entry.collapse.active) {
-      return;
+      return stats;
     }
 
     enqueue_commander_marker(entry.entity, entry.transform, entry.owner_id);
@@ -457,7 +475,7 @@ void Renderer::submit_unit_entry(
                                entry.owner_id,
                                entry.indicator_height,
                                entry.distance_sq);
-    return;
+    return stats;
   }
 
   Mesh* mesh_to_draw = (ctx.resources != nullptr) ? ctx.resources->unit() : nullptr;
@@ -482,6 +500,7 @@ void Renderer::submit_unit_entry(
        color,
        (ctx.resources != nullptr) ? ctx.resources->white() : nullptr,
        1.0F);
+  return stats;
 }
 
 void Renderer::prepare_unit_plans(std::vector<UnitRenderEntry>& entries,
@@ -496,6 +515,15 @@ void Renderer::prepare_unit_plans(std::vector<UnitRenderEntry>& entries,
   auto const& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
   bool const parallel_allowed =
       !diagnostics.enabled() && !diagnostics.logging_enabled();
+
+  auto const prepare = [&](std::size_t i) {
+    auto& preparation = m_unit_preparations[i];
+    plans[i].preparer->prepare(plans[i].draw_ctx, preparation);
+    Render::Creature::Pipeline::CreaturePipeline::place_requests(
+        preparation.bodies.requests(),
+        m_creature_submission.detail(),
+        preparation.placed);
+  };
 
   auto& parallel_jobs = m_parallel_prepare_jobs;
   parallel_jobs.clear();
@@ -512,7 +540,7 @@ void Renderer::prepare_unit_plans(std::vector<UnitRenderEntry>& entries,
       parallel_jobs.push_back(i);
       continue;
     }
-    plan.preparer->prepare(plan.draw_ctx, m_unit_preparations[i]);
+    prepare(i);
     m_prepare_warmed_handles[handle] = 1U;
   }
 
@@ -527,10 +555,8 @@ void Renderer::prepare_unit_plans(std::vector<UnitRenderEntry>& entries,
   if (frozen_world != nullptr && !parallel_jobs.empty()) {
     structure_freeze.emplace(frozen_world->registry());
   }
-  m_prepare_pool.run(parallel_jobs.size(), [&](std::size_t job) {
-    std::size_t const i = parallel_jobs[job];
-    plans[i].preparer->prepare(plans[i].draw_ctx, m_unit_preparations[i]);
-  });
+  m_prepare_pool.run(parallel_jobs.size(),
+                     [&](std::size_t job) { prepare(parallel_jobs[job]); });
   structure_freeze.reset();
 
   frame_profile.humanoid_preparation_us =
@@ -564,9 +590,17 @@ void Renderer::submit_non_unit_entry(const RenderEntry& entry,
       ctx.order_markers_visible = entry.unit != nullptr &&
                                   order_markers_visible_for_owner(entry.unit->owner_id);
       ctx.animation_throttled = false;
+      if (entry.shadow_only) {
+        BuildingShadowSubmitter shadows(m_static_buildings);
+        (*fn)(ctx, shadows);
+        return;
+      }
       (*fn)(ctx, *this);
       drawn_by_registry = true;
     }
+  }
+  if (entry.shadow_only) {
+    return;
   }
   if (drawn_by_registry) {
     if (entry.selected || entry.hovered) {

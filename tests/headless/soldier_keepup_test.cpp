@@ -220,8 +220,21 @@ protected:
         if (transform == nullptr || movement == nullptr || formation == nullptr) {
           continue;
         }
-        // At rest means the company itself is still: no order, and nothing
-        // nudging it aside either.
+        // A halted rank still has to step aside for friends crossing it.
+        // Measure the crossing from the other company's order and motion,
+        // independently of the soldiers being checked.
+        const auto passing = [&](EntityID other) {
+          if (other == id) {
+            return false;
+          }
+          const auto* order = world.try_get<Engine::Core::MovementComponent>(other);
+          const auto* at = world.try_get<Engine::Core::TransformComponent>(other);
+          return order != nullptr && at != nullptr && order->get_has_target() &&
+                 std::hypot(order->get_vx(), order->get_vz()) > k_still_speed &&
+                 std::hypot(transform->position.x - at->position.x,
+                            transform->position.z - at->position.z) <
+                     reach[id] + reach[other];
+        };
         auto& stood = stand[id];
         bool const company_still =
             !movement->get_has_target() &&
@@ -230,7 +243,8 @@ protected:
             std::abs(transform->rotation.y - stood.yaw) < 1.0e-3F;
         stood = {transform->position.x, transform->position.z, transform->rotation.y};
         float& rested = resting[id];
-        rested = company_still ? rested + dt : 0.0F;
+        rested =
+            company_still && std::ranges::none_of(units, passing) ? rested + dt : 0.0F;
         all_resting = all_resting && !movement->get_has_target();
         bool const at_rest = rested >= k_settle_seconds;
         for (auto const& soldier : formation->soldiers) {
@@ -364,6 +378,7 @@ TEST_F(SoldierKeepUp, AnArmyCrossesTheCampAndBackWithoutLosingAMan) {
     worst.restless_soldier_seconds += conduct.restless_soldier_seconds;
     worst.arrived = conduct.arrived;
     EXPECT_TRUE(conduct.arrived) << "the army never finished a leg";
+    EXPECT_GT(conduct.rest_seconds, 0.0F) << "no settled ranks were observed";
   }
   EXPECT_LT(worst.longest_astray_seconds, 3.0F)
       << "a soldier was left behind by his company";

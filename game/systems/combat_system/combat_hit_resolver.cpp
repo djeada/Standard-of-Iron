@@ -14,6 +14,7 @@
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
 #include "../defensive_unit_layout_service.h"
+#include "../duel/duel_tactics.h"
 #include "../formation_combat_geometry.h"
 #include "../owner_registry.h"
 #include "../rpg_combat_system/body_wounds.h"
@@ -27,6 +28,7 @@
 #include "structure_combat.h"
 #include "structure_fire.h"
 #include "target_rules.h"
+#include "weapon_contact_marks.h"
 
 namespace Game::Systems::Combat {
 
@@ -179,6 +181,22 @@ void launch_casualties_along(
       target, {.is_missile = true, .attack_origin = *contact.projectile_origin});
 }
 
+// A shield takes an arrow as it takes a cut. However deep the shaft would have gone
+// into the man, it weighs next to nothing.
+[[nodiscard]] auto pressure_on_a_shield(const CombatHitContact& contact,
+                                        const CombatActions::DamageProfile& authored,
+                                        int raw_damage) -> float {
+  constexpr float k_lightest = 10.0F;
+  constexpr float k_heaviest = 20.0F;
+  constexpr float k_share_of_damage = 0.85F;
+  if (authored.guard_pressure > 0.0F ||
+      !is_shieldable_missile(contact.projectile_kind)) {
+    return authored.guard_pressure;
+  }
+  return std::clamp(
+      static_cast<float>(raw_damage) * k_share_of_damage, k_lightest, k_heaviest);
+}
+
 [[nodiscard]] auto unit_damage_result(const DamageApplicationResult& application)
     -> RpgCombat::CommanderDamageResult {
   return {.effective_damage = application.applied_damage,
@@ -250,7 +268,7 @@ weapon_damage(const Engine::Core::AttackComponent& attack,
       static_cast<float>(base) * (winded ? CSC::k_low_stamina_damage_penalty : 1.0F) *
       Game::Systems::RpgCombat::wound_penalty(attacker,
                                               Engine::Core::BodyRegion::Arms) *
-      damage_profile.base_multiplier;
+      Duel::force_of(attacker) * damage_profile.base_multiplier;
   return std::max(1, static_cast<int>(std::round(damage)));
 }
 
@@ -721,50 +739,27 @@ auto apply_mounted_charge_stagger_if_needed(Engine::Core::Entity& target,
   return true;
 }
 
-} // namespace
-
-void queue_melee_contact_burst(Engine::Core::Entity& target,
-                               const QVector3D& contact_point,
-                               Engine::Core::RpgContactOutcome outcome,
-                               float intensity) {
-  using Engine::Core::RpgContactOutcome;
-  auto* presentation =
-      Engine::Core::get_or_add_component<Engine::Core::RpgContactPresentationComponent>(
-          &target);
-  if (presentation == nullptr) {
-    return;
+// Which way the weapon was going. Where nobody followed it, straight from the man who
+// struck or from where the missile was loosed.
+[[nodiscard]] auto way_of_blow(const CombatHitContact& contact,
+                               const Engine::Core::Entity* attacker) -> QVector3D {
+  if (!contact.travel.isNull() || contact.contact_point.isNull()) {
+    return contact.travel;
   }
-
-  QVector3D point = contact_point;
-  // A traced weapon can be higher than its victim during an overhand
-  // cut. Only a lone foot soldier has the unit origin as a reliable floor.
-  if (auto const* body = target.get_component<Engine::Core::TransformComponent>()) {
-    float const floor = body->position.y;
-    float const scale = body->scale.y;
-    if (point.isNull()) {
-      point = {body->position.x,
-               floor + scale * RpgCombat::k_hurt_body_chest_height,
-               body->position.z};
-    } else if (!Engine::Core::is_on_horseback(target) &&
-               !Engine::Core::mount_under(target) &&
-               !FormationCombat::has_formation_slots(target)) {
-      point.setY(std::clamp(point.y(), floor + 0.35F * scale, floor + 1.55F * scale));
-    }
+  if (contact.projectile_origin) {
+    return (contact.contact_point - *contact.projectile_origin).normalized();
   }
-  if (presentation->entries.size() >=
-      Engine::Core::RpgContactPresentationComponent::k_max_entries) {
-    presentation->entries.erase(presentation->entries.begin());
-  }
-  presentation->entries.push_back({
-      .x = point.x(),
-      .y = point.y(),
-      .z = point.z(),
-      .age = 0.0F,
-      .lifetime = outcome == RpgContactOutcome::Dodge ? 0.16F : 0.24F,
-      .intensity = std::max(0.1F, intensity),
-      .outcome = outcome,
-  });
+  auto const* from = attacker != nullptr
+                         ? attacker->get_component<Engine::Core::TransformComponent>()
+                         : nullptr;
+  return from != nullptr ? QVector3D(contact.contact_point.x() - from->position.x,
+                                     0.0F,
+                                     contact.contact_point.z() - from->position.z)
+                               .normalized()
+                         : QVector3D();
 }
+
+} // namespace
 
 auto resolve_commander_action_hit(Engine::Core::World* world,
                                   const CombatHitRequest& request) -> CombatHitResult {
@@ -789,6 +784,7 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
     result.contact.relative_speed =
         std::max(result.contact.relative_speed, charge->impact_speed);
   }
+  result.contact.travel = way_of_blow(result.contact, attacker);
   result.attempted = true;
   auto const profile = contact_profile(*attacker, request);
   result.raw_damage = request.explicit_raw_damage > 0
@@ -800,6 +796,7 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
   }
   auto blow_profile =
       commander_damage_profile(profile, request.contact.attack_direction);
+  blow_profile.travel = result.contact.travel;
   if (request.contact.from_projectile) {
     blow_profile.swing.reset();
   } else {
@@ -836,7 +833,12 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
     }
   }
   if (auto const outcome = result.damage.outcome()) {
-    queue_melee_contact_burst(*target, result.contact.contact_point, *outcome, 1.0F);
+    show_weapon_contact(*world,
+                        *target,
+                        {.point = result.contact.contact_point,
+                         .travel = result.contact.travel,
+                         .outcome = *outcome,
+                         .personal = CombatRules::is_personal_blow(attacker, target)});
   }
   result.interrupted_charge =
       apply_cavalry_interrupt_if_needed(*attacker, *target, result.contact);
@@ -864,6 +866,7 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
   if (result.contact.relative_speed <= 0.0F && attacker != nullptr) {
     result.contact.relative_speed = relative_contact_speed(*attacker, *target);
   }
+  result.contact.travel = way_of_blow(result.contact, attacker);
   result.attempted = true;
   result.raw_damage = std::max(1, request.explicit_raw_damage);
   const bool aimed_shot =
@@ -888,6 +891,9 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     auto profile = commander_damage_profile(request.damage_profile,
                                             Engine::Core::AttackDirection::Thrust);
     profile.projectile_origin = request.contact.projectile_origin;
+    profile.travel = result.contact.travel;
+    profile.guard_pressure = pressure_on_a_shield(
+        request.contact, request.damage_profile, result.raw_damage);
     profile.direct_attack = aimed_shot;
     result.damage = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         world,
@@ -898,7 +904,13 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
         reported_contact_point(request.contact),
         result.contact.relative_speed);
     if (auto const outcome = result.damage.outcome()) {
-      queue_melee_contact_burst(*target, result.contact.contact_point, *outcome, 1.0F);
+      show_weapon_contact(
+          *world,
+          *target,
+          {.point = result.contact.contact_point,
+           .travel = result.contact.travel,
+           .outcome = *outcome,
+           .personal = CombatRules::is_personal_blow(attacker, target)});
     }
     apply_projectile_impact_effects_if_needed(
         *target, special_attack, result.contact, result.damage.effective_damage);
@@ -934,6 +946,7 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
                          .projectile_multiplier = multiplier,
                          .soldier_slot = hit_slot,
                          .weapon_speed = result.contact.relative_speed,
+                         .travel = result.contact.travel,
                          .reaction = blocked ? Engine::Core::HitReactionKind::Block
                                              : Engine::Core::HitReactionKind::Flinch,
                          .direct_attack = aimed_shot,
@@ -945,8 +958,18 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
   result.damage = unit_damage_result(application);
   if (blocked && result.applied()) {
     result.damage.contact = Engine::Core::RpgContactOutcome::Block;
-    queue_melee_contact_burst(
-        *target, result.contact.contact_point, result.damage.contact, 0.72F);
+  }
+  // The arrows of a company fall by the hundred. Only where a shield or a commander
+  // had to do with one is it shown by itself.
+  bool const personal = aimed_shot && CombatRules::is_personal_blow(attacker, target);
+  if (result.applied() && (blocked || personal)) {
+    show_weapon_contact(*world,
+                        *target,
+                        {.point = result.contact.contact_point,
+                         .travel = result.contact.travel,
+                         .outcome = result.damage.contact,
+                         .intensity = personal ? 1.0F : 0.72F,
+                         .personal = personal});
   }
   auto const* attacker_unit =
       attacker != nullptr ? attacker->get_component<Engine::Core::UnitComponent>()

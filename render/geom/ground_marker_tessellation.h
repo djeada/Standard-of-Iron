@@ -10,11 +10,11 @@
 
 namespace Render::Geom {
 
-inline constexpr std::array<int, 5> k_marker_segment_lods{24, 48, 96, 192, 384};
+inline constexpr std::array<int, 6> k_marker_segment_lods{12, 24, 48, 96, 192, 384};
 
-// Rows of a ring, as radial coordinates. The shader draws the band and its glow
-// from the interpolated coordinate, so rows only decide where the ground height
-// is sampled: at both glow edges and in the middle of the inked band.
+// Rows of a ring, as radial coordinates. Every pixel measures its own distance from
+// the centre, so segments and rows only decide where the ground height is sampled: at
+// both glow edges and in the middle of the inked band.
 inline constexpr std::array<float, 3> k_marker_ring_rows{
     k_marker_geometry_inner,
     (k_marker_band_inner + k_marker_band_outer) * 0.5F,

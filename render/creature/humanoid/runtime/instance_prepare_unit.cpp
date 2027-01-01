@@ -1,3 +1,4 @@
+#include "render/creature/cut_marks.h"
 #include "render/creature/humanoid/asset/veteran_regalia.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 #include "render/frame/entity_appearance.h"
@@ -228,16 +229,15 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   const HumanoidPreparationModePolicy preparation_mode(ctx.entity);
   if (unit_comp != nullptr && unit_comp->max_health > 0 &&
       preparation_mode.is_commander()) {
-    // A commander wears the fight he is in. Blood builds in a few steps as his
-    // health goes, so the look changes with the wounds and not every frame.
-    constexpr float k_blood_steps = 4.0F;
+    // A commander wears the fight he is in. His paint goes in a few steps with his
+    // health, so the look changes with the blows and not every frame.
+    constexpr float k_steps = 4.0F;
     float const missing =
         1.0F - std::clamp(static_cast<float>(unit_comp->health) /
                               static_cast<float>(unit_comp->max_health),
                           0.0F,
                           1.0F);
-    variant.bloodiness = std::max(
-        variant.bloodiness, std::floor(missing * k_blood_steps) / k_blood_steps * 0.8F);
+    variant.paint_lost = std::floor(missing * k_steps) / k_steps * 0.8F;
   }
   const auto& base_visual_spec = owner.visual_spec_for_context(ctx, anim);
   const auto visual_spec =
@@ -291,6 +291,8 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
     snapshot.raft_rider = registry->try_get<Engine::Core::RaftRiderComponent>(id);
     snapshot.portal_arrival =
         registry->try_get<Engine::Core::PortalArrivalComponent>(id);
+    snapshot.cuts = Render::Creature::packed_cuts(
+        registry->try_get<Engine::Core::CutMarksPresentationComponent>(id));
   }
   snapshot.seat = Render::Creature::rider_seat_of(ctx.entity);
   snapshot.formation_hit = formation_hit;

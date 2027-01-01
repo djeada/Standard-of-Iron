@@ -40,6 +40,17 @@ public:
                               const std::vector<std::string>& sound_ids);
   void load_final_assault_music(const std::vector<std::string>& music_ids);
 
+  struct ArenaScore {
+    std::vector<std::string> bouts;
+    std::string interval;
+    std::string victory;
+    std::string defeat;
+  };
+  void set_arena_score(std::optional<ArenaScore> score, int current_bout = 1);
+  [[nodiscard]] auto arena_score_active() const -> bool {
+    return m_arena_score.has_value();
+  }
+
   void set_wave_music(std::optional<Engine::Core::AmbientState> state,
                       bool final_assault = false);
   auto rotate_ambient_music(Engine::Core::AmbientState state) -> bool;
@@ -65,6 +76,7 @@ private:
   void on_wave_incoming(const Engine::Core::MissionWaveIncomingEvent& event);
   void on_wave_cleared(const Engine::Core::MissionWaveClearedEvent& event);
   auto play_final_assault_music() -> bool;
+  void play_arena_bout(int phase);
 
   void note_distant_impact(const Game::Audio::WorldPoint& where);
 
@@ -90,6 +102,8 @@ private:
   std::vector<std::string> m_final_assault_music;
   bool m_final_assault{false};
   std::optional<Engine::Core::AmbientState> m_wave_music;
+  std::optional<ArenaScore> m_arena_score;
+  bool m_arena_finished{false};
 
   bool m_use_voice_category{true};
 

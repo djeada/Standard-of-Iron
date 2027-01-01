@@ -19,6 +19,12 @@ struct ClipMarkers {
   float exit_safe{-1.0F};
 };
 
+// How firmly a blow holds the feet of the man who strikes it, from 0 to 1. He strides
+// into it, stands in his lunge while the weapon goes through, and is free to step off
+// again as he recovers.
+[[nodiscard]] auto planted_in_blow(const ClipMarkers& blow,
+                                   float phase) noexcept -> float;
+
 enum class HumanoidClipProfile : std::uint8_t {
   Default,
   SwordReady,
@@ -27,6 +33,12 @@ enum class HumanoidClipProfile : std::uint8_t {
   Caster,
   StaveCaster
 };
+
+[[nodiscard]] constexpr auto
+is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
+  return profile == HumanoidClipProfile::SwordReady ||
+         profile == HumanoidClipProfile::Skeleton;
+}
 
 enum class AttackClipFamily : std::uint8_t {
   Unarmed,
@@ -113,6 +125,8 @@ enum class HumanoidWorkJob : std::uint8_t {
 [[nodiscard]] auto humanoid_construction_variant_for_role(
     HumanoidConstructionRole role) noexcept -> std::uint8_t;
 
+inline constexpr std::uint8_t k_humanoid_seeded_construction_roles =
+    static_cast<std::uint8_t>(HumanoidConstructionRole::KneelingChisel);
 inline constexpr std::uint8_t k_humanoid_felling_axe_variant = 5U;
 inline constexpr std::uint8_t k_humanoid_quarry_pick_variant = 6U;
 
@@ -370,7 +384,23 @@ inline constexpr std::uint8_t k_humanoid_row_clip_count = 2U;
 // From here on the blades are out of the water.
 inline constexpr float k_humanoid_row_finish = 0.45F;
 
-inline constexpr std::uint16_t k_humanoid_clip_count = 143U;
+// In the stands of the Colosseum, on a bench or on his feet before it.
+inline constexpr std::uint16_t k_humanoid_spectate_first_clip = 143U;
+inline constexpr std::uint16_t k_humanoid_spectate_watch_clip = 143U;
+inline constexpr std::uint16_t k_humanoid_spectate_talk_clip = 144U;
+inline constexpr std::uint16_t k_humanoid_spectate_clap_clip = 145U;
+inline constexpr std::uint16_t k_humanoid_spectate_jeer_clip = 146U;
+inline constexpr std::uint16_t k_humanoid_spectate_rise_clip = 147U;
+inline constexpr std::uint16_t k_humanoid_spectate_cheer_clip = 148U;
+inline constexpr std::uint16_t k_humanoid_spectate_fist_clip = 149U;
+inline constexpr std::uint8_t k_humanoid_spectate_clip_count = 7U;
+
+// A commander behind his shield, his barred spear or his blade, and under a blow he
+// stops with it.
+inline constexpr std::uint16_t k_humanoid_guard_clip = 150U;
+inline constexpr std::uint16_t k_humanoid_guard_struck_clip = 151U;
+
+inline constexpr std::uint16_t k_humanoid_clip_count = 152U;
 
 [[nodiscard]] auto
 humanoid_ambient_clip(HumanoidAmbientIdle idle,

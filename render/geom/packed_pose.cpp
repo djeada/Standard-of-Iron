@@ -7,57 +7,74 @@ namespace Render::GL {
 
 namespace {
 
-using Column = std::array<float, 4>;
+constexpr float k_most = 65535.0F;
 
-// Four numbers at a time, which compilers turn into vector instructions.
-void widen(Column& largest, const float* column) noexcept {
-  for (std::size_t row = 0; row < largest.size(); ++row) {
-    largest[row] = std::max(largest[row], std::abs(column[row]));
-  }
+// From 0 to 1.
+auto share(float value) noexcept -> std::uint16_t {
+  return static_cast<std::uint16_t>(value * k_most + 0.5F);
 }
 
-auto largest_of(const Column& column) noexcept -> float {
-  constexpr float k_smallest = 1.0e-6F;
-  return std::max({column[0], column[1], column[2], column[3], k_smallest});
+// From -1 to 1. Rounding may have carried the value a little further.
+auto signed_share(float value) noexcept -> std::uint16_t {
+  return share(std::clamp(value * 0.5F + 0.5F, 0.0F, 1.0F));
+}
+
+using Turn = std::array<float, 4>;
+
+// `parts` are four times the products of each part with the one that `square` is four
+// times the square of.
+auto from_products(Turn parts, float square) noexcept -> Turn {
+  const float scale = 0.5F / std::sqrt(square);
+  for (float& part : parts) {
+    part *= scale;
+  }
+  return parts;
+}
+
+// The quaternion of a turn. Works from its largest part, which is never small, so that
+// no turn is a special case.
+auto turn_of(const float* m) noexcept -> Turn {
+  const float xx = m[0];
+  const float yy = m[5];
+  const float zz = m[10];
+  if (zz < 0.0F && xx > yy) {
+    const float square = 1.0F + xx - yy - zz;
+    return from_products({square, m[1] + m[4], m[8] + m[2], m[6] - m[9]}, square);
+  }
+  if (zz < 0.0F) {
+    const float square = 1.0F - xx + yy - zz;
+    return from_products({m[1] + m[4], square, m[6] + m[9], m[8] - m[2]}, square);
+  }
+  if (xx < -yy) {
+    const float square = 1.0F - xx - yy + zz;
+    return from_products({m[8] + m[2], m[6] + m[9], square, m[1] - m[4]}, square);
+  }
+  const float square = 1.0F + xx + yy + zz;
+  return from_products({m[6] - m[9], m[8] - m[2], m[1] - m[4], square}, square);
 }
 
 } // namespace
 
-auto pose_range(std::span<const QMatrix4x4> bones) noexcept -> PoseRange {
-  Column axes{};
-  Column moves{};
+void pack_pose(std::span<const QMatrix4x4> bones, PoseTexel* out) noexcept {
   for (const QMatrix4x4& bone : bones) {
-    const float* const columns = bone.constData();
-    widen(axes, columns);
-    widen(axes, columns + 4);
-    widen(axes, columns + 8);
-    widen(moves, columns + 12);
-  }
-  return {.axes = largest_of(axes), .moves = largest_of(moves)};
-}
-
-void pack_pose(std::span<const QMatrix4x4> bones,
-               const PoseRange& range,
-               PoseTexel* out) noexcept {
-  // -range becomes 0 and +range 65535.
-  constexpr float k_half = 32767.5F;
-  constexpr float k_middle = k_half + 0.5F;
-  const float axes = k_half / range.axes;
-  const std::array<float, 4> scale{axes, axes, axes, k_half / range.moves};
-  for (const QMatrix4x4& bone : bones) {
-    const float* const columns = bone.constData();
-    std::array<std::array<std::int32_t, 4>, 4> shares;
-    for (std::size_t column = 0; column < 4U; ++column) {
-      for (std::size_t row = 0; row < 4U; ++row) {
-        shares[column][row] = static_cast<std::int32_t>(
-            columns[(column * 4U) + row] * scale[column] + k_middle);
-      }
-    }
-    for (std::size_t row = 0; row < k_bone_texels; ++row) {
-      for (std::size_t column = 0; column < 4U; ++column) {
-        out[row][column] = static_cast<std::uint16_t>(shares[column][row]);
-      }
-    }
+    const float* const m = bone.constData();
+    const Turn turn = turn_of(m);
+    const float* const move = m + 12;
+    const float longest =
+        std::max({std::abs(move[0]), std::abs(move[1]), std::abs(move[2])});
+    // Rounded up, so that no part of the move is more than all of it.
+    const auto reach = static_cast<std::uint16_t>(
+        std::min(std::ceil(longest * (k_most / k_longest_move)), k_most));
+    const float to_share =
+        reach != 0U ? k_most / (k_longest_move * static_cast<float>(reach)) : 0.0F;
+    out[0] = {signed_share(turn[0]),
+              signed_share(turn[1]),
+              signed_share(turn[2]),
+              signed_share(turn[3])};
+    out[1] = {signed_share(move[0] * to_share),
+              signed_share(move[1] * to_share),
+              signed_share(move[2] * to_share),
+              reach};
     out += k_bone_texels;
   }
 }

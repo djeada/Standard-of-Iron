@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -23,20 +24,22 @@ constexpr float k_throws_no_shadow = std::numeric_limits<float>::infinity();
 // Which buffer a pose lies in.
 constexpr float k_pose_in_frame = 0.0F;
 constexpr float k_pose_baked = 1.0F;
+constexpr float k_pose_in_last_frame = 2.0F;
 
 constexpr std::size_t k_poses_per_texel = sizeof(CreatureTexel) / sizeof(PoseTexel);
-// Role colors take texels like those of a pose, each as a share of this. It stands in
-// creature_data.glsl as well.
-constexpr float k_brightest_color = 4.0F;
 
 // The place of a batch where there is none, and the error allowed for a creature that
 // is not drawn.
 constexpr auto k_no_batch = std::numeric_limits<std::uint32_t>::max();
 constexpr float k_left_out = -1.0F;
 
+auto has_own_pose(const RiggedCreatureCmd& cmd) -> bool {
+  return cmd.bone_palette != nullptr || cmd.packed_pose != nullptr;
+}
+
 auto can_be_drawn(const RiggedCreatureCmd& cmd) -> bool {
   return cmd.mesh != nullptr && cmd.mesh->index_count() != 0U && cmd.bone_count != 0U &&
-         (cmd.palette_frames_resident || cmd.bone_palette != nullptr);
+         (cmd.palette_frames_resident || has_own_pose(cmd));
 }
 
 // How far a model of it extends from where it stands.
@@ -52,68 +55,15 @@ auto scale_of(const QMatrix4x4& world) -> float {
 }
 
 auto throws_shadow(const RiggedCreatureCmd& cmd) -> bool {
-  return cmd.bone_palette != nullptr && cmd.alpha >= k_opaque_threshold;
-}
-
-// Spreads what lies next to each other in memory over a table of any size.
-auto scattered(std::uint64_t value) -> std::size_t {
-  constexpr std::uint64_t k_golden_ratio = 0x9E3779B97F4A7C15U;
-  return static_cast<std::size_t>((value * k_golden_ratio) >> 32U);
-}
-
-auto scattered(const void* what) -> std::size_t {
-  return scattered(std::uint64_t{reinterpret_cast<std::uintptr_t>(what)});
+  return has_own_pose(cmd) && cmd.alpha >= k_opaque_threshold;
 }
 
 } // namespace
 
-void CreatureFrame::SharedPlaces::forget_all() {
-  ++m_round;
-  m_count = 0;
-  if (m_round == 0U) {
-    m_entries.assign(m_entries.size(), Entry{});
-    m_round = 1U;
-  }
-}
-
-auto CreatureFrame::SharedPlaces::entry_for(const void* what) -> Entry& {
-  const std::size_t mask = m_entries.size() - 1U;
-  for (std::size_t at = scattered(what);; ++at) {
-    Entry& entry = m_entries[at & mask];
-    if (entry.round != m_round || entry.what == what) {
-      return entry;
-    }
-  }
-}
-
-void CreatureFrame::SharedPlaces::grow() {
-  constexpr std::size_t k_smallest = 1024U;
-  std::vector<Entry> old(std::max(k_smallest, m_entries.size() * 2U));
-  old.swap(m_entries);
-  for (const Entry& entry : old) {
-    if (entry.round == m_round) {
-      entry_for(entry.what) = entry;
-    }
-  }
-}
-
-auto CreatureFrame::SharedPlaces::find_or_add(const void* what,
-                                              std::uint32_t offered) -> Place {
-  if (m_count * 2U >= m_entries.size()) {
-    grow();
-  }
-  Entry& entry = entry_for(what);
-  if (entry.round == m_round) {
-    return {.texel = entry.texel, .is_new = false};
-  }
-  entry = Entry{.what = what, .texel = offered, .round = m_round};
-  ++m_count;
-  return {.texel = offered, .is_new = true};
-}
-
 void CreatureFrame::start_page() {
   m_page_starts.push_back(m_used);
-  m_places.forget_all();
+  m_poses.forget_all();
+  m_shared.forget_all();
 }
 
 auto CreatureFrame::page(std::size_t index) const noexcept
@@ -141,47 +91,46 @@ auto CreatureFrame::place_pose(const RiggedCreatureCmd& cmd) -> CreatureTexel {
             static_cast<float>(cmd.palette_next_offset / k_bone_bytes),
             cmd.palette_lerp};
   }
-  // The largest numbers of the pose lie before it.
-  const std::size_t rows = cmd.bone_count * k_bone_texels;
-  const std::size_t size = 1U + (rows + k_poses_per_texel - 1U) / k_poses_per_texel;
-  const auto place = m_places.find_or_add(cmd.bone_palette, next_texel());
-  const std::size_t at = m_page_starts.back() + place.texel;
-  if (place.is_new) {
-    CreatureTexel* const out = take_texels(size);
-    auto* const texels = reinterpret_cast<PoseTexel*>(out + 1);
-    PoseRange range;
-    if (cmd.packed_pose != nullptr) {
-      range = cmd.packed_pose->range;
-      std::memcpy(texels, cmd.packed_pose->texels.data(), rows * sizeof(PoseTexel));
-    } else {
-      const std::span bones(cmd.bone_palette, cmd.bone_count);
-      range = pose_range(bones);
-      pack_pose(bones, range, texels);
+  const auto lies_in = [](float buffer, std::uint32_t texel) -> CreatureTexel {
+    return {buffer, static_cast<float>(texel * k_poses_per_texel), 0.0F, 0.0F};
+  };
+  const PackedPose* const packed = cmd.packed_pose;
+  if (packed != nullptr) {
+    if (const auto texel = m_last_poses.find(cmd.packed_pose_id)) {
+      return lies_in(k_pose_in_last_frame, *texel);
     }
-    out[0] = {range.axes, range.moves, 0.0F, 0.0F};
   }
-  const CreatureTexel& range = m_texels[at];
-  return {k_pose_in_frame,
-          static_cast<float>((place.texel + 1U) * k_poses_per_texel),
-          range[0],
-          range[1]};
+  const auto place =
+      packed != nullptr
+          ? m_poses.find_or_add(cmd.packed_pose_id, next_texel())
+          : m_shared.find_or_add(PlaceTable::key_of(cmd.bone_palette), next_texel());
+  if (place.is_new) {
+    static_assert(k_bone_bytes == sizeof(CreatureTexel));
+    auto* const texels = reinterpret_cast<PoseTexel*>(take_texels(cmd.bone_count));
+    if (packed != nullptr) {
+      std::memcpy(texels, packed->texels.data(), cmd.bone_count * k_bone_bytes);
+    } else {
+      pack_pose({cmd.bone_palette, cmd.bone_count}, texels);
+    }
+  }
+  return lies_in(k_pose_in_frame, place.at);
 }
 
-auto CreatureFrame::place_colors(const RoleColorPalette& colors) -> std::uint32_t {
-  const auto view = colors.view();
-  const auto place = m_places.find_or_add(&colors, next_texel());
-  if (place.is_new) {
-    const std::size_t size = (view.size() + k_poses_per_texel - 1U) / k_poses_per_texel;
-    auto* out = reinterpret_cast<PoseTexel*>(take_texels(size));
-    const auto share = [](float value) {
-      return static_cast<std::uint16_t>(
-          std::clamp(value / k_brightest_color, 0.0F, 1.0F) * 65535.0F + 0.5F);
-    };
-    for (const QVector3D& color : view) {
-      *out++ = {share(color.x()), share(color.y()), share(color.z()), 0U};
-    }
+// The texel its first color is in, among those that are kept. Colors that found no room
+// there come with the page and are counted backwards from -1.
+auto CreatureFrame::place_colors(const KeptColors::Palette& colors) -> float {
+  if (const auto kept = m_colors.find_or_add(colors)) {
+    return static_cast<float>(*kept);
   }
-  return place.texel * static_cast<std::uint32_t>(k_poses_per_texel);
+  const auto place =
+      m_shared.find_or_add(PlaceTable::key_of(colors.get()), next_texel());
+  if (place.is_new) {
+    const auto view = colors->view();
+    const std::size_t size = (view.size() + k_poses_per_texel - 1U) / k_poses_per_texel;
+    std::ranges::transform(
+        view, reinterpret_cast<PoseTexel*>(take_texels(size)), KeptColors::packed);
+  }
+  return -1.0F - static_cast<float>(place.at * k_poses_per_texel);
 }
 
 auto CreatureFrame::place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_t {
@@ -193,10 +142,10 @@ auto CreatureFrame::place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_
   (void)take_texels(k_creature_texels);
 
   std::uint32_t role_count = 0U;
-  std::uint32_t first_color = 0U;
+  float first_color = 0.0F;
   if (cmd.role_colors != nullptr && cmd.role_color_count != 0U) {
     role_count = std::min<std::uint32_t>(cmd.role_color_count, cmd.role_colors->count);
-    first_color = place_colors(*cmd.role_colors);
+    first_color = place_colors(cmd.role_colors);
   }
   const CreatureTexel pose = place_pose(cmd);
 
@@ -215,10 +164,11 @@ auto CreatureFrame::place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_
             cmd.wear_params.z(),
             cmd.wear_params.w()};
   out[6] = {static_cast<float>(role_count) + cmd.character_motion.bow_depth(),
-            static_cast<float>(first_color),
+            first_color,
             cmd.character_motion.packed(),
             cmd.eyelid_closure};
   out[7] = pose;
+  out[8] = {cmd.cuts.x(), cmd.cuts.y(), cmd.cuts.z(), cmd.cuts.w()};
   return creature;
 }
 
@@ -259,7 +209,6 @@ auto CreatureFrame::batch_for(const RiggedMesh& mesh,
     }
     if (baked != nullptr) {
       batch.baked_poses = baked;
-      batch.baked_range = cmd.palette_range;
     }
     return slot;
   }
@@ -311,7 +260,13 @@ void CreatureFrame::add_batches() {
 void CreatureFrame::gather(const DrawQueue& queue,
                            const QVector3D& eye,
                            const DetailView& detail,
-                           std::size_t texels_per_page) {
+                           std::size_t texels_per_page,
+                           bool last_page_is_kept) {
+  std::swap(m_poses, m_last_poses);
+  if (!last_page_is_kept || m_page_starts.size() != 1U) {
+    m_last_poses.forget_all();
+  }
+  m_colors.begin_frame(texels_per_page * k_poses_per_texel);
   m_creatures.clear();
   m_allowed_errors.clear();
   m_batches.clear();

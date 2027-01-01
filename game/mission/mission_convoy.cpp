@@ -116,8 +116,6 @@ void MissionConvoy::spawn_wagons() {
     unit->owner_id = m_owner_id;
     unit->nation_id = nation;
     unit->spawn_type = Game::Units::SpawnType::SupplyWagon;
-    unit->death_sequence_override =
-        static_cast<std::uint8_t>(DeathSequenceProfile::SiegeEngine);
     place_wagon(wagon.id, m_distance - m_spacing * static_cast<float>(i));
     EventManager::instance().publish(
         UnitSpawnedEvent(wagon.id, m_owner_id, unit->spawn_type, true));

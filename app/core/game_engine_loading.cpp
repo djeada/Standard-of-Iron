@@ -1,6 +1,4 @@
-#include <QCoreApplication>
 #include <QDebug>
-#include <QEventLoop>
 #include <QTimer>
 
 #include <memory>
@@ -142,7 +140,7 @@ void GameEngine::preload_mission_audio() {
 void GameEngine::clear_verdict() {
   if (!m_runtime.victory_state.isEmpty()) {
     m_runtime.victory_state = "";
-    m_runtime.defeat_reason.clear();
+    m_runtime.outcome_reason.clear();
     emit victory_state_changed();
   }
 }
@@ -163,16 +161,16 @@ auto GameEngine::begin_match_loading(const QString& map_path) -> quint64 {
       m_campaign_manager.get());
   LoadingTips::instance()->prefer_for_load(
       map_path, hints.mission_id, hints.mission_has_undead);
-  emit is_loading_changed();
-
   if (m_loading_progress_tracker) {
     m_loading_progress_tracker->start_loading();
   }
+  emit is_loading_changed();
 
   Engine::Core::StartupProfiler::instance().begin_run(map_path.toStdString());
   Game::Map::MapContextStore::reset_statistics();
 
-  QCoreApplication::processEvents(QEventLoop::AllEvents);
+  present_loading_stage(m_loading_progress_tracker.get(),
+                        LoadingProgressTracker::LoadingStage::LOADING_AUDIO);
   return load;
 }
 
@@ -497,6 +495,7 @@ void GameEngine::reset_preload_interaction_state() {
 }
 
 void GameEngine::reset_mission_runtime_state() {
+  m_saves->reset_checkpoint();
   m_mission->reset();
   m_minimap_events->reset();
   m_presentation_frame.reset_interaction();
@@ -542,16 +541,12 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     return;
   }
 
-  const auto release = m_loading_overlay.poll(rendered_load, [this]() {
+  QString detail;
+  const auto release = m_loading_overlay.poll(rendered_load, [this, &detail]() {
     QStringList pending = mission_startup_pending_components();
     if (m_loading_progress_tracker) {
-      const QString detail = pending.isEmpty()
-                                 ? tr("Preparing the first frames")
+      detail = pending.isEmpty() ? tr("Preparing the first frames")
                                  : tr("Waiting for %1").arg(pending.join(", "));
-      if (detail != m_loading_progress_tracker->current_detail()) {
-        m_loading_progress_tracker->set_stage(
-            LoadingProgressTracker::LoadingStage::FINALIZING, detail);
-      }
     }
     for (const QString& component : pending) {
       Engine::Core::StartupProfiler::instance().note_waiting_for(
@@ -560,6 +555,12 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     return pending;
   });
   if (!release.released) {
+    if (m_loading_progress_tracker && !detail.isEmpty()) {
+      m_loading_progress_tracker->set_stage(
+          LoadingProgressTracker::LoadingStage::FINALIZING,
+          detail,
+          m_loading_overlay.frame_progress());
+    }
     return;
   }
 
@@ -574,6 +575,7 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     m_loading_progress_tracker->set_stage(
         LoadingProgressTracker::LoadingStage::COMPLETED);
   }
+  m_saves->restart_autosave_timer();
   emit is_loading_changed();
   emit match_load_completed();
 

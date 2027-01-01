@@ -104,7 +104,10 @@ auto roman_heavy_armor_archetype(const QMatrix4x4& plates,
           {0.505F, 0.968F, 0.93F},
       },
       32,
-      1);
+      1,
+      false,
+      0,
+      GarmentDetail::Yoke);
   builder.add_palette_mesh(
       lames.get(), plates, k_heavy_lower_guard_slot, nullptr, 1.0F, 1);
   for (const auto& m : upper_guards) {

@@ -61,13 +61,21 @@ struct WaveComposition {
 
   QString nation;
   bool elite = false;
+  // Each of them is one fighter and no company. What a company of his kind has and does
+  // is too much for one man, so his life and the strength of his blow can be given.
+  bool lone = false;
+  int health = 0;
+  int damage = 0;
   QString title;
   QString mod_troop_id{};
 };
 
 enum class WaveTriggerMode {
   Time,
-  AfterPreviousCleared
+  AfterPreviousCleared,
+  // A bout in the arena after the preceding one: a champion and whoever fights beside
+  // him, each through his own gate, or a band without a champion.
+  Duel
 };
 
 inline constexpr float k_default_wave_grace_seconds = 25.0F;

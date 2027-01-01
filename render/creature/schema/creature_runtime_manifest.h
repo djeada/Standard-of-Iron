@@ -33,7 +33,6 @@ struct WholeMeshLodManifest {
 struct CreatureRuntimeManifest {
   std::string_view species_name{};
   std::uint32_t species_id{0U};
-  std::string_view bpat_file_name{};
 
   const SkeletonTopology* topology{nullptr};
   WholeMeshLodManifest lod_full{};

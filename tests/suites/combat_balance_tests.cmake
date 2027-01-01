@@ -28,7 +28,10 @@ add_executable(
     systems/movement_stage_ownership_test.cpp
     systems/movement_route_test.cpp
     systems/movement_orders_test.cpp
-    systems/formation_combat_geometry_test.cpp
+    systems/formation_combat_geometry/layout_test.cpp
+    systems/formation_combat_geometry/melee_contact_test.cpp
+    systems/formation_combat_geometry/casualties_test.cpp
+    systems/formation_combat_geometry/soldier_movement_test.cpp
     systems/crowd_board_test.cpp
     systems/formation_march_keepup_test.cpp
     systems/defensive_unit_layout_test.cpp
@@ -44,7 +47,16 @@ add_executable(
     systems/attack_targeting_test.cpp
     systems/target_rules_test.cpp
     systems/target_focus_test.cpp
-    systems/combat_mode_test.cpp
+    systems/combat_mode/fixture.cpp
+    systems/combat_mode/mode_selection_test.cpp
+    systems/combat_mode/target_acquisition_test.cpp
+    systems/combat_mode/rts_attacks_test.cpp
+    systems/combat_mode/damage_and_recovery_test.cpp
+    systems/combat_mode/commander_actions_test.cpp
+    systems/combat_mode/weapon_contact_test.cpp
+    systems/combat_mode/mounted_charge_test.cpp
+    systems/combat_mode/hit_resolution_test.cpp
+    systems/combat_mode/action_contact_test.cpp
     systems/death_sequence_test.cpp
     systems/hold_mode_test.cpp
     systems/rpg_bow_test.cpp
@@ -52,14 +64,20 @@ add_executable(
     systems/rpg_engagement_system_test.cpp
     systems/commander_system_test.cpp
     systems/commander_duel_test.cpp
+    systems/duel_tactics_test.cpp
     systems/blow_step_test.cpp
     systems/commander_combo_test.cpp
     systems/combat_action_catalog_test.cpp
     systems/commander_equipment_test.cpp
     systems/commander_progression_test.cpp
-    systems/melee_engagement_test.cpp
+    systems/melee_engagement/duels_test.cpp
+    systems/melee_engagement/iron_dragon_test.cpp
+    systems/melee_engagement/targeting_test.cpp
+    systems/melee_engagement/structures_test.cpp
     systems/melee_exchange_test.cpp
     systems/melee_intent_test.cpp
+    systems/weapon_contact_marks_test.cpp
+    systems/commander_blow_test.cpp
     systems/weapon_trace_test.cpp
     systems/archer_bonus_test.cpp
     systems/arrow_system_test.cpp
@@ -72,12 +90,17 @@ add_executable(
     systems/siege_tower_system_test.cpp
     systems/wall_walk_system_test.cpp
     systems/battle_movement_refactor_test.cpp
+    systems/duel_standoff_test.cpp
     systems/battlefield_capture_test.cpp
     headless/headless_simulation_test.cpp
     headless/gate_traversal_test.cpp
     headless/wall_siege_test.cpp
     headless/builder_crews_test.cpp
-    headless/tight_gap_navigation_test.cpp
+    headless/tight_gap_navigation/formation_routes_test.cpp
+    headless/tight_gap_navigation/obstacle_clearance_test.cpp
+    headless/tight_gap_navigation/traversal_layout_test.cpp
+    headless/tight_gap_navigation/terrain_crossings_test.cpp
+    headless/tight_gap_navigation/gate_lane_test.cpp
     headless/friendly_passage_test.cpp
     headless/stuck_recovery_test.cpp
     headless/movement_pace_test.cpp

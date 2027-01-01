@@ -20,6 +20,7 @@ auto WaterPipeline::initialize() -> bool {
   m_riverbank_shader = m_shader_cache->get("riverbank");
   m_bridge_shader = m_shader_cache->get("bridge");
   m_road_shader = m_shader_cache->get("road");
+  m_solid_road_shader = m_shader_cache->get("road_solid");
 
   if (m_water_shader == nullptr) {
     qWarning() << "WaterPipeline: Failed to load shared water shader";
@@ -33,6 +34,9 @@ auto WaterPipeline::initialize() -> bool {
   if (m_road_shader == nullptr) {
     qWarning() << "WaterPipeline: Failed to load road shader";
   }
+  if (m_solid_road_shader == nullptr) {
+    qWarning() << "WaterPipeline: Failed to load road_solid shader";
+  }
 
   cache_uniforms();
 
@@ -40,10 +44,12 @@ auto WaterPipeline::initialize() -> bool {
 }
 
 void WaterPipeline::shutdown() {
+  m_wakes = {};
   m_water_shader = nullptr;
   m_riverbank_shader = nullptr;
   m_bridge_shader = nullptr;
   m_road_shader = nullptr;
+  m_solid_road_shader = nullptr;
 }
 
 void WaterPipeline::cache_uniforms() {
@@ -55,7 +61,8 @@ void WaterPipeline::cache_uniforms() {
 
 auto WaterPipeline::is_initialized() const -> bool {
   return m_water_shader != nullptr && m_riverbank_shader != nullptr &&
-         m_bridge_shader != nullptr && m_road_shader != nullptr;
+         m_bridge_shader != nullptr && m_road_shader != nullptr &&
+         m_solid_road_shader != nullptr;
 }
 
 void WaterPipeline::cache_water_uniforms() {
@@ -63,6 +70,8 @@ void WaterPipeline::cache_water_uniforms() {
     return;
   }
 
+  m_water_uniforms.wake_count = m_water_shader->uniform_handle("u_wake_count");
+  m_water_uniforms.wakes = m_water_shader->uniform_handle("u_wakes[0]");
   m_water_uniforms.soil_color = m_water_shader->optional_uniform_handle("u_soil_color");
   m_water_uniforms.moisture =
       m_water_shader->optional_uniform_handle("u_moisture_level");
@@ -208,7 +217,6 @@ void WaterPipeline::cache_road_uniforms() {
       m_road_shader->optional_uniform_handle("u_light_direction");
   m_road_uniforms.camera_position =
       m_road_shader->optional_uniform_handle("u_camera_pos");
-  m_road_uniforms.alpha = m_road_shader->uniform_handle("u_alpha");
   m_road_uniforms.surface_kind = m_road_shader->uniform_handle("u_surface_kind");
   m_road_uniforms.visibility_texture =
       m_road_shader->optional_uniform_handle("u_visibility_tex");
@@ -235,6 +243,12 @@ void WaterPipeline::cache_road_uniforms() {
       m_road_shader->uniform_handle("u_corruption_uv_scale");
   m_road_uniforms.corruption_uv_offset =
       m_road_shader->uniform_handle("u_corruption_uv_offset");
+
+  if (m_solid_road_shader != nullptr) {
+    m_solid_road_uniforms.mvp = m_solid_road_shader->uniform_handle("u_mvp");
+    m_solid_road_uniforms.surface_kind =
+        m_solid_road_shader->uniform_handle("u_surface_kind");
+  }
 }
 
 } // namespace Render::GL::BackendPipelines

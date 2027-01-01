@@ -46,14 +46,17 @@ Miniature 1.0 Miniature.qml
 Battlements 1.0 Battlements.qml
 BreakingShield 1.0 BreakingShield.qml
 CommanderWall 1.0 CommanderWall.qml
-RpgOpponent 1.0 RpgOpponent.qml
+FoeTablet 1.0 FoeTablet.qml
+FlakingPaint 1.0 FlakingPaint.qml
 WallEnd 1.0 WallEnd.qml
 BattlefieldMarks 1.0 BattlefieldMarks.qml
 WorldProjector 1.0 WorldProjector.qml
 WallStone 1.0 WallStone.qml
+WallTile 1.0 WallTile.qml
 SquadStone 1.0 SquadStone.qml
 MatchClock 1.0 MatchClock.qml
 Lime 1.0 Lime.qml
+Inscription 1.0 Inscription.qml
 AudioSettings 1.0 AudioSettings.qml
 DisplaySettings 1.0 DisplaySettings.qml
 ControlSettings 1.0 ControlSettings.qml
@@ -67,6 +70,7 @@ SkirmishRoster 1.0 SkirmishRoster.qml
 SkirmishNations 1.0 SkirmishNations.qml
 SkirmishBases 1.0 SkirmishBases.qml
 SkirmishCatalog 1.0 SkirmishCatalog.qml
+SkirmishMapGenerator 1.0 SkirmishMapGenerator.qml
 SkirmishBriefing 1.0 SkirmishBriefing.qml
 SkirmishSeats 1.0 SkirmishSeats.qml
 SkirmishSeat 1.0 SkirmishSeat.qml

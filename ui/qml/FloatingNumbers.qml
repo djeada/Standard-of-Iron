@@ -15,10 +15,13 @@ Item {
     property string tacticalNotice: ""
 
     readonly property bool reducedMotion: Design.A11y.reducedMotion
+    readonly property real unit: Math.max(height / 1440, 0.68) * Design.A11y.uiScale
     readonly property int maxTicks: reducedMotion ? 12 : 18
     readonly property int maxTicksPerAnchor: 2
     readonly property int maxStruckPerAnchor: 4
     readonly property int activeTicks: tickLayer.children.length
+    // Something stands over the field and has to follow the camera.
+    readonly property bool tracking: visible && activeTicks + tacticalMarks.length > 0
     readonly property var resourceKeys: ["gold", "food", "wood", "stone", "iron"]
     property var activeByAnchor: new Map()
 
@@ -80,7 +83,7 @@ Item {
     }
 
     function signed(amount) {
-        return (amount > 0 ? "+" : "") + amount.toString();
+        return (amount > 0 ? "+" : amount < 0 ? "−" : "") + Math.abs(amount).toString();
     }
 
     function is_important(ev) {
@@ -168,7 +171,7 @@ Item {
         var magnitude = Math.abs(Number(ev.amount));
         if (ev.kind === "heal")
             return "+" + magnitude.toString();
-        return (ev.incoming ? "-" : "") + magnitude.toString();
+        return (ev.incoming ? "−" : "") + magnitude.toString();
     }
 
     Component {
@@ -214,16 +217,20 @@ Item {
             }
 
             property real progress: 0.0
-            readonly property real weight: Math.max(0.0, Math.min(1.0, severity * 1.4))
-            readonly property real rise: root.reducedMotion ? 6 : (struck ? 26 : 46 + weight * 28 + (killingBlow ? 16 : 0))
+            // One blow of a duel takes a twentieth of a champion's life, a heavy one a tenth.
+            readonly property real weight: Math.max(0.0, Math.min(1.0, severity * (struck ? 8 : 1.4)))
+            readonly property real rise: root.reducedMotion ? 6 : (struck ? 34 : 46 + weight * 28 + (killingBlow ? 16 : 0))
             readonly property real drift: root.reducedMotion ? 0 : lane * (struck ? 7 : 12)
-            readonly property int life: root.reducedMotion ? 800 : (struck ? 720 : 1150) + (killingBlow ? 200 : 0)
+            readonly property int life: root.reducedMotion ? 800 : (struck ? 900 : 1150) + (killingBlow ? 200 : 0)
             readonly property color accent: root.accent_for(tick.event)
-            readonly property real fontSize: Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
+            // In his own fight the player reads it out of the corner of his eye, and the men
+            // grow with the window.
+            readonly property real fontSize: struck ? Design.Typography.painted(42 + weight * 24 + (killingBlow ? 10 : 0), root.unit) : Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
             readonly property bool loud: tick.incoming && tick.kind === "damage"
             readonly property color ink: tick.struck || tick.loud ? root.bare_ink_for(tick.event) : root.ink_for(tick.accent)
             property real stackOffset: 0
-            readonly property real pop: root.reducedMotion ? 1.0 : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
+            // The blow drives it in at full size; a tally over a squad swells up instead.
+            readonly property real pop: root.reducedMotion ? 1.0 : struck ? 1.0 + 0.45 * Math.max(0.0, 1.0 - progress / 0.22) : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
 
             width: label.implicitWidth + 20
             height: label.implicitHeight + 6
@@ -265,6 +272,7 @@ Item {
                     visible: tick.killingBlow && !tick.struck
                     anchors.verticalCenter: parent.verticalCenter
                     text: "☠"
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -276,6 +284,7 @@ Item {
                     visible: tick.resource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.resource_glyph(tick.resource)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -284,20 +293,38 @@ Item {
                 }
 
                 Text {
+                    id: figure
+
                     anchors.verticalCenter: parent.verticalCenter
+                    objectName: "floatingAmount"
                     text: root.body_for(tick.event)
                     color: tick.ink
-                    font.family: Design.Typography.displayFamily
+                    font.family: Design.Typography.titleFamily
+                    font.hintingPreference: Design.Typography.titleHinting
+                    font.kerning: true
+                    font.capitalization: Font.AllUppercase
                     font.pixelSize: tick.fontSize
                     font.bold: true
                     style: Text.Outline
-                    styleColor: "#cc000000"
+                    styleColor: tick.struck ? Design.Theme.limewashEdge : "#cc000000"
+
+                    // Lettering this large needs more than a hairline against sunlit sand.
+                    Text {
+                        visible: tick.struck
+                        x: Math.round(tick.fontSize / 16)
+                        y: x
+                        z: -1
+                        text: figure.text
+                        color: Design.Theme.limewashEdge
+                        font: figure.font
+                    }
                 }
 
                 Text {
                     visible: tick.caption.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: tick.caption
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -309,6 +336,7 @@ Item {
                     visible: tick.pairedResource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: "→ " + root.resource_glyph(tick.pairedResource) + root.signed(tick.pairedAmount)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 3)
                     font.bold: true
@@ -320,6 +348,7 @@ Item {
                     visible: tick.hits > 1 && tick.kind === "damage"
                     anchors.verticalCenter: parent.verticalCenter
                     text: "×" + tick.hits
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -332,14 +361,18 @@ Item {
 
     // Keep urgent formation labels independent of the damage-number setting.
     // Cull offscreen and overlapping labels before allocating any delegates.
+    readonly property int markSpacing: Design.Typography.label * 10
+
     function sample_tactics() {
         if (!root.source || !root.projector || typeof root.source.tactical_frame !== "function")
             return;
         const frame = root.source.tactical_frame();
+        if (frame.busy)
+            return;
         const marks = frame.marks || [];
         const visibleMarks = [];
         const placed = [];
-        const gap = Design.Typography.label * 10;
+        const gap = root.markSpacing;
         for (let i = 0; i < marks.length && visibleMarks.length < 16; ++i) {
             const m = marks[i];
             const pt = root.projector.project(m.x, m.y, m.z);
@@ -392,7 +425,7 @@ Item {
         Repeater {
             model: root.tacticalMarks.length
 
-            delegate: Text {
+            delegate: Inscription {
                 required property int index
 
                 objectName: "formationTacticalMark"
@@ -405,39 +438,24 @@ Item {
                 }
 
                 visible: point !== null && point.x >= 0 && point.x <= root.width
+                width: Math.max(implicitWidth, Math.min(fullWidth, root.markSpacing))
                 x: point ? root.view_x(point.x - width / 2, width) : 0
                 y: point ? point.y - playfield.y - height - 14 : 0
                 text: mark.label ? (mark.routing ? "⇊  " : "") + mark.label : ""
-                color: mark.own ? (mark.routing ? "#ff8c76" : "#ffd083") : "#a8efc6"
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-                style: Text.Outline
-                styleColor: "#e6100d09"
+                color: !mark.own ? Design.Theme.limewashGood : mark.routing ? Design.Theme.limewashBad : Design.Theme.ochre
             }
         }
 
-        Rectangle {
+        Lime {
             objectName: "tacticalAnnouncement"
             anchors.horizontalCenter: parent.horizontalCenter
             y: Design.Metrics.space8
-            width: Math.min(parent.width - 16, notice.implicitWidth + 32)
-            height: notice.height + 12
-            visible: root.tacticalNotice.length > 0
-            radius: 3
-            color: "#e21c1914"
-            border.color: "#bfa970"
-
-            Text {
-                id: notice
-                anchors.centerIn: parent
-                width: parent.width - 24
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: root.tacticalNotice
-                color: "#fff2cc"
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-            }
+            width: Math.min(parent.width - Design.Metrics.space16, implicitWidth)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            visible: text.length > 0
+            text: root.tacticalNotice
+            font.pixelSize: Design.Typography.subheading
         }
     }
 

@@ -41,8 +41,8 @@ public:
   draw_bound(const Mesh& mesh, std::size_t instance_count = 1, std::size_t level = 0);
   void draw(const Mesh& mesh, std::size_t level = 0);
 
-  // Draws the pieces of a mesh, all with one call.
-  void draw(const Mesh& mesh, const VisiblePieces& pieces);
+  // Returns false if the pieces could not be submitted to the GPU.
+  auto draw(const Mesh& mesh, const VisiblePieces& pieces) -> bool;
   void draw_in_view(const Mesh& mesh, const ViewVolume& view, PieceOrder order);
 
   [[nodiscard]] auto claim_instance_layout(const Mesh& mesh) -> bool;

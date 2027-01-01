@@ -122,6 +122,10 @@ public:
   }
 
 public slots:
+  void toggle_controls_overlay() {
+    m_controls_overlay_visible = !m_controls_overlay_visible;
+    update();
+  }
   void regenerate_terrain();
   void set_sandbox_quality(Render::GraphicsQuality quality);
   void set_terrain_seed(int seed);
@@ -144,6 +148,7 @@ public slots:
   [[nodiscard]] auto time_of_day() const noexcept -> Game::Map::TimeOfDay {
     return m_time_of_day;
   }
+  [[nodiscard]] auto lighting_readout() const -> QString;
   [[nodiscard]] auto lighting_summary() const -> QString;
   [[nodiscard]] auto active_lighting() const -> Game::Map::EnvironmentLightingState;
 
@@ -639,7 +644,7 @@ private:
   bool m_combat_debug_overlay_enabled = false;
   bool m_attack_scrub_enabled = false;
   bool m_gl_initialized = false;
-  bool m_controls_overlay_visible = true;
+  bool m_controls_overlay_visible = false;
   QImage m_controls_overlay_image;
   QString m_controls_overlay_key;
   QImage m_stats_overlay_image;

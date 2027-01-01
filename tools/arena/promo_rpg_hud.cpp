@@ -56,6 +56,14 @@ Item {
         anchors.fill: parent
         status: host.status
         projector: projector
+        foeReach: tablet.reach
+    }
+
+    FoeTablet {
+        id: tablet
+        anchors.horizontalCenter: parent.horizontalCenter
+        unit: Math.min(WallStyle.unit_for(host.height), host.width / 1290)
+        foe: host.status.great_foe || null
     }
 
     FloatingNumbers {

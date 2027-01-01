@@ -529,6 +529,23 @@ TEST_F(GateSystemTest, LiveGateOpensAPassageInTheNavigationGrid) {
   expect_passage_on_gate(passages.front(), *gate_entity);
 }
 
+TEST_F(GateSystemTest, OnlySoftPaddingYieldsAtTheGateApproach) {
+  World world;
+  make_gate(world, 0.0F, 0.0F, k_gate_owner);
+  auto& buildings = BuildingCollisionRegistry::instance();
+  auto const market = world.create_entity()->get_id();
+  // As at Rome's Esquiline gate, a rotated lot stops just short of the lane.
+  buildings.register_building(
+      market, "marketplace", -4.31F, -5.89F, k_gate_owner, 16.0F);
+  WallNetworkService::refresh_world(world);
+
+  auto const approach = NavGrid::world_to_grid(0.0F, -3.0F);
+  EXPECT_TRUE(NavGrid::is_grid_walkable(approach));
+  EXPECT_FALSE(NavGrid::is_grid_walkable(NavGrid::world_to_grid(0.0F, -4.0F)));
+  buildings.update_building_position(market, -3.0F, -5.89F);
+  EXPECT_FALSE(NavGrid::is_grid_walkable(approach));
+}
+
 TEST_F(GateSystemTest, DestroyedGateLeavesAPassableBreach) {
   World world;
   make_wall(world, -2.0F, 0.0F, k_gate_owner);

@@ -76,9 +76,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {
-    ADD_FAILURE();
-  }
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -647,7 +644,7 @@ TEST_F(FarmActivityTest, WorkersDriftAlongTheRowsAndTurnBack) {
 TEST_F(FarmActivityTest, GathererCarriesSheavesToTheStook) {
   const std::uint64_t id = entity->get_id();
   std::array<bool, 5> seen{};
-  float last_walked = 0.0F;
+  const auto initial = farm_gatherer_beat(id, 1.0F, 0.0F);
   for (int tick = 0; tick < 1200; ++tick) {
     const auto beat = farm_gatherer_beat(id, 3.5F, static_cast<float>(tick) * 0.1F);
     seen[static_cast<std::size_t>(beat.kind)] = true;
@@ -660,9 +657,9 @@ TEST_F(FarmActivityTest, GathererCarriesSheavesToTheStook) {
     } else {
       EXPECT_FLOAT_EQ(beat.walked, 0.0F);
     }
-    last_walked = beat.walked;
+    EXPECT_FLOAT_EQ(initial.bundle_z, beat.bundle_z);
+    EXPECT_EQ(initial.hatted, beat.hatted);
   }
-  (void)last_walked;
   for (bool kind_seen : seen) {
     EXPECT_TRUE(kind_seen);
   }

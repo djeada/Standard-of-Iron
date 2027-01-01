@@ -21,6 +21,7 @@
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
+#include "render/creature/humanoid/runtime/sword_pose_utils.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
 #include "render/creature/primitive_geometry.h"
 #include "render/creature/spec.h"
@@ -64,7 +65,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -218,7 +218,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -1020,6 +1019,18 @@ TEST(HumanoidSpecTest, DetailedHandsSurroundTheGripAndMirrorAcrossTheBody) {
     ASSERT_EQ(a.size(), b.size());
     ASSERT_FALSE(a.empty());
     EXPECT_LT(left->custom_mesh->get_indices().size(), 1500U);
+    if (living) {
+      // The wooden guard ends 18 mm below the blade. The pommel starts at 105 mm.
+      auto const axis = Render::GL::k_sword_blade_axis_in_grip;
+      auto const to_blade = Render::GL::sword_local_pose(axis).inverted();
+      for (auto const& v : b) {
+        auto const& p = v.position;
+        auto const hand = QVector3D(p[0], p[1], p[2]) * right->params.half_extents.x();
+        float const y = to_blade.map(hand).y();
+        EXPECT_LE(y, -0.018F);
+        EXPECT_GE(y, -0.105F);
+      }
+    }
     std::array<bool, 4> quadrants{};
     for (std::size_t i = 0; i < a.size(); ++i) {
       auto const& p = a[i].position;
@@ -1415,6 +1426,8 @@ TEST(HumanoidSpecTest, PortraitFeaturesStayClearAtBothDetailLevels) {
       auto mesh = build_humanoid_face_mesh(style, minimal);
       float brow_bottom = 1.0F;
       float lid_top = -1.0F;
+      float corner_top = -1.0F;
+      float corner_bottom = 1.0F;
       float inner = 1.0F;
       float outer = -1.0F;
       for (auto const& v : mesh->get_vertices()) {
@@ -1428,9 +1441,18 @@ TEST(HumanoidSpecTest, PortraitFeaturesStayClearAtBothDetailLevels) {
           continue;
         }
         lid_top = std::max(lid_top, p[1]);
+        // Measure the opening at the temple, about three quarters across.
+        float const across = (p[0] - layout.eye_centre.x()) / layout.eye_extent.x();
+        if (across > 0.64F && across < 0.80F) {
+          corner_top = std::max(corner_top, p[1]);
+          corner_bottom = std::min(corner_bottom, p[1]);
+        }
         inner = std::min(inner, std::abs(p[0]));
         outer = std::max(outer, std::abs(p[0]));
       }
+      float const opening = (corner_top - corner_bottom) / layout.eye_extent.y();
+      EXPECT_GT(opening, 1.0F);
+      EXPECT_LT(opening, 1.32F);
       EXPECT_GT(brow_bottom - lid_top, 0.006F);
       EXPECT_NEAR(outer - inner, 2.0F * layout.eye_extent.x(), 0.003F);
       EXPECT_GT(inner, 0.010F);

@@ -396,7 +396,6 @@ void TerrainRenderer::submit(FrameSubmitter& renderer, const DrawResources* reso
   cmd.height = height_resources;
   cmd.visibility = visibility_resources;
   cmd.sort_key = 0x0080U;
-  cmd.depth_write = true;
   cmd.wireframe = m_wireframe;
   renderer.terrain_surface(cmd);
 }

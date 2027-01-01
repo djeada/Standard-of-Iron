@@ -12,6 +12,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -64,9 +65,13 @@ public:
   auto wait_for_pending_saves(int timeout_ms = 30000) -> bool;
   void shutdown();
 
-  auto load_game_from_slot(Engine::Core::World& world,
-                           const QString& slot_name,
-                           bool* out_world_discarded = nullptr) -> bool;
+  // The callback runs synchronously once staging has succeeded and before
+  // clearing the old world. Rejected saves must leave the entire session alone.
+  auto
+  load_game_from_slot(Engine::Core::World& world,
+                      const QString& slot_name,
+                      bool* out_world_discarded = nullptr,
+                      const std::function<void()>& before_world_replace = {}) -> bool;
 
   [[nodiscard]] auto verify_save_slot(const QString& slot_name,
                                       QString* out_error = nullptr) const -> bool;
@@ -123,6 +128,11 @@ public:
 
   auto get_mission_progress(const QString& mission_id,
                             QString* out_error = nullptr) const -> QVariantMap;
+
+  auto record_endless_run(const QString& mission_id,
+                          int waves_held,
+                          QString* out_error = nullptr) -> bool;
+  [[nodiscard]] auto best_endless_run(const QString& mission_id) const -> int;
 
   auto
   get_campaign_mission_progress(const QString& campaign_id,

@@ -611,8 +611,9 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
         QStringLiteral("hidden_enemy"), Troop::Swordsman, 2, 1, {0.0F, 0.0F, 11.2F}, 1);
     auto left = group(
         QStringLiteral("left_enemy"), Troop::Swordsman, 2, 1, {-1.6F, 0.0F, 6.0F}, 1);
+    // Well inside the cone of the lock, which has turned to the left one by then.
     auto right = group(
-        QStringLiteral("right_enemy"), Troop::Swordsman, 2, 1, {4.0F, 0.0F, 6.0F}, 1);
+        QStringLiteral("right_enemy"), Troop::Swordsman, 2, 1, {2.0F, 0.0F, 5.0F}, 1);
     hidden.health_override = hidden.max_health_override = 4000;
     left.health_override = left.max_health_override = 4000;
     right.health_override = right.max_health_override = 4000;
@@ -974,9 +975,11 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
         at(5.85F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
         guard(5.94F, false),
         at(6.00F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
-        at(6.75F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
-        at(7.35F, Command::RpgJump, QStringLiteral("rpg_commander")),
-        at(7.80F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
+        // Straight on from the cut: a pause here lets the other man's next blow in,
+        // and that breaks the launcher off.
+        at(6.40F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
+        at(6.95F, Command::RpgJump, QStringLiteral("rpg_commander")),
+        at(7.40F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
         at(11.20F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
     };
     // Two bodies this size are shoulder to shoulder at 0.55 m. How far apart
@@ -1005,11 +1008,11 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
     s.expectations.push_back(commander_action_expectation(
         QStringLiteral("rpg_commander"), Action::RpgSwordSlashLeft, 1.8F, 2.7F));
     s.expectations.push_back(commander_action_expectation(
-        QStringLiteral("rpg_commander"), Action::CommanderSwordLauncher, 6.6F, 7.7F));
+        QStringLiteral("rpg_commander"), Action::CommanderSwordLauncher, 6.3F, 7.4F));
     s.expectations.push_back(commander_action_expectation(
-        QStringLiteral("rpg_commander"), Action::CommanderSwordAirLight, 7.2F, 8.2F));
+        QStringLiteral("rpg_commander"), Action::CommanderSwordAirLight, 6.8F, 8.0F));
     s.expectations.push_back(commander_action_expectation(
-        QStringLiteral("rpg_commander"), Action::CommanderSwordDive, 7.6F, 9.2F));
+        QStringLiteral("rpg_commander"), Action::CommanderSwordDive, 7.2F, 9.0F));
     s.expectations.push_back(commander_action_expectation(
         QStringLiteral("rpg_commander"), Action::CommanderSwordSpin, 11.1F, 12.4F));
     s.expectations.push_back(expectation(Expect::NoFullscreenFlash));
@@ -1040,8 +1043,9 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
     commander.facing_degrees = 0.0F;
     commander.stamina_override = 600.0F;
     commander.max_stamina_override = 600.0F;
+    // They run in on him, so he only has ground to cover while they are still far off.
     auto targets = group(
-        QStringLiteral("enemy_crowd"), Troop::Swordsman, 2, 1, {0.0F, 0.0F, 4.8F}, 5);
+        QStringLiteral("enemy_crowd"), Troop::Swordsman, 2, 1, {0.0F, 0.0F, 6.6F}, 5);
     targets.facing_degrees = 180.0F;
     targets.health_override = targets.max_health_override = 12000;
     targets.attacks_disabled = true;
@@ -1082,10 +1086,10 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
     s.expectations.push_back(
         expectation(Expect::GroupHealthReduced, QStringLiteral("enemy_crowd")));
     {
-
+      // The gap closer has to earn its name.
       auto advance = expectation(
-          Expect::RpgTravelObserved, QStringLiteral("rpg_commander"), {}, 1.1F, 0.70F);
-      advance.end_seconds = 5.0F;
+          Expect::RpgTravelObserved, QStringLiteral("rpg_commander"), {}, 0.9F, 0.40F);
+      advance.end_seconds = 1.40F;
       s.expectations.push_back(advance);
     }
     {

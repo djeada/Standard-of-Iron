@@ -105,7 +105,6 @@ public:
 
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -448,15 +447,26 @@ TEST_F(BuildingBodyFootprintTest, BarracksBodyIsTheKeepNotTheStockpileYard) {
   }
 }
 
-TEST_F(BuildingBodyFootprintTest, BarracksFoundationStillLevelsTheStockpileYard) {
+TEST_F(BuildingBodyFootprintTest, BarracksFoundationIsTheGroundOfAllThatIsBuiltThere) {
   const auto foundation = Game::Units::find_building_foundation_extent("barracks");
   ASSERT_TRUE(foundation.has_value());
-  for (const char* nation : {"roman", "carthage"}) {
-    const auto drawn =
-        standing_archetype_bounds(std::string(nation) + "_barracks", 1.0e6F);
-    ASSERT_TRUE(drawn.valid()) << nation;
-    EXPECT_GE(foundation->width + 0.30F, drawn.span_x()) << nation;
-    EXPECT_GE(foundation->depth + 0.30F, drawn.span_z()) << nation;
+  const float scale = Game::Units::building_transform_scale("barracks").x();
+  for (const std::string nation : {"roman", "carthage"}) {
+    PlanarBounds drawn;
+    // The stock yard is drawn in the units of the world, the rest in those of the hall.
+    for (const auto& [part, size] : {std::pair{"_barracks", 1.0F},
+                                     {"_barracks_grounds", 1.0F},
+                                     {"_barracks_stock_yard", 1.0F / scale}}) {
+      const auto bounds = standing_archetype_bounds(nation + part, 1.0e6F);
+      ASSERT_TRUE(bounds.valid()) << nation << part;
+      drawn.include(QVector3D(bounds.min_x, 0.0F, bounds.min_z) * size);
+      drawn.include(QVector3D(bounds.max_x, 0.0F, bounds.max_z) * size);
+    }
+    constexpr float k_tolerance = 0.12F;
+    EXPECT_NEAR(foundation->width, drawn.span_x(), k_tolerance) << nation;
+    EXPECT_NEAR(foundation->depth, drawn.span_z(), k_tolerance) << nation;
+    EXPECT_NEAR(foundation->offset_x, drawn.center_x(), k_tolerance) << nation;
+    EXPECT_NEAR(foundation->offset_z, drawn.center_z(), k_tolerance) << nation;
   }
 }
 

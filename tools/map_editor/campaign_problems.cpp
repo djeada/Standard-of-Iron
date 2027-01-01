@@ -8,6 +8,7 @@
 
 #include "campaign_ui.h"
 #include "campaign_workspace.h"
+#include "ui/theme.h"
 #include "world_document.h"
 
 namespace MapEditor {
@@ -68,6 +69,7 @@ void CampaignWorkspace::build_problems() {
 void CampaignWorkspace::refresh_problems() {
   const auto& report = m_document->report();
   m_issues->clear();
+  const auto colors = Theme::toolPalette();
   for (const auto& issue : report.issues) {
     const bool visible =
         (issue.severity == S::Severity::Error && m_show_errors->isChecked()) ||
@@ -88,10 +90,9 @@ void CampaignWorkspace::refresh_problems() {
     const QString help = S::validation_code_help(issue.code);
     item->setToolTip(2, help.isEmpty() ? issue.message : help);
     item->setForeground(0,
-                        issue.severity == S::Severity::Error ? QColor(255, 138, 122)
-                        : issue.severity == S::Severity::Warning
-                            ? QColor(245, 192, 96)
-                            : QColor(159, 196, 232));
+                        issue.severity == S::Severity::Error     ? colors.danger
+                        : issue.severity == S::Severity::Warning ? colors.warning
+                                                                 : colors.muted);
     item->setData(0, k_id_role, issue.entity);
   }
   m_issues->resizeColumnToContents(0);
@@ -105,7 +106,8 @@ void CampaignWorkspace::refresh_problems() {
   m_show_notes->setText(QStringLiteral("ℹ %1").arg(notes));
   m_issue_summary->setText(
       report.errors() == 0 && report.warnings() == 0
-          ? QStringLiteral("<span style='color:#8fdc9f'>✔ Every check passes.</span>")
+          ? QStringLiteral("<span style='color:%1'>✔ Every check passes.</span>")
+                .arg(colors.good.name())
           : QStringLiteral("Click a problem to find it on the map."));
   if (auto* dock = findChild<QDockWidget*>(QStringLiteral("campaign_problems"))) {
     dock->setWindowTitle(

@@ -52,5 +52,5 @@ void main() {
   v_material_id = u_material_id;
   v_ground_height = k_no_ground_contact;
   v_instance_tint = vec4(1.0);
-  gl_Position = u_view_proj * world_pos4;
+  gl_Position = soi_stable_depth(u_frame_view_proj * world_pos4);
 }

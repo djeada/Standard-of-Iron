@@ -203,6 +203,7 @@ struct EntitySnapshot {
   bool engaged = false;
 
   bool fighting_troops = false;
+  float ranged_reach = 0.0F;
 
   float pos_x = 0.0F;
   float pos_y = 0.0F;
@@ -359,6 +360,7 @@ struct AISnapshot {
   float seconds_to_next_levy = -1.0F;
 
   bool skirmish = false;
+  bool domination = false;
   std::vector<CapturableBarracksSnapshot> checkpoints;
 };
 

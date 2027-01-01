@@ -40,8 +40,6 @@ inline constexpr float k_brawl_radius = 0.95F;
 inline constexpr QVector3D k_sling_mark{1.15F, 0.0F, 2.95F};
 inline constexpr QVector3D k_sling_target{3.75F, 0.0F, 3.05F};
 
-inline constexpr QVector3D k_selection_scale{4.6F, 0.0F, 4.2F};
-
 // What the commander walks round is what is pitched here.
 namespace Lot = Game::Visuals::Town::MercenaryCampLot;
 static_assert(Lot::k_pavilion.z == -2.45F &&

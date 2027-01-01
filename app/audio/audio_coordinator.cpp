@@ -4,6 +4,7 @@
 #include <QSet>
 #include <QStringList>
 
+#include <algorithm>
 #include <cstddef>
 #include <initializer_list>
 #include <optional>
@@ -149,6 +150,7 @@ auto biome_to_ambience_biome(const Game::Map::MapDefinition& map_def) -> QString
     return QStringLiteral("mountain");
   case Game::Map::GroundType::GrassDry:
   case Game::Map::GroundType::SoilFertile:
+  case Game::Map::GroundType::ArenaSand:
     return QStringLiteral("plains");
   case Game::Map::GroundType::SoilRocky:
     return QStringLiteral("battlefield");
@@ -216,6 +218,32 @@ auto map_is_haunted_night(const Game::Map::MapDefinition* map_def) -> bool {
              Game::Map::TimeOfDay::Night;
 }
 
+void configure_arena(Game::Audio::AudioEventHandler& handler,
+                     const QVariantMap& wave_status) {
+  const auto track = [](const QString& slot) -> std::string {
+    const auto id = AudioResourceLoader::find_first_resource_id(
+        AudioCategory::MUSIC, {{QStringLiteral("arena_slot"), slot}});
+    if (id.isEmpty() || !AudioResourceLoader::ensure_audio_resource_loaded(id)) {
+      return {};
+    }
+    return id.toStdString();
+  };
+  Game::Audio::AudioEventHandler::ArenaScore score{
+      .bouts = {track("bout_1"), track("bout_2"), track("bout_3"), track("bout_4")},
+      .interval = track("interval"),
+      .victory = track("victory"),
+      .defeat = track("defeat")};
+  // An incomplete installation can still use the normal battlefield score.
+  if (std::ranges::any_of(score.bouts, &std::string::empty) || score.interval.empty() ||
+      score.victory.empty() || score.defeat.empty()) {
+    return;
+  }
+  const int phase = std::clamp(
+      wave_status.value("current", 1).toInt(), 1, static_cast<int>(score.bouts.size()));
+  const bool interval = phase > 1 && wave_status.value("state") == "lull";
+  handler.set_arena_score(std::move(score), interval ? 0 : phase);
+}
+
 auto build_mission_ambience_queries(const Game::Mission::MissionDefinition* mission,
                                     const QString& map_path,
                                     const Game::Map::MapDefinition* map_def,
@@ -224,6 +252,9 @@ auto build_mission_ambience_queries(const Game::Mission::MissionDefinition* miss
   std::vector<QMap<QString, QString>> queries;
   const QString context_text = build_audio_context_text(mission, map_path, map_def);
 
+  if (map_def != nullptr && map_def->arena_games) {
+    queries.push_back({{QStringLiteral("biome"), QStringLiteral("arena")}});
+  }
   if (map_is_haunted_night(map_def)) {
     queries.push_back({{QStringLiteral("biome"), QStringLiteral("mountain")},
                        {QStringLiteral("variant"), QStringLiteral("camp")}});
@@ -495,6 +526,13 @@ void AudioCoordinator::ensure_result_audio_ready(const QString& state,
     return;
   }
 
+  if (m_event_handler && m_event_handler->arena_score_active()) {
+    using Engine::Core::AmbientState;
+    m_event_handler->rotate_ambient_music(state == QStringLiteral("victory")
+                                              ? AmbientState::VICTORY
+                                              : AmbientState::DEFEAT);
+    return;
+  }
   configure_audio_ambient_mappings(local_owner_id);
 }
 
@@ -509,7 +547,7 @@ void AudioCoordinator::update_bridge_music(const QVariantMap& bridge) {
   using Engine::Core::AmbientState;
   const bool fighting = bridge.value("state") == QStringLiteral("engaged");
   const bool warning = bridge.value("warning").toBool();
-  const bool warden = bridge.value("warden_health").toInt() > 0 ||
+  const bool warden = bridge.value("warden").toBool() ||
                       (warning && bridge.value("current") == bridge.value("total"));
   const bool exposed = bridge.value("gate_breached").toBool();
   auto state = AmbientState::PEACEFUL;
@@ -523,6 +561,9 @@ void AudioCoordinator::update_bridge_music(const QVariantMap& bridge) {
 
 void AudioCoordinator::stop_mission_ambience() {
   update_bridge_music({});
+  if (m_event_handler) {
+    m_event_handler->set_arena_score(std::nullopt);
+  }
   Game::Audio::CitySoundscape::instance().stop();
   if (!m_current_ambient_sound_id.isEmpty()) {
     AudioSystem::get_instance().stop_sound(m_current_ambient_sound_id.toStdString());
@@ -540,7 +581,8 @@ void AudioCoordinator::update_mission_ambience(float dt,
 void AudioCoordinator::apply_mission_ambience(
     const Game::Mission::MissionDefinition* mission,
     const QString& map_path,
-    int local_owner_id) {
+    int local_owner_id,
+    const QVariantMap& wave_status) {
   stop_mission_ambience();
 
   QString faction_tag = QStringLiteral("roman");
@@ -554,6 +596,11 @@ void AudioCoordinator::apply_mission_ambience(
   Game::Map::MapContext map_context;
   if (!map_path.isEmpty()) {
     map_context = Game::Map::MapContextStore::acquire(map_path);
+  }
+
+  if (m_event_handler && map_context.definition() &&
+      map_context.definition()->arena_games) {
+    configure_arena(*m_event_handler, wave_status);
   }
 
   if (m_event_handler != nullptr && map_is_haunted_night(map_context.definition())) {

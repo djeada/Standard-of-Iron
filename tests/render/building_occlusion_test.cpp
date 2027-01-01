@@ -263,14 +263,19 @@ TEST(StaticBuildingBatchOcclusion, AShadowThatReachesPastTheWallIsStillCast) {
   const QVector3D overhead(0.0F, 1.0F, 0.0F);
   const QVector3D from_the_side = QVector3D(0.9F, 0.3F, 0.0F).normalized();
   const QVector3D at_dusk = QVector3D(0.0F, 0.05F, 1.0F).normalized();
-  EXPECT_TRUE(batch.shadow_hidden(hidden, overhead, 0.25F));
-  EXPECT_FALSE(batch.shadow_hidden(hidden, from_the_side, 0.25F))
+  EXPECT_TRUE(batch.shadow_hidden(hidden, overhead, 0.25F, 0.0F));
+  EXPECT_FALSE(batch.shadow_hidden(hidden, from_the_side, 0.25F, 0.0F))
       << "the shadow falls on ground beside the wall, in plain sight";
-  EXPECT_FALSE(batch.shadow_hidden(hidden, overhead, 8.0F))
+  EXPECT_FALSE(batch.shadow_hidden(hidden, overhead, 8.0F, 0.0F))
       << "a soft shadow edge wider than the wall shows past it";
-  EXPECT_FALSE(batch.shadow_hidden(hidden, at_dusk, 0.25F));
-  EXPECT_FALSE(batch.shadow_hidden(0U, overhead, 0.25F))
+  EXPECT_FALSE(batch.shadow_hidden(hidden, at_dusk, 0.25F, 0.0F));
+  EXPECT_FALSE(batch.shadow_hidden(0U, overhead, 0.25F, 0.0F))
       << "a house in view always casts";
+
+  const QVector3D slope = QVector3D(0.6F, 1.0F, 0.0F).normalized();
+  EXPECT_TRUE(batch.shadow_hidden(hidden, slope, 0.25F, 0.0F));
+  EXPECT_FALSE(batch.shadow_hidden(hidden, slope, 0.25F, -8.0F))
+      << "the same shadow reaches past the wall on the street downhill";
 }
 
 // Möller-Trumbore, both faces.

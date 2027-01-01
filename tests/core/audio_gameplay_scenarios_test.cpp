@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 
+#include "app/audio/audio_coordinator.h"
 #include "app/audio/audio_resource_loader.h"
 #include "app/audio/audio_system_proxy.h"
 #include "game/audio/audio_clock.h"
@@ -674,18 +675,18 @@ TEST_F(AudioGameplayScenarioTest, ADragonWarnsBeforeReleaseAndAPriestKeepsItsSpe
       m_world.try_get<Engine::Core::RpgCommanderActionComponent>(dragon->get_id());
   ASSERT_NE(action, nullptr);
   float const duration = action->action_duration;
-  Combat::process_authored_combat_action(&m_world, *dragon, nullptr, duration * 0.40F);
+  Combat::process_authored_combat_action(&m_world, *dragon, duration * 0.40F);
   shots->update(&m_world, 0.01F);
   EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_inhale));
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_fire), 0U);
 
-  Combat::process_authored_combat_action(&m_world, *dragon, nullptr, duration * 0.1F);
+  Combat::process_authored_combat_action(&m_world, *dragon, duration * 0.1F);
   shots->update(&m_world, 0.01F);
   EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_fire));
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_spell_cast), 0U);
 
   Combat::begin_rts_bow_action(m_world, priest, target, 30, 2.3F);
-  Combat::process_authored_combat_action(&m_world, *priest, nullptr, 0.5F);
+  Combat::process_authored_combat_action(&m_world, *priest, 0.5F);
   shots->update(&m_world, 0.01F);
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_inhale), 1U);
   EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_spell_cast));
@@ -991,6 +992,73 @@ TEST_F(AudioGameplayScenarioTest, FightingUnderTheCameraNeverBecomesADistantBed)
   AudioSystem::get_instance().set_listener({});
 }
 
+TEST_F(AudioGameplayScenarioTest, ColosseumScoreFollowsTheGatesThroughTheLastBout) {
+  using namespace Engine::Core;
+  AudioCoordinator coordinator(m_handler.get(),
+                               Game::Systems::NationRegistry::instance());
+  coordinator.configure_audio_ambient_mappings(k_local_owner);
+  coordinator.apply_mission_ambience(
+      nullptr, QStringLiteral("assets/maps/map_colosseum.json"), k_local_owner);
+  auto& events = EventManager::instance();
+  EXPECT_EQ(m_handler->current_music_id(), "music.arena.hanno");
+  events.publish(MissionWaveIncomingEvent(k_local_owner, 4, 4, true));
+  EXPECT_EQ(m_handler->current_music_id(), "music.arena.hanno");
+  const std::vector<std::string> score = {"music.arena.hanno",
+                                          "music.arena.hasdrubal",
+                                          "music.arena.hannibal",
+                                          "music.arena.unburied"};
+  for (int phase = 1; phase <= 4; ++phase) {
+    events.publish(MissionWaveIncomingEvent(k_enemy_owner, phase, 4, phase == 4));
+    const auto& bout = score[static_cast<std::size_t>(phase - 1)];
+    EXPECT_EQ(m_handler->current_music_id(), bout);
+    events.publish(AmbientStateChangedEvent(AmbientState::COMBAT, AmbientState::TENSE));
+    events.publish(
+        AmbientStateChangedEvent(AmbientState::PEACEFUL, AmbientState::COMBAT));
+    EXPECT_EQ(m_handler->current_music_id(), bout);
+    events.publish(MissionWaveClearedEvent(k_enemy_owner, phase, 4, phase == 4));
+    EXPECT_EQ(m_handler->current_music_id(),
+              phase == 4 ? bout : "music.combat.last_defensive_wall");
+  }
+  coordinator.ensure_result_audio_ready(QStringLiteral("victory"), k_local_owner);
+  events.publish(AmbientStateChangedEvent(AmbientState::VICTORY, AmbientState::COMBAT));
+  EXPECT_EQ(m_handler->current_music_id(), "music.stinger.victory_carthage_triumph");
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_arena_bout_won));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_arena_bout_won), 1U);
+  EXPECT_EQ(requests(Game::Audio::Cue::k_state_victory), 0U);
+  coordinator.stop_mission_ambience();
+  EXPECT_FALSE(m_handler->arena_score_active());
+  EXPECT_TRUE(m_handler->rotate_ambient_music(AmbientState::PEACEFUL));
+  EXPECT_FALSE(m_handler->current_music_id().starts_with("music.arena."));
+  AudioSystem::get_instance().stop_music();
+}
+
+TEST_F(AudioGameplayScenarioTest, ColosseumRestoresTheIntervalAndDefeatGetsNoApplause) {
+  using namespace Engine::Core;
+  AudioCoordinator coordinator(m_handler.get(),
+                               Game::Systems::NationRegistry::instance());
+  const auto map = QStringLiteral("assets/maps/map_colosseum.json");
+  coordinator.apply_mission_ambience(
+      nullptr, map, k_local_owner, {{"current", 2}, {"state", "lull"}});
+  EXPECT_EQ(m_handler->current_music_id(), "music.combat.last_defensive_wall");
+  coordinator.apply_mission_ambience(
+      nullptr, map, k_local_owner, {{"current", 3}, {"state", "incoming"}});
+  EXPECT_EQ(m_handler->current_music_id(), "music.arena.hannibal");
+  coordinator.apply_mission_ambience(
+      nullptr, map, k_local_owner, {{"current", 4}, {"state", "engaged"}});
+  EXPECT_EQ(m_handler->current_music_id(), "music.arena.unburied");
+  auto& events = EventManager::instance();
+  events.publish(AmbientStateChangedEvent(AmbientState::DEFEAT, AmbientState::COMBAT));
+  coordinator.ensure_result_audio_ready(QStringLiteral("defeat"), k_local_owner);
+  events.publish(MissionWaveClearedEvent(k_enemy_owner, 4, 4, true));
+  EXPECT_EQ(m_handler->current_music_id(), "music.base.legion_at_dusk");
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_arena_defeat));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_arena_defeat), 1U);
+  EXPECT_EQ(requests(Game::Audio::Cue::k_arena_bout_won), 0U);
+  coordinator.stop_mission_ambience();
+}
+
 TEST_F(AudioGameplayScenarioTest, TheLastWaveHoldsTheHardestMusicUntilItIsDecided) {
   const std::string calm = "music.base.sunlight_olive_groves";
   const std::string battle = "music.combat.dust_of_trasimene";
@@ -1076,6 +1144,45 @@ TEST_F(AudioGameplayScenarioTest, FpvCommanderHitsAreNeverSilencedByNearbyAiMele
       << outcomes_of(Game::Audio::Cue::k_combat_struck);
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_sword), 1U)
       << "only the clash beside him belongs to the crowd";
+}
+
+TEST_F(AudioGameplayScenarioTest, ABlowThatGotThroughIsNeverHeardAsOneThatWasStopped) {
+  using Game::Units::SpawnType;
+  namespace Cue = Game::Audio::Cue;
+  auto* commander = add_soldier(k_local_owner, SpawnType::RomanVeteranConsul, 0.0F);
+  commander->add_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+  auto* man = add_soldier(k_enemy_owner, SpawnType::CarthageSwordCommander, 1.0F);
+  auto* risen = add_soldier(k_enemy_owner, SpawnType::SkeletonSwordsman, 1.0F);
+  risen->add_component<Engine::Core::UndeadComponent>();
+  auto* dragon = add_soldier(k_enemy_owner, SpawnType::IronDragon, 1.0F);
+  auto* bowman = add_soldier(k_enemy_owner, SpawnType::CarthageBowCommander, 1.0F);
+  bowman->get_component<Engine::Core::AttackComponent>()->can_ranged = true;
+
+  auto const strike = [&](Engine::Core::Entity* struck, bool stopped) {
+    Engine::Core::EventManager::instance().publish(
+        Engine::Core::CombatHitEvent(commander->get_id(),
+                                     struck->get_id(),
+                                     50,
+                                     SpawnType::RomanVeteranConsul,
+                                     false,
+                                     k_local_owner,
+                                     k_enemy_owner,
+                                     false,
+                                     0,
+                                     stopped));
+    AudioSystem::get_instance().wait_until_idle();
+  };
+  strike(man, false);
+  EXPECT_EQ(requests(Cue::k_combat_strike_sword), 1U);
+  strike(man, true);
+  EXPECT_EQ(requests(Cue::k_combat_strike_shield), 1U);
+  strike(bowman, true);
+  EXPECT_EQ(requests(Cue::k_combat_strike_blade), 1U) << "he has no shield";
+  strike(risen, false);
+  EXPECT_EQ(requests(Cue::k_combat_strike_bone), 1U);
+  strike(dragon, false);
+  EXPECT_EQ(requests(Cue::k_combat_strike_iron), 1U);
+  EXPECT_EQ(requests(Cue::k_combat_strike_sword), 1U);
 }
 
 TEST_F(AudioGameplayScenarioTest,

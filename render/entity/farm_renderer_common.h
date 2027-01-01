@@ -25,7 +25,6 @@ struct FarmRendererConfig {
   std::string_view nation_slug;
   FarmArchetypeResolver archetype;
   TownPaletteResolver palette{nullptr};
-  BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
 };
 

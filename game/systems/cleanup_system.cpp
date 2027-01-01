@@ -56,17 +56,6 @@ void CleanupSystem::update(Engine::Core::World* world, float delta_time) {
     return;
   }
 
-  for (auto [entity_id, blood_stain] :
-       world->view<Engine::Core::BloodStainComponent>()) {
-    if (world->has<Engine::Core::PendingRemovalComponent>(entity_id)) {
-      continue;
-    }
-    blood_stain.elapsed_time += delta_time;
-    if (blood_stain.elapsed_time >= blood_stain.lifetime) {
-      world->emplace<Engine::Core::PendingRemovalComponent>(entity_id);
-    }
-  }
-
   std::vector<EntityID> expired;
   for (auto [entity_id, presentation] :
        world->view<Engine::Core::StructureDamagePresentationComponent>()) {
@@ -116,6 +105,17 @@ void CleanupSystem::update(Engine::Core::World* world, float delta_time) {
     }
   }
   drop_components<Engine::Core::RpgContactPresentationComponent>(*world, expired);
+  expired.clear();
+
+  // A man made whole again has no wounds to show.
+  for (auto [entity_id, marks, unit] :
+       world->view<Engine::Core::CutMarksPresentationComponent,
+                   Engine::Core::UnitComponent>()) {
+    if (unit.health >= unit.max_health) {
+      expired.push_back(entity_id);
+    }
+  }
+  drop_components<Engine::Core::CutMarksPresentationComponent>(*world, expired);
   expired.clear();
 
   std::vector<SettledCorpse> settled;

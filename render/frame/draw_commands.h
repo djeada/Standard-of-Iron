@@ -195,7 +195,6 @@ struct TerrainSurfaceCmd {
   HeightResources height{};
   VisibilityResources visibility{};
   std::uint16_t sort_key = 0x8000U;
-  bool depth_write = true;
   bool wireframe = false;
 
   bool horizon_dressing = false;
@@ -284,14 +283,6 @@ struct GroundMarkerCmd {
   CommandPriority priority{CommandPriority::Critical};
 };
 
-struct SelectionSmokeCmd {
-  QMatrix4x4 model;
-  QMatrix4x4 mvp;
-  QVector3D color{1, 1, 1};
-  float base_alpha = 0.15F;
-  CommandPriority priority{CommandPriority::Critical};
-};
-
 struct EffectBatchCmd {
 
   enum class Kind : std::uint8_t {
@@ -301,14 +292,14 @@ struct EffectBatchCmd {
     BuildingFlame,
     BurningFlame,
     Fireball,
-    BloodPool,
     StoneImpact,
     MetalSpark,
     ShockRing,
     BladeTrail,
     HearthSmoke,
     Lightning,
-    DarkPortal
+    DarkPortal,
+    Spatter
   };
 
   Kind kind = Kind::HealerAura;
@@ -320,9 +311,6 @@ struct EffectBatchCmd {
   float radius = 1.0F;
   float intensity = 1.0F;
   float time = 0.0F;
-  float alpha_scale = 1.0F;
-  float rotation = 0.0F;
-  float aspect_ratio = 1.0F;
   float seed = 0.0F;
 
   float progress = 1.0F;
@@ -358,14 +346,17 @@ struct RiggedCreatureCmd {
   const Material* material = nullptr;
   QMatrix4x4 world;
 
+  // None if the pose is only there as a packed one.
   const QMatrix4x4* bone_palette = nullptr;
   const QMatrix4x4* bone_palette_next = nullptr;
   std::shared_ptr<std::array<QMatrix4x4, k_max_owned_bones>> owned_bone_palette{};
-  // The same pose, if somebody has packed it by the time the command is drawn.
+  // A pose that somebody else will have packed by the time the command is drawn. Its
+  // number is different for every pose, so that one that was sent already can be
+  // recognised.
   const PackedPose* packed_pose = nullptr;
+  std::uint64_t packed_pose_id = 0;
 
   const InstanceBlock* palette_block = nullptr;
-  PoseRange palette_range{};
   std::uint32_t palette_offset = 0;
   std::uint32_t palette_next_offset = 0;
   float palette_lerp = 0.0F;
@@ -375,6 +366,7 @@ struct RiggedCreatureCmd {
   std::uint32_t role_color_count = 0;
   QVector3D color{1.0F, 1.0F, 1.0F};
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
+  QVector4D cuts{0.0F, 0.0F, 0.0F, 0.0F};
   CharacterMotion character_motion{};
   float eyelid_closure = 0.0F;
   float alpha = 1.0F;
@@ -385,7 +377,6 @@ struct RiggedCreatureCmd {
 
 using DrawCmd = std::variant<GridCmd,
                              GroundMarkerCmd,
-                             SelectionSmokeCmd,
                              CylinderCmd,
                              MeshCmd,
                              FogBatchCmd,

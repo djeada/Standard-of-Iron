@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstddef>
 
+#include "utils/sort_by_key.h"
+
 namespace Render::GL {
 
 namespace {
@@ -104,18 +106,15 @@ auto solids_within(std::span<const BoundingBox> boxes)
     -> std::vector<RenderArchetypeSolid> {
   constexpr std::size_t k_seeds = 24;
   std::vector<BoundingBox> seeds(boxes.begin(), boxes.end());
-  std::stable_sort(seeds.begin(), seeds.end(), [](const auto& lhs, const auto& rhs) {
-    return volume(lhs) > volume(rhs);
-  });
+  Utils::sort_by_key(seeds, [](const BoundingBox& box) { return -volume(box); });
   seeds.resize(std::min(seeds.size(), k_seeds));
   std::vector<RenderArchetypeSolid> grown;
   grown.reserve(seeds.size());
   for (const BoundingBox& seed : seeds) {
     grown.push_back(grow(seed, boxes));
   }
-  std::stable_sort(grown.begin(), grown.end(), [](const auto& lhs, const auto& rhs) {
-    return volume(lhs.filled) > volume(rhs.filled);
-  });
+  Utils::sort_by_key(
+      grown, [](const RenderArchetypeSolid& solid) { return -volume(solid.filled); });
 
   std::vector<RenderArchetypeSolid> kept;
   for (const RenderArchetypeSolid& candidate : grown) {
@@ -152,7 +151,8 @@ auto box_corners(const BoundingBox& box) -> BoxCorners {
 }
 
 auto with_shadow_reach(const BoxCorners& corners,
-                       const QVector3D& to_light) -> std::array<QVector3D, 16> {
+                       const QVector3D& to_light,
+                       float ground_height) -> std::array<QVector3D, 16> {
   std::array<QVector3D, 16> points;
   float lowest = corners[0].y();
   float highest = corners[0].y();
@@ -160,7 +160,10 @@ auto with_shadow_reach(const BoxCorners& corners,
     lowest = std::min(lowest, corner.y());
     highest = std::max(highest, corner.y());
   }
-  float const floor = lowest - (0.5F + (0.25F * (highest - lowest)));
+  // Keep the local margin on level ground. Downhill the shadow can reach
+  // a street well below the caster, past the edge of the occluding wall.
+  float const floor =
+      std::min(ground_height, lowest - (0.5F + (0.25F * (highest - lowest))));
   for (std::size_t i = 0; i < corners.size(); ++i) {
     points[i] = corners[i];
     float const fall =

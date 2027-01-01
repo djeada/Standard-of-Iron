@@ -42,6 +42,11 @@ struct BlockLook {
   case SpawnType::DefenseTower:
     return {
         .min_half = 1.2F, .max_half = 1.7F, .wall = true, .friendly = Palette::STONE};
+  case SpawnType::Barricade:
+    return {
+        .min_half = 0.55F, .max_half = 0.9F, .wall = true, .friendly = Palette::ROOF};
+  case SpawnType::BurningOil:
+    return {.min_half = 0.7F, .max_half = 0.9F, .friendly = Palette::ROOF};
   case SpawnType::Farm:
     return {.min_half = 1.2F, .max_half = 3.2F, .friendly = Palette::FIELD};
   case SpawnType::Home:

@@ -5,7 +5,11 @@
 #include <numbers>
 
 #include "body_profile.h"
+#include "game/core/arena_entrant.h"
+#include "game/core/component_structures.h"
+#include "game/core/duellist.h"
 #include "game/core/ford_rules.h"
+#include "game/core/own_feet.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
 #include "systems/combat_rules.h"
@@ -200,6 +204,13 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
           ? registry->try_get<Engine::Core::WadingComponent>(entity.get_id())
           : nullptr;
   speed *= FordRules::speed_multiplier(wading);
+  if (registry && unit.spawn_type == Game::Units::SpawnType::SkeletonSwordsman) {
+    auto const* undead =
+        registry->try_get<Engine::Core::UndeadComponent>(entity.get_id());
+    if (undead && undead->bridge_rush.sprinting() && FordRules::can_run(wading)) {
+      return speed * Engine::Core::BridgeRush::k_speed_multiplier;
+    }
+  }
   if (layout_speed >= 1.0F && stamina != nullptr && stamina->is_running &&
       FordRules::can_run(wading)) {
     speed *= Engine::Core::StaminaComponent::k_run_speed_multiplier;
@@ -263,7 +274,12 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
   }
 
   auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
-  if (commander != nullptr && (commander->jump_active || commander->fpv_controlled)) {
+  bool const in_the_air = commander != nullptr && commander->jump_active;
+  auto const* registry = entity.registry();
+  if (in_the_air ||
+      (registry != nullptr &&
+       (Engine::Core::own_feet(*registry, entity.get_id()) ||
+        registry->has<Engine::Core::ArenaEntrantComponent>(entity.get_id())))) {
     return MovementGate::DirectControl;
   }
 
@@ -288,6 +304,14 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
 
   if (throws_a_blow_seen_from_the_ground(entity)) {
     return MovementGate::MidBlow;
+  }
+
+  if (registry && unit->spawn_type == Game::Units::SpawnType::SkeletonSwordsman) {
+    auto const* undead =
+        registry->try_get<Engine::Core::UndeadComponent>(entity.get_id());
+    if (undead && undead->bridge_rush.winding_up()) {
+      return MovementGate::RushWindup;
+    }
   }
 
   auto const* builder_prod =

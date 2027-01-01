@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <optional>
 
 namespace App::Core {
 
@@ -28,6 +29,9 @@ public:
 
   static constexpr float k_time_scale = 0.35F;
 
+  // When it is not over with his fall, the shot goes on for so long.
+  static constexpr float k_aftermath_seconds = 9.0F;
+
   // The frame clock owns this curve, independent of the slowed simulation.
   [[nodiscard]] static auto fallen_time_scale(float progress) -> float;
   [[nodiscard]] auto time_scale() const -> float;
@@ -39,6 +43,8 @@ public:
              const QVector3D& eye,
              const QVector3D& target);
   void advance(float real_seconds);
+  // From the fallen man over to what his enemies do next, wherever it leads them.
+  void look_over_to(const CommanderFinalePose& scene, float real_seconds);
   void end();
 
   [[nodiscard]] auto active() const -> bool { return kind() != Kind::None; }
@@ -48,13 +54,17 @@ public:
   [[nodiscard]] auto elapsed() const -> float { return m_elapsed; }
   [[nodiscard]] auto progress() const -> float;
   [[nodiscard]] auto expired() const -> bool {
-    return active() && m_elapsed >= k_duration_seconds;
+    return active() && m_elapsed >= duration();
   }
   [[nodiscard]] auto pose() const -> CommanderFinalePose;
 
   [[nodiscard]] auto take_hand_back() -> bool;
 
 private:
+  [[nodiscard]] auto duration() const -> float {
+    return k_duration_seconds + (m_aftermath ? k_aftermath_seconds : 0.0F);
+  }
+
   // QML reads the kind without the frame lock. Pose and timing stay
   // exclusively on the frame thread.
   std::atomic<Kind> m_kind{Kind::None};
@@ -66,6 +76,7 @@ private:
   float m_start_angle{0.0F};
   float m_start_radius{0.0F};
   float m_start_height{0.0F};
+  std::optional<CommanderFinalePose> m_aftermath;
 };
 
 struct CommanderEntryShot {

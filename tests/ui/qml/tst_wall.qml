@@ -263,11 +263,13 @@ TestCase {
         tryVerify(() => Math.abs(wall.natural_unit - WallStyle.unit_for(height)) < 0.001, 1000, "the stones measure " + wall.natural_unit + " in a window " + testCase.Window.window.height + " high");
     }
 
-    function builder_at_work() {
+    readonly property var field_works: ["barricade", "spikes", "snare_trap", "burning_oil", "incendiary_barrel"]
+
+    function builder_at_work(more) {
         const crew = {
             "has_builder": true,
             "nation_id": "roman_republic",
-            "buildable_items": ["home", "farm", "barracks", "defense_tower", "marketplace", "temple", "wall_segment", "wall_gate", "wall_ladder", "catapult", "ballista", "ram", "siege_tower", "fabrica", "castra"]
+            "buildable_items": ["home", "farm", "barracks", "defense_tower", "marketplace", "temple", "wall_segment", "wall_gate", "wall_ladder", "catapult", "ballista", "ram", "siege_tower", "fabrica", "castra"].concat(more)
         };
         game.production = {
             "has_selected_type": type => type === "builder",
@@ -297,36 +299,70 @@ TestCase {
         poll(orders(builder_orders));
         wall.selection_tick += 1;
         wall.current_command_mode = "build";
-        tryVerify(() => wall.offers_open && wall.offer_keys.length === 15, 1000, "a crew offers " + wall.offer_keys.length + " buildings");
+        tryVerify(() => wall.offers_open && wall.offer_keys.length === crew.buildable_items.length, 1000, "a crew offers " + wall.offer_keys.length + " buildings");
         wait(200);
     }
 
-    function test_every_building_can_be_reached_data() {
-        return [{
-                "tag": "a small screen",
-                "width": 1280,
-                "height": 720,
-                "pages": 2
-            }, {
-                "tag": "a common screen",
-                "width": 1920,
-                "height": 1080,
-                "pages": 1
-            }];
+    function test_every_building_stands_there_at_one_size_data() {
+        const rows = [];
+        for (const [width, height, scale] of [[1280, 720, 1], [1280, 720, 1.5], [1920, 1080, 1], [2560, 1440, 1]])
+            for (const more of [[], field_works])
+                rows.push({
+                        "tag": width + "x" + height + " at " + scale + ", " + (15 + more.length) + " kinds",
+                        "width": width,
+                        "height": height,
+                        "scale": scale,
+                        "more": more
+                    });
+        return rows;
     }
 
-    function test_every_building_can_be_reached(data) {
+    function test_every_building_stands_there_at_one_size(data) {
+        Core.UiPreferences.uiScale = data.scale;
         resize(data.width, data.height);
-        builder_at_work();
-        verify(wall.page_starts.length <= data.pages, "the buildings are spread over " + wall.page_starts.length + " pages");
-        const reached = {};
-        for (let i = 0; i < wall.page_starts.length; ++i) {
-            stones("offer_").forEach(offer => reached[offer.objectName] = true);
-            verify(right_end() <= wall.width, "page " + i + " ends at " + right_end() + " of " + wall.width);
-            wall.page = (wall.page + 1) % wall.page_starts.length;
-            wait(200);
+        builder_at_work(data.more);
+        const offers = stones("offer_");
+        compare(offers.length, 15 + data.more.length, "only " + offers.map(offer => offer.objectName).join(", "));
+        const taken = [];
+        for (const offer of offers) {
+            const at = offer.mapToItem(wall, 0, 0);
+            compare(Qt.size(offer.width, offer.height), Qt.size(offers[0].width, offers[0].height), offer.objectName);
+            verify(at.x >= 0 && at.x + offer.width <= wall.width + 1 && at.y >= -1, offer.objectName + " stands at " + at + " on a wall of " + wall.width + " x " + wall.height);
+            verify(!offer.cut_off, offer.objectName + " cuts off '" + offer.words + "'");
+            verify(wall.blocks_pointer(at.x + offer.width / 2, at.y + offer.height / 2), offer.objectName + " lets clicks through to the field");
+            for (const other of taken)
+                verify(Math.abs(other.x - at.x) > offer.width - 1 || Math.abs(other.y - at.y) > offer.height - 1, offer.objectName + " covers another");
+            taken.push(at);
         }
-        compare(Object.keys(reached).length, 15, "only " + Object.keys(reached).join(", "));
+    }
+
+    function test_the_menu_opens_in_the_rows_it_keeps() {
+        builder_at_work(field_works);
+        const grid = findChild(wall, "offerGrid");
+        const rows = grid.rows;
+        verify(rows > 1, "twenty kinds stand in " + rows + " row");
+        for (let i = 0; i < 2; ++i) {
+            wall.current_command_mode = "normal";
+            verify(!wall.offers_open);
+            wait(50);
+            wall.current_command_mode = "build";
+            verify(wall.offers_open);
+            compare(grid.rows, rows, "the first picture shows other rows");
+            wait(50);
+            compare(grid.rows, rows);
+        }
+    }
+
+    function test_no_order_hangs_in_the_air() {
+        game.select(1, 3, "Builder");
+        poll(orders(builder_orders));
+        tryVerify(() => stones("order_").length === builder_orders.length);
+        const tiles = stones("order_").concat(stones("bare_stone"));
+        for (const order of stones("order_")) {
+            const foot = order.y + order.height;
+            verify(foot === order.parent.height || tiles.some(under => under.x === order.x && under.y === foot), order.objectName + " has nothing under it");
+        }
+        verify(!wall.blocks_pointer(wall.width - 30, wall.height - 6));
     }
 
     // Whatever is decided about the length must not depend on what stands there already.
@@ -434,10 +470,12 @@ TestCase {
         tryVerify(() => stones("groupStone_").length === 1);
         const squad = stones("groupStone_")[0];
         verify(squad.two_lines);
+        verify(!findChild(squad, "wallInscription").flanked);
         tryVerify(() => squad.width <= Math.max(squad.most_width + 30, squad.least_width) * squad.unit, 500, "the stone is " + squad.width / squad.unit + " units long");
         verify(!squad.cut_off);
         game.select(1, 18, "Hastati");
         tryVerify(() => !stones("groupStone_")[0].two_lines);
+        tryVerify(() => findChild(stones("groupStone_")[0], "wallInscription").flanked);
     }
 
     function test_the_names_of_a_mixed_army_are_written_out_data() {
@@ -572,5 +610,13 @@ TestCase {
             for (const nation of ["roman_republic", "carthage"])
                 verify(WallStyle.picture("buildings/" + house, nation, false).endsWith("/" + house + "_" + builders + ".png"), house + " for " + nation);
         verify(WallStyle.picture("buildings/temple", "carthage", false).endsWith("/temple_carthage.png"));
+    }
+
+    function test_changing_bouts_keeps_the_foes_own_picture() {
+        // The nation and figure bindings can update in either order.
+        const hannibal = WallStyle.figure("carthage_sword_commander");
+        const priest = WallStyle.figure("grave_priest");
+        compare(WallStyle.picture(hannibal, "iron_sepulcher", false), WallStyle.picture(hannibal, "carthage", false));
+        compare(WallStyle.picture(priest, "carthage", false), WallStyle.picture(priest, "iron_sepulcher", false));
     }
 }

@@ -442,6 +442,7 @@ public:
   HitReactionKind hit_reaction_kind{HitReactionKind::Flinch};
   float hit_recoil_x{0.0F};
   float hit_recoil_z{0.0F};
+  float hit_twist{0.0F};
   bool allow_full_body_hit_reaction{true};
 
   bool is_healing{false};
@@ -495,6 +496,8 @@ public:
   bool authored_action_seen_from_the_ground{false};
   Animation::MeleeExchangeOutcome authored_action_exchange_outcome{
       Animation::MeleeExchangeOutcome::Clean};
+  // Where in the stroke a shield or a blade threw it back, 0 as long as none has.
+  float authored_action_turned_at{0.0F};
 
   bool showcase_active{false};
   std::uint8_t showcase_move{0};

@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 #include "noise.glsl"
 
 layout(location = 0) in vec3 a_position;
@@ -10,6 +11,9 @@ uniform mat4 u_model;
 uniform vec2 u_noise_offset;
 uniform float u_height_noise_strength;
 uniform float u_height_noise_frequency;
+
+// Drawn once for its depth and once more in color, which has to be in the same place.
+invariant gl_Position;
 
 out vec3 v_world_pos;
 out vec3 v_normal;
@@ -136,5 +140,5 @@ void main() {
   v_feature_foot = feature_foot;
   v_landform = vec2(hill_level, mountain_level) / k_landform_levels;
 
-  gl_Position = u_mvp * vec4(wp, 1.0);
+  gl_Position = soi_stable_depth(u_mvp * vec4(wp, 1.0));
 }

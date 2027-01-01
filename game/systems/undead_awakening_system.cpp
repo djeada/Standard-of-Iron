@@ -8,6 +8,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <span>
 #include <utility>
@@ -259,12 +260,28 @@ void UndeadAwakeningSystem::apply_wave_multiplier(UndeadRuntimeZone& zone) const
   }
 }
 
+auto UndeadAwakeningSystem::break_burial_stone(const QString& zone_id,
+                                               unsigned index) -> bool {
+  auto* zone = find_zone_mutable(zone_id);
+  if (!zone || zone_id != QStringLiteral("ruins_guard") || index >= 2U ||
+      zone->next_wave_index != 1 || zone->completed_waves != 1 ||
+      zone->respawn_delay_remaining <= 0.0F || zone->garrison_broken ||
+      undead_waves_exhausted(*zone) || (zone->broken_stones & (1U << index)) != 0U) {
+    return false;
+  }
+  zone->broken_stones |= 1U << index;
+  return true;
+}
+
 auto UndeadAwakeningSystem::available_squads(
-    const Game::Map::UndeadWaveUnitSpawn& spawn) const -> int {
+    const Game::Map::UndeadWaveUnitSpawn& spawn, unsigned broken_stones) const -> int {
   if (!spawn.source_zone.isEmpty() && is_shrine_purified(spawn.source_zone)) {
     return 0;
   }
-  return std::max(0, spawn.count);
+  const int sealed = spawn.type == Game::Units::SpawnType::SkeletonSwordsman
+                         ? std::popcount(broken_stones)
+                         : 0;
+  return std::max(0, spawn.count - sealed);
 }
 
 auto UndeadAwakeningSystem::wave_squad_count(const QString& zone_id,
@@ -276,7 +293,7 @@ auto UndeadAwakeningSystem::wave_squad_count(const QString& zone_id,
   }
   int total = 0;
   for (const auto& unit_spawn : zone->definition.waves[wave_index].units) {
-    total += available_squads(unit_spawn);
+    total += available_squads(unit_spawn, wave_index == 1 ? zone->broken_stones : 0U);
   }
   return total;
 }
@@ -300,6 +317,82 @@ auto UndeadAwakeningSystem::reserves_iron_dragon(int owner_id) const -> bool {
     }
   }
   return false;
+}
+
+auto UndeadAwakeningSystem::dragon_shrine(const Engine::Core::World& world,
+                                          int owner_id) const -> QString {
+  for (const auto& zone : m_zones) {
+    if (zone.garrison_broken || zone.completed_waves < 1 ||
+        zone.definition.owner_id != owner_id) {
+      continue;
+    }
+    for (const auto id : zone.active_spawn_ids) {
+      const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+      if (unit && unit->health > 0 && unit->owner_id == owner_id &&
+          unit->spawn_type == Game::Units::SpawnType::IronDragon &&
+          !world.has<Engine::Core::PendingRemovalComponent>(id)) {
+        return zone.definition.id;
+      }
+    }
+  }
+  return {};
+}
+
+auto UndeadAwakeningSystem::recall_guardians(Engine::Core::World& world,
+                                             int owner_id) -> bool {
+  using namespace Engine::Core;
+  using Game::Units::SpawnType;
+  auto* zone = find_zone_mutable(dragon_shrine(world, owner_id));
+  if (!zone || !m_factory_registry || zone->definition.waves.empty()) {
+    return false;
+  }
+  // Bring back at most two of the defeated first rank at half strength.
+  // Never bring back archers or priests cut off by a side shrine.
+  int fallen = 0;
+  for (const auto& group : zone->definition.waves.front().units) {
+    if (group.type == SpawnType::SkeletonSwordsman) {
+      fallen += available_squads(group);
+    }
+  }
+  int const count = std::min(2, fallen);
+  std::vector<EntityID> raised;
+  for (int i = 0; i < count; ++i) {
+    Game::Units::SpawnParams params;
+    params.position = m_guardians.spawn_position_for_index(*zone, i, count);
+    params.player_id = owner_id;
+    params.spawn_type = SpawnType::SkeletonSwordsman;
+    params.ai_controlled = true;
+    params.nation_id = NationID::IronSepulcher;
+    params.is_initial_spawn = false;
+    auto unit = m_factory_registry->create(params.spawn_type, world, params);
+    if (!unit) {
+      continue;
+    }
+    auto const id = unit->id();
+    auto* body = world.try_get<UnitComponent>(id);
+    auto* undead = world.try_get<UndeadComponent>(id);
+    if (!body || !undead) {
+      world.destroy_entity(id);
+      continue;
+    }
+    body->health = std::max(1, body->max_health / 2);
+    undead->raised_by_priest = true;
+    zone->active_spawn_ids.push_back(id);
+    raised.push_back(id);
+  }
+  if (raised.empty()) {
+    return false;
+  }
+  auto const origin = undead_zone_origin(*zone);
+  auto const gate = m_guardians.spawn_position_for_index(*zone, 0, 1);
+  march_in_through_portals(world, {.position = gate, .towards = origin}, raised);
+  int const total = static_cast<int>(zone->active_spawn_ids.size());
+  int index = total - static_cast<int>(raised.size());
+  for (const auto id : raised) {
+    m_guardians.station_guardian(world, *zone, id, index++, total, true);
+  }
+  EventManager::instance().publish(AudioCueEvent(k_awakening_cue));
+  return true;
 }
 
 auto UndeadAwakeningSystem::would_wake_a_zone(float world_x,
@@ -624,7 +717,8 @@ void UndeadAwakeningSystem::spawn_wave_units(Engine::Core::World& world,
   int spawn_index = 0;
   std::vector<Engine::Core::EntityID> risen;
   for (const auto& unit_spawn : wave.units) {
-    const int count = available_squads(unit_spawn);
+    const int count = available_squads(
+        unit_spawn, zone.next_wave_index == 1 ? zone.broken_stones : 0U);
     for (int i = 0; i < count; ++i) {
       Game::Units::SpawnParams params;
       params.position =
@@ -1173,6 +1267,7 @@ auto UndeadAwakeningSystem::shrine_markers() const -> std::vector<ShrineMarker> 
                        .wave = zone.next_wave_index,
                        .waves = static_cast<int>(zone.definition.waves.size()),
                        .guardians = static_cast<int>(zone.active_spawn_ids.size()),
+                       .broken_stones = zone.broken_stones,
                        .next_rising_seconds = undead_waves_exhausted(zone)
                                                   ? 0.0F
                                                   : zone.respawn_delay_remaining});

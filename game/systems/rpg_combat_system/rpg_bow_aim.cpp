@@ -5,8 +5,8 @@
 #include <numbers>
 
 #include "../../core/ambient_session.h"
-#include "../../core/commander_flight.h"
 #include "../../core/component_gameplay.h"
+#include "../../core/own_feet.h"
 #include "../../core/world.h"
 #include "../../map/terrain_service.h"
 #include "../building_line_of_sight.h"
@@ -28,16 +28,18 @@ constexpr int k_terrain_refine_steps = 6;
 
 auto bow_feet(const Engine::Core::Entity& commander,
               const Engine::Core::TransformComponent& transform) -> float {
-  auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
-  return Game::Commander::feet_height(data && data->fpv_controlled ? data : nullptr,
-                                      transform);
+  auto const* registry = commander.registry();
+  auto const own = registry != nullptr
+                       ? Engine::Core::own_feet(*registry, commander.get_id())
+                       : std::nullopt;
+  return transform.position.y + own.value_or(0.0F);
 }
 
+// Who aims for himself shoots over whatever is lower than the line of his arrow.
 auto bow_cover(const Engine::Core::World& world,
                const Engine::Core::Entity& commander) -> CameraObstructionField {
   auto const& services = Game::Session::services_for(world);
-  auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
-  if (data == nullptr || !data->fpv_controlled) {
+  if (!Engine::Core::own_feet(world.registry(), commander.get_id())) {
     return {.buildings = services.building_collision};
   }
   return {.buildings = services.building_collision,

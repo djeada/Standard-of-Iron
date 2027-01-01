@@ -18,6 +18,11 @@ ApplicationWindow {
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
+    readonly property int watchSecond: {
+        const watch = game_started && typeof game !== "undefined" && game.mission ? game.mission.watch : null;
+        return watch && watch.elapsed !== undefined ? watch.elapsed : -1;
+    }
+    onWatchSecondChanged: Design.Notifications.expireWatch(watchSecond)
     readonly property bool watching_replay: typeof game !== "undefined" && game.setup.replay.active
     readonly property var network_session: typeof game !== "undefined" ? game.setup.multiplayer : null
     readonly property string network_phase: network_session ? network_session.state.phase : "idle"
@@ -241,25 +246,13 @@ ApplicationWindow {
         return stamp === "" ? name : qsTr("%1 · %2").arg(name).arg(stamp);
     }
 
-    property bool load_ended_the_match: false
-
     function push_simulation_suspended() {
         gameViewItem.set_paused(mainWindow.simulation_suspended);
     }
 
     function start_load(slot_name) {
-        if (typeof game === 'undefined' || !game.saves.load_from_slot)
-            return;
-        mainWindow.load_ended_the_match = false;
-        game.saves.load_from_slot(slot_name);
-        if (mainWindow.load_ended_the_match)
-            return;
-        load_game_panel.visible = false;
-        mainWindow.menu_visible = false;
-        mainWindow.game_started = true;
-        mainWindow.game_paused = false;
-        mainWindow.push_simulation_suspended();
-        gameViewItem.forceActiveFocus();
+        if (typeof game !== 'undefined' && game.saves && game.saves.load_from_slot)
+            game.saves.load_from_slot(slot_name);
     }
 
     function request_quickload() {
@@ -475,6 +468,9 @@ ApplicationWindow {
         onHelp_requested: mainWindow.open_help(false)
         onCamera_settings_requested: mainWindow.show_view("settings")
         onRetry_requested: mainWindow.restart_current_match()
+        onCheckpoint_requested: function (slot_name) {
+            mainWindow.start_load(slot_name);
+        }
         left_overlay_right: tutorial_overlay.visible ? Math.round(tutorial_overlay.x + tutorial_overlay.width + Design.Metrics.space8) : 0
     }
 
@@ -583,15 +579,6 @@ ApplicationWindow {
         is_loading: (typeof game !== 'undefined') ? game.is_loading : false
         progress: (typeof game !== 'undefined') ? game.loading_progress : 0
         stage_text: (typeof game !== 'undefined') ? game.loading_stage_text : qsTr("Loading...")
-
-        Connections {
-            function onIs_loading_changed() {
-                if (!game.is_loading)
-                    load_screen.complete_loading();
-            }
-
-            target: game
-        }
     }
 
     MainMenu {
@@ -1265,6 +1252,14 @@ ApplicationWindow {
     }
 
     Connections {
+        function onLoad_succeeded() {
+            load_game_panel.visible = false;
+            mainWindow.menu_visible = false;
+            mainWindow.game_started = true;
+            mainWindow.game_paused = false;
+            mainWindow.push_simulation_suspended();
+            gameViewItem.forceActiveFocus();
+        }
         function onSave_slots_changed() {
             mainWindow.refresh_continue_slot();
         }
@@ -1274,7 +1269,6 @@ ApplicationWindow {
 
     Connections {
         function onMatch_ended() {
-            mainWindow.load_ended_the_match = true;
             mainWindow.game_started = false;
             mainWindow.game_paused = false;
             save_game_panel.visible = false;
@@ -1427,6 +1421,7 @@ ApplicationWindow {
                 return;
             Design.Notifications.push(headline ? "urgent" : "info", text, {
                     "channel": "mission-announcement:" + text,
+                    "watchSecond": mainWindow.watchSecond,
                     "icon": Design.Icons.objective
                 });
         }

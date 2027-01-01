@@ -8,6 +8,7 @@
 #include "game/core/component_core.h"
 #include "game/mission/mission_haunting.h"
 #include "game/systems/combat_system/damage_application.h"
+#include "game/systems/undead_awakening_system.h"
 #include "tests/core/campaign_playthrough_harness.h"
 
 namespace {
@@ -133,6 +134,62 @@ TEST_F(MissionHauntingTest, HeIsDrivenOffTwiceAndLiesStillTheThirdTime) {
   EXPECT_EQ(m_mission.outcome(), outcome) << "he decides nothing but the night";
 }
 
+TEST_F(MissionHauntingTest, TheArmyCanWoundHimButOnlyFabiusCanFinishHim) {
+  using Game::Systems::Combat::apply_unit_damage;
+  commander<CommanderComponent>()->fpv_controlled = false;
+  EXPECT_EQ(m_haunting.advance(1.0F).announcement, m_definition.arrives);
+  ASSERT_NE(caller(), nullptr);
+  auto* body = m_mission.world().get_entity(caller_id());
+  auto const hit = [&](EntityID by) {
+    return apply_unit_damage(&m_mission.world(), body, 100, by, {});
+  };
+  caller()->health = 4;
+  EXPECT_EQ(hit(m_mission.army().front()).new_health, 1);
+  EXPECT_EQ(hit(m_mission.army().front()).applied_damage, 0);
+  EXPECT_TRUE(hit(m_mission.commander().front()).killed);
+  auto const update = m_haunting.advance(0.1F);
+  EXPECT_EQ(update.gold, m_definition.gold);
+  EXPECT_EQ(update.announcement, m_definition.ends);
+  EXPECT_EQ(m_haunting.advance(1.0F).gold, 0);
+}
+
+TEST_F(MissionHauntingTest, OnlyOneRecallOfTheDragonsFallenGuardEvenAcrossASave) {
+  auto& world = m_mission.world();
+  auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>();
+  ASSERT_NE(undead, nullptr);
+  auto const shrine = QStringLiteral("shrine_sentinels");
+  auto const spot = undead->shrine_world_position(shrine);
+  auto* at = commander<TransformComponent>();
+  at->position.x = spot.x();
+  at->position.z = spot.z();
+  undead->update(&world, 0.1F);
+  for (auto [id, unit] : world.view<UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == m_definition.owner_id &&
+        Game::Units::is_combatant_spawn(unit.spawn_type)) {
+      unit.health = 0;
+    }
+  }
+  undead->update(&world, 0.1F);
+  undead->update(&world, 9.0F);
+  ASSERT_EQ(undead->dragon_shrine(world, m_definition.owner_id), shrine);
+
+  // The dragon summons him early, even while the player is issuing orders.
+  commander<CommanderComponent>()->fpv_controlled = false;
+  (void)m_haunting.advance(0.1F);
+  ASSERT_NE(caller(), nullptr);
+  (void)m_haunting.advance(4.0F);
+  auto const saved = m_haunting.serialize();
+  EXPECT_DOUBLE_EQ(saved["recall_clock"].toDouble(), 6.0);
+  int const before = dead_companies();
+  m_haunting.restore(saved);
+  (void)m_haunting.advance(6.1F);
+  EXPECT_EQ(dead_companies(), before + 2);
+  m_haunting.restore(m_haunting.serialize());
+  (void)m_haunting.advance(12.0F);
+  EXPECT_EQ(dead_companies(), before + 2);
+}
+
 TEST_F(MissionHauntingTest, ANameCalledRisesUnlessTheCommanderReachesTheBody) {
   play(2.0F);
   lose_a_man();
@@ -157,9 +214,22 @@ TEST_F(MissionHauntingTest, ANameCalledRisesUnlessTheCommanderReachesTheBody) {
   EXPECT_EQ(loaded.status(), m_haunting.status());
 
   int const before = dead_companies();
+  commander<CommanderComponent>()->fpv_controlled = false;
   play(3.5F, stand_off);
   EXPECT_EQ(heard(m_definition.answers), 1);
   EXPECT_GE(dead_companies(), before + 1);
+  bool found = false;
+  for (auto [id, unit, look] :
+       m_mission.world().view<const UnitComponent, const RenderableComponent>()) {
+    (void)id;
+    if (unit.owner_id == m_definition.owner_id &&
+        look.uniform_owner_id == Playthrough::k_local_owner) {
+      EXPECT_TRUE(
+          look.renderer_id.starts_with("troops/iron_sepulcher/skeleton_legionary"));
+      found = true;
+    }
+  }
+  EXPECT_TRUE(found);
 
   loaded.restore(saved);
   auto const grave = loaded.status().front().toMap();

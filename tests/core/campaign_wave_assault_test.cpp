@@ -9,6 +9,7 @@
 #include "app/session/skirmish_loader.h"
 #include "core/component_commander.h"
 #include "core/component_gameplay.h"
+#include "core/event_manager.h"
 #include "core/world.h"
 #include "game/audio/cue_ids.h"
 #include "game/map/campaign_definition.h"
@@ -20,11 +21,15 @@
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_director.h"
 #include "game/mission/mission_waves.h"
+#include "game/save/entity_codec.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/iron_dragon_breath.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
+#include "game/systems/healing_beam_system.h"
 #include "game/systems/match_snapshot.h"
+#include "game/systems/movement/movement_system.h"
+#include "game/systems/movement/route_follow_system_gate.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
@@ -428,6 +433,78 @@ TEST_F(CampaignWaveAssaultTest, EveryCampaignForceLoadsWithExactlyOneCommander) 
   }
 }
 
+TEST(SepulcherCombatTest, EachRisingLeavesWalkersBehindThePack) {
+  using Engine::Core::BridgeRush;
+  EXPECT_EQ(BridgeRush::runner_count(1, 6), 0);
+  EXPECT_EQ(BridgeRush::runner_count(2, 9), 2);
+  EXPECT_EQ(BridgeRush::runner_count(3, 12), 4);
+  EXPECT_EQ(BridgeRush::runner_count(4, 18), 8);
+  EXPECT_EQ(BridgeRush::runner_count(12, 36), 16);
+}
+
+TEST(SepulcherCombatTest, FirstRunnerOnTheBridgeSignalsOneRushForThePack) {
+  using namespace Engine::Core;
+  using Game::Systems::classify_movement_gate;
+  using Game::Systems::formation_navigation_speed;
+  using Game::Systems::MovementGate;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope(session);
+  auto& world = session.world();
+  Game::Map::MapDefinition map;
+  map.bridges.push_back({QVector3D(0, 0, -6), QVector3D(0, 0, 6)});
+  session.terrain().initialize(map);
+
+  std::vector<Game::Mission::PendingMissionWave> waves(4);
+  for (int i = 0; i < 4; ++i) {
+    auto& wave = waves[static_cast<std::size_t>(i)];
+    wave.ai_id = QStringLiteral("the_risen_barrows");
+    wave.phase_index = i + 1;
+    wave.owner_id = 2;
+  }
+  auto spawn = [&](float z, bool waiting) {
+    auto const id = world.create_entity()->get_id();
+    auto* unit = world.emplace<UnitComponent>(id, 100, 100, 2.0F);
+    unit->spawn_type = Game::Units::SpawnType::SkeletonSwordsman;
+    unit->owner_id = 2;
+    world.emplace<TransformComponent>(id, 0.0F, 0.0F, z);
+    world.emplace<UndeadComponent>(id)->bridge_rush.waiting = waiting;
+    world.emplace<MovementComponent>(id);
+    return id;
+  };
+  const auto lead = spawn(-12.0F, true);
+  const auto second = spawn(-14.0F, true);
+  const auto walker = spawn(0.0F, false);
+  Game::Mission::MissionWaveDirector director;
+  director.bind(&waves, &world);
+  director.note_spawned(1, {lead, second, walker});
+  auto const cue = QString::fromLatin1(Game::Audio::Cue::k_alert_undead_awakening);
+  EXPECT_FALSE(director.advance(&session.terrain()).audio_cues.contains(cue));
+
+  world.try_get<TransformComponent>(lead)->position.z = 0.0F;
+  EXPECT_EQ(director.advance(&session.terrain()).audio_cues.count(cue), 1);
+  EXPECT_FALSE(director.advance(&session.terrain()).audio_cues.contains(cue));
+  auto* runner = world.get_entity(lead);
+  EXPECT_EQ(classify_movement_gate(*runner), MovementGate::RushWindup);
+  EXPECT_EQ(classify_movement_gate(*world.get_entity(second)),
+            MovementGate::RushWindup);
+  EXPECT_EQ(classify_movement_gate(*world.get_entity(walker)),
+            MovementGate::RouteFollowing);
+
+  Game::Systems::MovementSystem motor;
+  world.try_get<MovementComponent>(lead)->set_manual_velocity(0.0F, 2.0F);
+  motor.update(&world, 1.5F);
+  EXPECT_FLOAT_EQ(world.try_get<MovementComponent>(lead)->get_vz(), 0.0F);
+  EXPECT_EQ(classify_movement_gate(*runner), MovementGate::RouteFollowing);
+  const auto speed = [&] {
+    return formation_navigation_speed(
+        *runner, *world.try_get<UnitComponent>(lead), nullptr);
+  };
+  EXPECT_FLOAT_EQ(speed(), 3.4F);
+  motor.update(&world, 7.5F);
+  EXPECT_FLOAT_EQ(speed(), 2.0F);
+  EXPECT_FALSE(director.advance(&session.terrain()).audio_cues.contains(cue));
+}
+
 TEST(SepulcherCombatTest, PriestRaisesNearbySkeletonsOnceAndKeepsTheWaveSize) {
   using namespace Engine::Core;
   using Game::Units::SpawnType;
@@ -470,8 +547,28 @@ TEST(SepulcherCombatTest, PriestRaisesNearbySkeletonsOnceAndKeepsTheWaveSize) {
   fall(nearby);
   fall(next);
 
-  Game::Mission::raise_fallen_undead(world, wave, 10.0F);
+  world.add_system(std::make_unique<Game::Systems::HealingBeamSystem>());
+  auto const* beams = world.get_system<Game::Systems::HealingBeamSystem>();
+  ASSERT_NE(beams, nullptr);
+  int warnings = 0;
+  ScopedEventSubscription<AudioCueEvent> warning([&](const AudioCueEvent& cue) {
+    if (cue.cue_id == Game::Audio::Cue::k_combat_spell_cast && cue.positioned) {
+      ++warnings;
+    }
+  });
+
   auto const& ids = wave.spawned_entity_ids;
+  Game::Mission::raise_fallen_undead(world, wave, 10.0F);
+  ASSERT_EQ(ids[3], nearby);
+  ASSERT_EQ(beams->get_beam_count(), 1U);
+  EXPECT_FLOAT_EQ(beams->get_beams().front()->get_end().x(), 3.0F);
+  EXPECT_FLOAT_EQ(beams->get_beams().front()->get_duration(), 2.0F);
+  EXPECT_EQ(warnings, 1);
+  Game::Mission::raise_fallen_undead(world, wave, 11.99F);
+  EXPECT_EQ(ids[3], nearby);
+  Game::Mission::raise_fallen_undead(world, wave, 12.0F);
+  EXPECT_EQ(warnings, 1);
+  EXPECT_EQ(beams->get_beam_count(), 1U);
   ASSERT_EQ(ids.size(), 5U);
   EXPECT_EQ(ids[1], far);
   EXPECT_EQ(ids[2], dragon);
@@ -485,16 +582,74 @@ TEST(SepulcherCombatTest, PriestRaisesNearbySkeletonsOnceAndKeepsTheWaveSize) {
   EXPECT_EQ(world.try_get<AssaultWaveComponent>(raised)->wave_phase, wave.phase_index);
   EXPECT_TRUE(world.has<PendingRemovalComponent>(nearby));
   fall(raised);
-  Game::Mission::raise_fallen_undead(world, wave, 18.0F);
+  Game::Mission::raise_fallen_undead(world, wave, 20.99F);
+  EXPECT_EQ(warnings, 1);
+  Game::Mission::raise_fallen_undead(world, wave, 21.0F);
+  EXPECT_EQ(warnings, 2);
   EXPECT_EQ(ids[4], next);
-  Game::Mission::raise_fallen_undead(world, wave, 19.0F);
+  Game::Mission::raise_fallen_undead(world, wave, 23.0F);
   EXPECT_EQ(ids[3], raised);
   EXPECT_NE(ids[4], next);
 
-  fall(priest);
   world.try_get<TransformComponent>(far)->position.x = 2.0F;
-  Game::Mission::raise_fallen_undead(world, wave, 29.0F);
+  Game::Mission::raise_fallen_undead(world, wave, 32.0F);
+  ASSERT_EQ(warnings, 3);
+  fall(priest);
+  Game::Mission::raise_fallen_undead(world, wave, 34.0F);
   EXPECT_EQ(ids[1], far);
+  EXPECT_FALSE(world.has<PendingRemovalComponent>(far));
+}
+
+TEST(SepulcherCombatTest, AnotherPriestCannotInheritAnInterruptedCast) {
+  using namespace Engine::Core;
+  using Game::Units::SpawnType;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope(session);
+  auto& world = session.world();
+  Game::Mission::PendingMissionWave wave;
+  wave.ai_id = QStringLiteral("the_risen_barrows");
+  wave.owner_id = 2;
+  const auto priest = SpawnType::GravePriest;
+  for (auto type : {priest, priest, SpawnType::SkeletonSwordsman}) {
+    auto const id = world.create_entity()->get_id();
+    auto* unit = world.emplace<UnitComponent>(id, 100, 100);
+    unit->spawn_type = type;
+    unit->owner_id = wave.owner_id;
+    world.emplace<TransformComponent>(id);
+    world.emplace<UndeadComponent>(id);
+    if (type == priest) {
+      world.emplace<HealerComponent>(id)->healing_range = 9.0F;
+    } else {
+      unit->health = 0;
+      world.emplace<DeathAnimationComponent>(id)->state = DeathSequenceState::DeadHold;
+    }
+    wave.spawned_entity_ids.push_back(id);
+  }
+
+  auto const first = wave.spawned_entity_ids[0];
+  auto const second = wave.spawned_entity_ids[1];
+  auto const body = wave.spawned_entity_ids[2];
+  Game::Mission::raise_fallen_undead(world, wave, 10.0F);
+  EXPECT_EQ(world.try_get<UndeadComponent>(first)->raising_target, body);
+  EXPECT_EQ(world.try_get<UndeadComponent>(second)->raising_target, NULL_ENTITY);
+  world.try_get<UnitComponent>(first)->health = 0;
+  Game::Mission::raise_fallen_undead(world, wave, 11.0F);
+  EXPECT_EQ(world.try_get<UndeadComponent>(first)->raising_target, NULL_ENTITY);
+  EXPECT_EQ(world.try_get<UndeadComponent>(second)->raising_target, body);
+
+  QJsonObject saved;
+  EntityCodec::write_status(world.get_entity(second), saved);
+  world.remove<UndeadComponent>(second);
+  EntityCodec::read_status(world.get_entity(second), saved);
+  auto const* caster = world.try_get<UndeadComponent>(second);
+  ASSERT_NE(caster, nullptr);
+  EXPECT_EQ(caster->raising_target, body);
+  EXPECT_FLOAT_EQ(caster->next_raising_at, 13.0F);
+  // A normal save omits the body. The missing target must cancel the cast.
+  world.destroy_entity(body);
+  Game::Mission::raise_fallen_undead(world, wave, 11.5F);
+  EXPECT_EQ(world.try_get<UndeadComponent>(second)->raising_target, NULL_ENTITY);
+  EXPECT_FLOAT_EQ(world.try_get<UndeadComponent>(second)->next_raising_at, 0.0F);
 }
 
 TEST(SepulcherCombatTest, WardenMarksOnePointAndChangesPhaseOnlyOnInhale) {

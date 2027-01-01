@@ -12,8 +12,10 @@
 #include <vector>
 
 #include "game/map/biome_settings.h"
+#include "game/map/bridge_geometry.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_erosion.h"
+#include "game/map/terrain_features.h"
 #include "game/map/terrain_noise.h"
 #include "game/map/terrain_service.h"
 #include "render/frame/frame_submitter.h"
@@ -196,6 +198,17 @@ auto sample_boundary_mountain(float world_x,
                               const BoundaryMountainConfig& config)
     -> BoundaryMountainSample {
   const float tile = config.tile_size;
+  // At a sea edge the drawn lake continues beyond the playable grid. Keep the
+  // backdrop below its troughs instead of growing foothills through the water.
+  if (config.height_map != nullptr) {
+    const auto& lakes = config.height_map->get_lakes();
+    const float padding = Game::Map::drawn_lake_padding(tile);
+    for (const auto& lake : lakes) {
+      if (Game::Map::point_in_lake(lake, world_x, world_z, padding)) {
+        return {.height = lake.center.y() - Game::Map::k_lake_bed_depth, .foot = 1.0F};
+      }
+    }
+  }
   const float distance = distance_outside_map(world_x, world_z, config);
   const float seam = smoothstep(0.0F, tile * 0.9F, distance);
 
@@ -447,7 +460,6 @@ void MapBoundaryFogRenderer::submit(FrameSubmitter& renderer,
   cmd.params = build_boundary_mountain_params(world().terrain_or_empty(), m_tile_size);
   cmd.visibility = renderer.visibility_mask();
   cmd.sort_key = 0x0080U;
-  cmd.depth_write = true;
   cmd.horizon_dressing = true;
   renderer.terrain_surface(cmd);
 }

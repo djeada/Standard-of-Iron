@@ -1,6 +1,7 @@
 #include <QDebug>
 #include <QImage>
 
+#include <exception>
 #include <optional>
 #include <utility>
 
@@ -21,6 +22,7 @@
 #include "app/viewmodels/commander_view_model.h"
 #include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/minimap_view_model.h"
+#include "app/viewmodels/save_slots_view_model.h"
 #include "app/world/battle_stats.h"
 #include "game/audio/audio_cues.h"
 #include "game/mission/campaign_manager.h"
@@ -96,14 +98,20 @@ void GameEngine::load_game_from_slot(const QString& slot_name) {
     set_error(tr("Load: not initialized"));
     return;
   }
+  if (networked_match()) {
+    set_error(tr("A multiplayer match cannot load a save."));
+    return;
+  }
+  if (m_loading_overlay.active() || m_save_slots_view_model->save_in_progress()) {
+    set_error(tr("Wait for the current save or load to finish."));
+    return;
+  }
 
   const WorldFreeze world_freeze(*this);
   if (!world_freeze.acquired()) {
     set_error(world_freeze_refused_message());
     return;
   }
-  drop_multiplayer_match();
-
   if (!m_runtime.initialized) {
     ensure_initialized();
   }
@@ -112,34 +120,43 @@ void GameEngine::load_game_from_slot(const QString& slot_name) {
     return;
   }
 
+  clear_error();
+  try {
+    Game::Systems::RuntimeSnapshot runtime_snapshot;
+    const auto effects = App::Core::SaveLoadCoordinator::load_from_slot(
+        load_request(slot_name, runtime_snapshot));
+    if (!effects.success) {
+      if (effects.world_discarded) {
+        end_match_after_failed_load();
+      }
+      set_error(effects.error);
+      return;
+    }
+    finish_successful_load(effects);
+  } catch (const std::exception& error) {
+    // Restoring the mission or renderer can still fail after the world swap.
+    if (m_loading_overlay.active()) {
+      end_match_after_failed_load();
+    }
+    set_error(tr("Could not restore the saved battle: %1")
+                  .arg(QString::fromUtf8(error.what())));
+    return;
+  }
+  emit m_save_slots_view_model->load_succeeded();
+}
+
+void GameEngine::begin_load_transition() {
+  // Only called after staging succeeds, while the old world is still intact.
+  m_loading_overlay.begin();
+  drop_multiplayer_match();
   if (m_commander_view_model->active()) {
     m_commander_view_model->leave_commander_mode();
   }
 
   reset_preload_interaction_state();
-  begin_load_transition();
-
-  Game::Systems::RuntimeSnapshot runtime_snapshot = to_runtime_snapshot();
-  const App::Core::LoadFromSlotEffects effects =
-      App::Core::SaveLoadCoordinator::load_from_slot(
-          load_request(slot_name, runtime_snapshot));
-  if (!effects.success) {
-    fail_loading(effects.error);
-    if (effects.world_discarded) {
-      end_match_after_failed_load();
-    }
-    return;
-  }
-  finish_successful_load(effects);
-}
-
-void GameEngine::begin_load_transition() {
   reset_mission_runtime_state();
-  if (m_battle_stats->reset()) {
-    emit enemy_troops_defeated_changed();
-  }
+  reset_match_outcome();
 
-  m_loading_overlay.begin();
   m_loading_progress_tracker->start_loading();
   LoadingTips::instance()->set_preferred_tags({});
   emit is_loading_changed();
@@ -158,10 +175,15 @@ void GameEngine::finish_successful_load(const App::Core::LoadFromSlotEffects& ef
     set_error(effects.warning);
   }
   restore_environment_after_load();
+  if (m_input_handler) {
+    m_input_handler->set_spectator_mode(m_level.is_spectator_mode);
+  }
+  emit spectator_mode_changed();
   m_commander_view_model->restore_view_state(effects.commander_view_state);
   if (!effects.commander_view_state.value("active").isBool()) {
     apply_mission_starting_control();
   }
+  m_saves->restore_checkpoint();
   emit victory_state_changed();
   release_loading_overlay_after_load();
 
@@ -174,6 +196,9 @@ void GameEngine::finish_successful_load(const App::Core::LoadFromSlotEffects& ef
 auto GameEngine::load_request(const QString& slot_name,
                               Game::Systems::RuntimeSnapshot& runtime_snapshot)
     -> App::Core::LoadFromSlotContext {
+  // Saves store the RTS camera even when the previous battle is in commander mode.
+  auto scene = scene_context();
+  scene.active_camera = m_rts_camera.get();
   return {.world = *m_world,
           .save_load_service = *m_save_load_service,
           .slot = slot_name,
@@ -186,10 +211,11 @@ auto GameEngine::load_request(const QString& slot_name,
               [this](const Game::Systems::RuntimeSnapshot& snapshot) {
                 apply_runtime_snapshot(snapshot);
               },
-          .selected_player_id = m_selected_player_id,
-          .scene = scene_context(),
+          .before_world_replace = [this]() { begin_load_transition(); },
+          .scene = std::move(scene),
           .entity_cache = m_entity_cache,
           .audio_coordinator = &m_audio->coordinator(),
+          .progress_tracker = m_loading_progress_tracker.get(),
           .configure_victory = [this]() { m_mission->configure_victory(); },
           .emit_troop_count_changed = [this]() { emit troop_count_changed(); },
           .restore_match =
@@ -208,8 +234,10 @@ void GameEngine::restore_environment_after_load() {
     m_camera_controller->sync_map_bounds();
   }
 
-  m_audio->coordinator().apply_mission_ambience(
-      m_mission->current_definition(), m_level.map_path, m_client.local_owner_id);
+  m_audio->coordinator().apply_mission_ambience(m_mission->current_definition(),
+                                                m_level.map_path,
+                                                m_client.local_owner_id,
+                                                m_mission->runtime.waves().status());
 }
 
 void GameEngine::release_loading_overlay_after_load() {
@@ -237,6 +265,7 @@ auto GameEngine::to_runtime_snapshot() const -> Game::Systems::RuntimeSnapshot {
 
 void GameEngine::apply_runtime_snapshot(
     const Game::Systems::RuntimeSnapshot& snapshot) {
+  const int previous_player = m_selected_player_id;
   bool follow_selection = m_camera_view_model->following_selection();
   auto cursor_mode = m_cursor_manager->mode();
   App::Core::SaveLoadCoordinator::apply_runtime_snapshot(
@@ -253,6 +282,9 @@ void GameEngine::apply_runtime_snapshot(
   m_runtime.time_scale = App::Core::GameSpeed::sanitize(m_runtime.time_scale);
   emit time_scale_changed();
   set_cursor_mode(cursor_mode);
+  if (m_selected_player_id != previous_player) {
+    emit selected_player_id_changed();
+  }
   sync_selected_player_state();
 }
 

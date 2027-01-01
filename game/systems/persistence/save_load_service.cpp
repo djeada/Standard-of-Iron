@@ -5,8 +5,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QJsonArray>
-#include <QJsonParseError>
 #include <QSaveFile>
 #include <QThread>
 
@@ -267,7 +265,7 @@ void SaveLoadService::run_write_job(SaveStorage& storage, const Job& job) {
   try {
     if (is_cancelled(job.id)) {
       cancelled = true;
-    } else {
+    } else if (Save::validate_world(job.request.world, job.request.metadata, &error)) {
       report(15, tr("Serializing world"));
       const QByteArray world_bytes = job.request.world.toJson(QJsonDocument::Compact);
 
@@ -300,7 +298,7 @@ void SaveLoadService::run_write_job(SaveStorage& storage, const Job& job) {
 
         if (is_cancelled(job.id)) {
           cancelled = true;
-        } else {
+        } else if (Save::verify_blob(record.world, &error)) {
           report(75, tr("Writing"));
           success = storage.write_slot(record, &error);
           if (success && job.request.autosave_retention > 0) {
@@ -337,9 +335,11 @@ void SaveLoadService::run_write_job(SaveStorage& storage, const Job& job) {
   }
 }
 
-auto SaveLoadService::load_game_from_slot(Engine::Core::World& world,
-                                          const QString& slot_name,
-                                          bool* out_world_discarded) -> bool {
+auto SaveLoadService::load_game_from_slot(
+    Engine::Core::World& world,
+    const QString& slot_name,
+    bool* out_world_discarded,
+    const std::function<void()>& before_world_replace) -> bool {
   qInfo() << "Loading game from slot:" << slot_name;
   if (out_world_discarded != nullptr) {
     *out_world_discarded = false;
@@ -365,31 +365,9 @@ auto SaveLoadService::load_game_from_slot(Engine::Core::World& world,
       return false;
     }
 
-    QByteArray world_bytes;
-    if (!Save::unpack(record.world, world_bytes, &error)) {
-      const QString message =
-          tr("Save slot '%1' is corrupted: %2").arg(slot_name, error);
-      set_last_error(message);
-      qWarning() << message;
-      return false;
-    }
-
-    QJsonParseError parse_error{};
-    const QJsonDocument doc = QJsonDocument::fromJson(world_bytes, &parse_error);
-    if (parse_error.error != QJsonParseError::NoError || !doc.isObject()) {
-      const QString message = tr("Save slot '%1' is corrupted: %2")
-                                  .arg(slot_name, parse_error.errorString());
-      set_last_error(message);
-      qWarning() << message;
-      return false;
-    }
-
-    if (!doc.object().value(QStringLiteral("entities")).isArray()) {
-      const QString message =
-          tr("Save slot '%1' does not contain a battlefield and was not loaded.")
-              .arg(slot_name);
-      set_last_error(message);
-      qWarning() << message;
+    QJsonDocument doc;
+    if (!Save::decode_world(record, doc, &error)) {
+      set_last_error(tr("Save slot '%1' is corrupted: %2").arg(slot_name, error));
       return false;
     }
 
@@ -428,6 +406,9 @@ auto SaveLoadService::load_game_from_slot(Engine::Core::World& world,
 
     if (out_world_discarded != nullptr) {
       *out_world_discarded = true;
+    }
+    if (before_world_replace) {
+      before_world_replace();
     }
     world.clear();
     Game::Session::session_for(world).terrain().clear();
@@ -578,7 +559,8 @@ auto SaveLoadService::export_slot(const QString& slot_name,
     return false;
   }
 
-  if (!Save::verify_blob(record.world, out_error)) {
+  QJsonDocument document;
+  if (!Save::decode_world(record, document, out_error)) {
     return false;
   }
 
@@ -622,6 +604,12 @@ auto SaveLoadService::import_package(const QString& file_path,
     return false;
   }
 
+  if (file.size() > Save::k_max_package_size) {
+    if (out_error != nullptr) {
+      *out_error = tr("Save file exceeds the supported package size.");
+    }
+    return false;
+  }
   Save::Record record;
   if (!Save::decode_package(file.readAll(), record, out_error)) {
     return false;
@@ -645,6 +633,11 @@ auto SaveLoadService::import_package(const QString& file_path,
     return false;
   }
 
+  QJsonDocument document;
+  if (!Save::decode_world(record, document, out_error)) {
+    return false;
+  }
+
   QString base = Save::sanitize_file_stem(record.slot_name);
   if (base.isEmpty()) {
     base = Save::sanitize_file_stem(QFileInfo(file_path).completeBaseName());
@@ -658,7 +651,8 @@ auto SaveLoadService::import_package(const QString& file_path,
   QString slot_name = base;
   int suffix = 2;
   while (m_storage->slot_exists(slot_name)) {
-    slot_name = QStringLiteral("%1_%2").arg(base).arg(suffix++);
+    const QString ending = QStringLiteral("_%1").arg(suffix++);
+    slot_name = base.left(Save::k_max_slot_name_length - ending.size()) + ending;
   }
 
   record.slot_name = slot_name;
@@ -742,6 +736,22 @@ auto SaveLoadService::get_mission_progress(const QString& mission_id,
     return {};
   }
   return m_storage->get_mission_progress(mission_id, out_error);
+}
+
+auto SaveLoadService::record_endless_run(const QString& mission_id,
+                                         int waves_held,
+                                         QString* out_error) -> bool {
+  if (!m_storage) {
+    if (out_error != nullptr) {
+      *out_error = tr("Save storage unavailable");
+    }
+    return false;
+  }
+  return m_storage->record_endless_run(mission_id, waves_held, out_error);
+}
+
+auto SaveLoadService::best_endless_run(const QString& mission_id) const -> int {
+  return m_storage ? m_storage->best_endless_run(mission_id) : 0;
 }
 
 auto SaveLoadService::get_campaign_mission_progress(

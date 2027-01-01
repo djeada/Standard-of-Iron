@@ -74,7 +74,6 @@ void register_barracks_renderer(Render::GL::EntityRendererRegistry& registry) {
       BarracksRendererConfig{.nation_slug = "carthage",
                              .dress = &Dress::carthage_style(),
                              .palette = &carthage_town_palette,
-                             .selection = BuildingSelectionStyle{2.4F, 2.0F},
                              .standard = {.pole_base = {-1.70F, 0.0F, 1.34F},
                                           .pole_height = 2.9F,
                                           .banner_width = 0.80F,

@@ -320,12 +320,11 @@ const std::array<TorchMount, 4> k_torches{{
 
 void register_stables(EntityRendererRegistry& registry, std::string_view nation_slug) {
   auto history = std::make_shared<HerdHistory>();
-  const BuildingSelectionStyle selection{k_selection_scale.x(), k_selection_scale.z()};
   register_building_renderer(
       registry,
       nation_slug,
       "elephant_stables",
-      [history, selection, set = static_cast<const BuildingArchetypeSet*>(nullptr)](
+      [history, set = static_cast<const BuildingArchetypeSet*>(nullptr)](
           const DrawContext& ctx,
           const EntityPresentation& presentation,
           ISubmitter& out) mutable {
@@ -365,7 +364,6 @@ void register_stables(EntityRendererRegistry& registry, std::string_view nation_
         submit_stables_elephants(ctx, out, state, herd);
         submit_ambient_people(
             ctx, out, true, k_stable_hands, k_surfaces, "elephant_stables");
-        draw_building_selection_overlay(out, ctx, selection);
       });
 }
 

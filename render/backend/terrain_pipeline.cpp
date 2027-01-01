@@ -6,9 +6,13 @@
 #include <qopenglext.h>
 #include <qvectornd.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
+#include <ranges>
 #include <span>
 
 #include "render/gl/gl_resource_tracking.h"
@@ -33,12 +37,16 @@ auto TerrainPipeline::initialize() -> bool {
   m_grass_shader = m_shader_cache->get("grass_instanced");
   m_terrain_shader = m_shader_cache->get("terrain_chunk");
   m_terrain_baked_shader = m_shader_cache->get("terrain_chunk_baked");
+  m_depth_shader = m_shader_cache->get("terrain_depth");
 
   if (m_grass_shader == nullptr) {
     qWarning() << "TerrainPipeline: Failed to load grass_instanced shader";
   }
   if (m_terrain_shader == nullptr) {
     qWarning() << "TerrainPipeline: Failed to load basic (terrain) shader";
+  }
+  if (m_depth_shader == nullptr) {
+    qWarning() << "TerrainPipeline: Failed to load terrain_depth shader";
   }
 
   initialize_grass_geometry();
@@ -53,6 +61,7 @@ void TerrainPipeline::shutdown() {
   m_grass_shader = nullptr;
   m_terrain_shader = nullptr;
   m_terrain_baked_shader = nullptr;
+  m_depth_shader = nullptr;
 }
 
 void TerrainPipeline::sync_noise_atlas(const TerrainNoiseRequest& request) {
@@ -83,7 +92,7 @@ void TerrainPipeline::cache_uniforms() {
 
 auto TerrainPipeline::is_initialized() const -> bool {
   return m_grass_shader != nullptr && m_terrain_shader != nullptr &&
-         m_grass_vao.valid();
+         m_depth_shader != nullptr && m_grass_vao.valid();
 }
 
 void TerrainPipeline::cache_grass_uniforms() {
@@ -139,9 +148,20 @@ void TerrainPipeline::FarmFieldUniforms::set(GL::Shader& shader,
   }
 }
 
+void TerrainPipeline::TerrainShapeUniforms::find_in(GL::Shader& shader) {
+  mvp = shader.uniform_handle("u_mvp");
+  model = shader.uniform_handle("u_model");
+  noise_offset = shader.uniform_handle("u_noise_offset");
+  height_noise_strength = shader.uniform_handle("u_height_noise_strength");
+  height_noise_frequency = shader.uniform_handle("u_height_noise_frequency");
+}
+
 void TerrainPipeline::cache_terrain_uniforms() {
   cache_terrain_uniforms(m_terrain_shader, m_terrain_uniforms, false);
   cache_terrain_uniforms(m_terrain_baked_shader, m_terrain_baked_uniforms, true);
+  if (m_depth_shader != nullptr) {
+    m_depth_uniforms.find_in(*m_depth_shader);
+  }
 }
 
 void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
@@ -155,8 +175,7 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
                         : shader->uniform_handle(name);
   };
 
-  uniforms.mvp = required("u_mvp");
-  uniforms.model = required("u_model");
+  uniforms.shape.find_in(*shader);
   uniforms.ground_type = shader->optional_uniform_handle("u_ground_type");
   uniforms.grass_primary = required("u_grass_primary");
   uniforms.grass_secondary = required("u_grass_secondary");
@@ -165,7 +184,6 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.rock_low = required("u_rock_low");
   uniforms.rock_high = required("u_rock_high");
   uniforms.tint = required("u_tint");
-  uniforms.noise_offset = shader->optional_uniform_handle("u_noise_offset");
   uniforms.tile_size = shader->optional_uniform_handle("u_tile_size");
   uniforms.macro_noise_scale = shader->optional_uniform_handle("u_macro_noise_scale");
   uniforms.detail_noise_scale = shader->optional_uniform_handle("u_detail_noise_scale");
@@ -175,10 +193,6 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.soil_blend_height = shader->optional_uniform_handle("u_soil_blend_height");
   uniforms.soil_blend_sharpness =
       shader->optional_uniform_handle("u_soil_blend_sharpness");
-  uniforms.height_noise_strength =
-      shader->optional_uniform_handle("u_height_noise_strength");
-  uniforms.height_noise_frequency =
-      shader->optional_uniform_handle("u_height_noise_frequency");
   uniforms.ambient_boost = required("u_ambient_boost");
   uniforms.rock_detail_strength =
       shader->optional_uniform_handle("u_rock_detail_strength");
@@ -246,9 +260,11 @@ void TerrainPipeline::initialize_grass_geometry() {
     QVector4D uv;
   };
 
-  GrassVertex blade_vertices[grass_blade_vertex_count];
-
+  // Two corners on every ring of a blade, shared by the segments above and below it.
   constexpr int k_rings = grass_blade_segments + 1;
+  constexpr int k_corners_per_blade = 2 * k_rings;
+  std::array<GrassVertex, grass_blades_per_tuft * k_corners_per_blade> corners;
+  std::array<std::uint16_t, grass_blades_per_tuft * grass_blade_segments * 6> indices{};
   constexpr float k_ring_height[k_rings] = {0.0F, 0.40F, 0.74F, 1.0F};
   constexpr float k_ring_half_width[k_rings] = {0.34F, 0.31F, 0.20F, 0.04F};
   constexpr float k_ring_splay[k_rings] = {0.0F, 0.30F, 1.00F, 2.30F};
@@ -281,16 +297,17 @@ void TerrainPipeline::initialize_grass_geometry() {
       return out;
     };
 
+    const int first_corner = blade * k_corners_per_blade;
+    for (int ring = 0; ring < k_rings; ++ring) {
+      corners[first_corner + 2 * ring] = ring_vertex(ring, -1.0F, 0.0F);
+      corners[first_corner + 2 * ring + 1] = ring_vertex(ring, 1.0F, 1.0F);
+    }
     for (int segment = 0; segment < grass_blade_segments; ++segment) {
-      const int lower = segment;
-      const int upper = segment + 1;
-      const int base_index = (blade * grass_blade_segments + segment) * 6;
-      blade_vertices[base_index + 0] = ring_vertex(lower, -1.0F, 0.0F);
-      blade_vertices[base_index + 1] = ring_vertex(lower, 1.0F, 1.0F);
-      blade_vertices[base_index + 2] = ring_vertex(upper, -1.0F, 0.0F);
-      blade_vertices[base_index + 3] = ring_vertex(upper, -1.0F, 0.0F);
-      blade_vertices[base_index + 4] = ring_vertex(lower, 1.0F, 1.0F);
-      blade_vertices[base_index + 5] = ring_vertex(upper, 1.0F, 1.0F);
+      const int left = first_corner + 2 * segment;
+      std::ranges::transform(
+          std::array{left, left + 1, left + 2, left + 2, left + 1, left + 3},
+          &indices[(blade * grass_blade_segments + segment) * 6],
+          [](int corner) { return static_cast<std::uint16_t>(corner); });
     }
   }
 
@@ -299,11 +316,15 @@ void TerrainPipeline::initialize_grass_geometry() {
 
   m_grass_vertex_buffer = BufferHandle::create();
   gl->glBindBuffer(GL_ARRAY_BUFFER, m_grass_vertex_buffer.id());
+  gl->glBufferData(GL_ARRAY_BUFFER, sizeof(corners), corners.data(), GL_STATIC_DRAW);
+  note_buffer_storage(sizeof(corners), true);
+
+  m_grass_index_buffer = BufferHandle::create();
+  gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_grass_index_buffer.id());
   gl->glBufferData(
-      GL_ARRAY_BUFFER, sizeof(blade_vertices), blade_vertices, GL_STATIC_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(sizeof(blade_vertices)),
-                      blade_vertices != nullptr);
-  m_grass_vertex_count = grass_blade_vertex_count;
+      GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices.data(), GL_STATIC_DRAW);
+  note_buffer_storage(sizeof(indices), true);
+  m_grass_index_count = static_cast<GLsizei>(indices.size());
 
   gl->glEnableVertexAttribArray(position);
   gl->glVertexAttribPointer(position,
@@ -333,9 +354,10 @@ void TerrainPipeline::initialize_grass_geometry() {
 }
 
 void TerrainPipeline::shutdown_grass_geometry() {
+  m_grass_index_buffer.reset();
   m_grass_vertex_buffer.reset();
   m_grass_vao.reset();
-  m_grass_vertex_count = 0;
+  m_grass_index_count = 0;
 }
 
 } // namespace Render::GL::BackendPipelines

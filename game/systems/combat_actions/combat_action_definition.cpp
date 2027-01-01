@@ -128,8 +128,17 @@ auto running_signature(const Engine::Core::RpgCommanderActionComponent* action)
 auto interruption_now(const Engine::Core::RpgCommanderActionComponent* action)
     -> MeleeInterruption {
   auto const* blow = running_blow(action);
-  return blow != nullptr ? melee_interruption_at(*blow, action->normalized_action_time)
-                         : MeleeInterruption{};
+  if (blow == nullptr) {
+    return {};
+  }
+  auto free = melee_interruption_at(*blow, action->normalized_action_time);
+  if (action->turned_aside()) {
+    // Nothing more comes of it. He can cover himself, or get out of the way.
+    free.accepts_guard = true;
+    free.accepts_dodge = true;
+    free.dodge_wait_fraction = 0.0F;
+  }
+  return free;
 }
 
 auto weapon_on_its_way(const Engine::Core::RpgCommanderActionComponent* action)
@@ -141,6 +150,16 @@ auto weapon_on_its_way(const Engine::Core::RpgCommanderActionComponent* action)
   auto const timing = action_timing(*blow);
   return action->normalized_action_time >= timing.strike &&
          action->normalized_action_time < timing.strike_end;
+}
+
+auto is_blow_spent(const Engine::Core::RpgCommanderActionComponent* action) -> bool {
+  auto const* blow = running_blow(action);
+  if (blow == nullptr || !blow->melee_weapon()) {
+    return false;
+  }
+  auto const timing = action_timing(*blow);
+  return action->normalized_action_time >= timing.strike_end &&
+         action->normalized_action_time < timing.exit_safe;
 }
 
 auto drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t {
@@ -275,7 +294,7 @@ auto is_heavy_blow(const CombatActionDefinition& definition) noexcept -> bool {
 }
 
 auto hit_stop_seconds(const CombatActionDefinition& definition) noexcept -> float {
-  constexpr float k_ordinary_blow_seconds = 0.05F;
+  constexpr float k_ordinary_blow_seconds = 0.085F;
   return k_ordinary_blow_seconds * blow_weight(definition);
 }
 

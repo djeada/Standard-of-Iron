@@ -16,9 +16,12 @@ QtObject {
     readonly property real feet: 17
     // How far the tallest figure rises above the wall.
     readonly property real rise: 104
-    // The tallest house, the temple, over the top of its stone.
-    readonly property real building_rise: 176
+    // The room of a figure that stands alone, be it a man, an elephant or a temple.
+    readonly property size alone: Qt.size(150, rise - 8)
     readonly property real map_side: 284
+    // The stones that are laid in rows: an order, and something that can be made.
+    readonly property size order_tile: Qt.size(112, 88)
+    readonly property size offer_tile: Qt.size(128, 128)
 
     readonly property color paint: "#a3202a"
 
@@ -87,13 +90,33 @@ QtObject {
         return "qrc:/assets/ui/wall/rubble_" + style.quarry_of(nation) + ".png";
     }
 
-    // What only one people has. Whoever takes it from them still has theirs.
-    readonly property var only_built_by: ({
+    // The tablet of a great foe: the "tablet" itself, all of its "paint", or its "flakes".
+    function tablet(layer, quarry) {
+        return "qrc:/assets/ui/wall/" + layer + "_" + quarry + ".png";
+    }
+
+    // What there is one picture of: only one people has it, and whoever takes it from them
+    // still has theirs, or it looks the same in everybody's hands.
+    readonly property var pictured_once: ({
+            "commanders/carthage_bow_commander": "carthage",
+            "commanders/carthage_spear_commander": "carthage",
+            "commanders/carthage_sword_commander": "carthage",
+            "commanders/roman_field_commander": "rome",
+            "commanders/roman_legion_organizer": "rome",
+            "commanders/roman_veteran_consul": "rome",
+            "troops/grave_priest": "rome",
+            "troops/skeleton_archer": "rome",
+            "troops/skeleton_swordsman": "rome",
             "troops/elephant": "carthage",
             "buildings/elephant_stables": "carthage",
             "buildings/mercenary_camp": "carthage",
             "buildings/castra": "rome",
-            "buildings/fabrica": "rome"
+            "buildings/fabrica": "rome",
+            "buildings/barricade": "rome",
+            "buildings/spikes": "rome",
+            "buildings/snare_trap": "rome",
+            "buildings/burning_oil": "rome",
+            "buildings/incendiary_barrel": "rome"
         })
 
     // Which figure stands for a kind of troops. A commander is always himself.
@@ -104,7 +127,11 @@ QtObject {
     }
 
     function picture(name, nation, bare) {
-        const side = name.startsWith("goods/") ? "" : "_" + (style.only_built_by[name] || style.builders_of(nation));
+        // Empty jugs have a single pose. Changing the fill and pose in the
+        // same frame can briefly request the unpainted version.
+        if (name === "gear/jug_empty")
+            bare = false;
+        const side = name.startsWith("goods/") ? "" : "_" + (style.pictured_once[name] || style.builders_of(nation));
         return "qrc:/assets/visuals/miniatures/" + name + side + (bare ? "_bare" : "") + ".png";
     }
 }

@@ -10,8 +10,10 @@ add_executable(
     render/gl_deferred_delete_test.cpp
     render/gl_context_lifetime_test.cpp
     render/gl_ownership_leak_test.cpp
+    render/ground_under_roads_test.cpp
     render/creature_frame_test.cpp
     render/creature_pipeline_test.cpp
+    render/kept_colors_test.cpp
     render/gpu_data_test.cpp
     render/building_presentation_test.cpp
     render/entity_presentation_test.cpp
@@ -19,6 +21,8 @@ add_executable(
     render/unit_primitive_convention_test.cpp
     render/frame_stream_test.cpp
     render/packed_pose_test.cpp
+    render/place_table_test.cpp
+    render/prepare_worker_pool_test.cpp
     render/pose_controller_test.cpp
     render/wildlife_action_pose_test.cpp
     render/wildlife_clip_selection_test.cpp
@@ -58,6 +62,7 @@ add_executable(
     render/tenement_test.cpp
     render/market_lot_test.cpp
     render/vessel_model_test.cpp
+    render/vessel_wake_test.cpp
     render/nation_motifs_test.cpp
     render/building_render_common_test.cpp
     render/structure_flames_test.cpp
@@ -77,7 +82,12 @@ add_executable(
     render/creature_mesh_pack_test.cpp
     render/mode_indicator_test.cpp
     render/mode_indicator_placement_test.cpp
-    render/shader_source_test.cpp
+    render/shader_source/shader_test_support.cpp
+    render/shader_source/source_contracts_test.cpp
+    render/shader_source/characters_and_lighting_test.cpp
+    render/shader_source/terrain_and_materials_test.cpp
+    render/shader_source/uniform_blocks_test.cpp
+    render/shader_source/offscreen_rendering_test.cpp
     render/nation_material_palette_test.cpp
     render/visibility_mask_encoder_test.cpp
     render/fog_renderer_test.cpp
@@ -91,6 +101,7 @@ add_executable(
     render/draw_queue_sort_cost_test.cpp
     render/effect_batch_dispatch_test.cpp
     render/blade_trail_test.cpp
+    render/cut_marks_test.cpp
     render/spark_direction_test.cpp
     render/linear_feature_geometry_test.cpp
     render/bridge_water_clearance_test.cpp
@@ -103,6 +114,8 @@ add_executable(
     render/tree_mesh_test.cpp
     render/waterbird_mesh_test.cpp
     render/local_lighting_test.cpp
+    render/rpg_telegraph_test.cpp
+    render/seen_effects_test.cpp
     render/ambient_people_grounding_test.cpp
     render/ambient_reach_test.cpp
     render/street_mood_test.cpp
@@ -137,7 +150,10 @@ add_executable(
     render/rig_dsl/barracks_rig_test.cpp
     render/bpat/bpat_format_test.cpp
     render/bpat/asset_compression_test.cpp
-    render/bpat/bpat_registry_test.cpp
+    render/bpat/bpat_registry/assets_and_palettes_test.cpp
+    render/bpat/bpat_registry/attack_clips_test.cpp
+    render/bpat/bpat_registry/idle_and_hold_test.cpp
+    render/bpat/bpat_registry/mounted_and_sockets_test.cpp
     render/formation_locomotion_state_test.cpp
     render/humanoid/skeleton_test.cpp
     render/humanoid/humanoid_spec_test.cpp
@@ -166,7 +182,24 @@ add_executable(
     render/creature/combat_root_motion_test.cpp
     render/creature/soldier_turn_smoothing_test.cpp
     render/creature/soldier_ground_motion_test.cpp
-    render/creature/humanoid_prepare_test.cpp
+    render/creature/humanoid_prepare/prepare_test_support.cpp
+    render/creature/humanoid_prepare/submission_and_prewarm_test.cpp
+    render/creature/humanoid_prepare/animation_playback_test.cpp
+    render/creature/humanoid_prepare/animation_state_test.cpp
+    render/creature/humanoid_prepare/attack_pose_test.cpp
+    render/creature/humanoid_prepare/posture_and_mounted_pose_test.cpp
+    render/creature/humanoid_prepare/locomotion_test.cpp
+    render/creature/humanoid_prepare/clip_selection_test.cpp
+    render/creature/humanoid_prepare/motion_quality_test.cpp
+    render/creature/humanoid_prepare/movement_intent_test.cpp
+    render/creature/humanoid_prepare/formation_and_gait_test.cpp
+    render/creature/humanoid_prepare/construction_test.cpp
+    render/creature/humanoid_prepare/weapon_playback_test.cpp
+    render/creature/humanoid_prepare/guard_formation_test.cpp
+    render/creature/humanoid_prepare/guard_shield_test.cpp
+    render/creature/humanoid_prepare/equipment_roles_test.cpp
+    render/creature/humanoid_prepare/grounding_test.cpp
+    render/creature/humanoid_prepare/casualties_test.cpp
     render/creature/weapon_handling_test.cpp
     render/creature/humanoid_golden_parity_test.cpp
     render/creature/humanoid_asset_key_test.cpp
@@ -179,6 +212,7 @@ add_executable(
     render/creature/quadruped_mesh_graph_test.cpp
     render/creature/mounted_prepare_test.cpp
     render/creature/creature_render_graph_test.cpp
+    render/creature/deferred_poses_test.cpp
     render/creature/shadow_batch_test.cpp
     render/creature/render_request_test.cpp
     render/selection_ring_layout_test.cpp
@@ -189,7 +223,6 @@ add_executable(
     render/orientation_arrow_mesh_test.cpp
     render/unit_torso_orientation_test.cpp
     render/creature/rigged_mesh_asset_test.cpp
-    render/creature/static_attachment_bake_test.cpp
     render/creature/per_unit_archetype_test.cpp
     render/creature/riding_clip_test.cpp
     render/creature/baked_attachment_world_position_test.cpp

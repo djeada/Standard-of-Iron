@@ -24,6 +24,10 @@ nothing in the output saying which face it got.
 licenses the bundled EB Garamond, Alegreya and Noto faces are redistributed under;
 they have to travel with the files.
 
+The display face uses its own chisel-cut stops for the raised dot between names,
+curly apostrophes and quotation marks. A nonbreaking space has the width of a
+space and the minus sign shares the en dash.
+
 In all six Alegreya files the digits are mapped to the tabular lining figures
 (the `.tf` glyphs the fonts already contain) rather than the default old-style
 ones, so a counter in the HUD keeps its width and baseline as it changes. The

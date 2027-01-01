@@ -12,6 +12,7 @@
 #include "game/audio/audio_cues.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/commander_speaker_roster.h"
 #include "game/mission/mission_setup_coordinator.h"
@@ -209,7 +210,10 @@ void CommanderMessageRuntime::publish(const CommanderMessageBinding& binding) {
   message["holds_outcome"] = cue.holds_outcome;
   m_view_model->set_message(message);
 
-  Game::Audio::play_cue(Game::Audio::Cue::k_alert_commander_message);
+  // The gates and crowd already announce the arena's scripted remarks.
+  if (binding.session == nullptr || !binding.session->terrain().arena_games()) {
+    Game::Audio::play_cue(Game::Audio::Cue::k_alert_commander_message);
+  }
 
   if (!cue.voice_cue.isEmpty()) {
     Game::Audio::play_cue(cue.voice_cue.toStdString());

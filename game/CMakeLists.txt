@@ -205,6 +205,7 @@ add_library(
     systems/navigation/walkability.cpp
     systems/navigation/route_corridor_planner.cpp
     systems/navigation/gate_service.cpp
+    systems/navigation/arena_gates.cpp
     systems/navigation/wall_network_service.cpp
     systems/navigation/wall_town_side.cpp
     systems/navigation/wall_walk_file.cpp
@@ -418,7 +419,6 @@ add_library(
     systems/combat_system/damage_application.cpp
     systems/combat_system/death_variant.cpp
     systems/combat_system/formation_casualties.cpp
-    systems/combat_system/blood_stains.cpp
     systems/combat_system/damage_processor.cpp
     systems/combat_system/combat_mode_processor.cpp
     systems/combat_system/formation_contact_processor.cpp
@@ -438,6 +438,7 @@ add_library(
     systems/combat_system/threat_alert.cpp
     systems/combat_system/hit_feedback_processor.cpp
     systems/combat_system/combat_hit_resolver.cpp
+    systems/combat_system/weapon_contact_marks.cpp
     systems/combat_system/combat_action_processor.cpp
     systems/combat_system/combat_action_predicates.cpp
     systems/combat_system/commander_signature_effects.cpp
@@ -448,11 +449,13 @@ add_library(
     systems/combat_system/spear_brace_processor.cpp
     systems/combat_system/mounted_charge_processor.cpp
     systems/combat_system/combat_status_effect_processor.cpp
+    systems/combat_system/field_defences.cpp
     systems/combat_system/combat_state_processor.cpp
     systems/combat_system/attack_processor.cpp
     systems/combat_system/iron_dragon_breath.cpp
     systems/combat_system/attack_control.cpp
     systems/combat_system/attack_chase.cpp
+    systems/combat_system/scramble_after.cpp
     systems/combat_system/attack_eligibility.cpp
     systems/combat_system/attack_stat_modifiers.cpp
     systems/combat_system/arrow_volley.cpp
@@ -498,6 +501,8 @@ add_library(
     systems/arrow_projectile.cpp
     systems/stone_projectile.cpp
     systems/commander_system.cpp
+    systems/duel/duel_tactics.cpp
+    systems/duel/duellist_system.cpp
     systems/commander_equipment.cpp
     systems/healing_rules.cpp
     systems/healing_system.cpp
@@ -556,6 +561,8 @@ add_library(
     commander/commander_lunge.cpp
     commander/commander_motor.cpp
     commander/commander_traversal.cpp
+    commander/rampage_system.cpp
+    commander/scramble_system.cpp
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp
@@ -652,7 +659,7 @@ else()
 endif()
 string(
     SHA256 SOI_SIMULATION_FLAGS_HASH
-    "${CMAKE_CXX_FLAGS}|${CMAKE_CXX_FLAGS_DEBUG}|${CMAKE_CXX_FLAGS_RELEASE}|${CMAKE_CXX_FLAGS_RELWITHDEBINFO}|${CMAKE_CXX_FLAGS_MINSIZEREL}|${CMAKE_OSX_ARCHITECTURES}"
+    "${CMAKE_CXX_FLAGS}|${CMAKE_CXX_FLAGS_DEBUG}|${CMAKE_CXX_FLAGS_RELEASE}|${CMAKE_CXX_FLAGS_RELWITHDEBINFO}|${CMAKE_CXX_FLAGS_MINSIZEREL}|${CMAKE_OSX_ARCHITECTURES}|${CMAKE_INTERPROCEDURAL_OPTIMIZATION}"
 )
 string(SUBSTRING "${SOI_SIMULATION_FLAGS_HASH}" 0 12 SOI_SIMULATION_FLAGS_HASH)
 string(
@@ -820,6 +827,7 @@ add_library(
     save/terrain_codec.cpp
     save/terrain_biome_codec.cpp
     systems/persistence/save_format.cpp
+    systems/persistence/save_validation.cpp
     systems/persistence/save_load_service.cpp
     systems/persistence/save_storage.cpp
     systems/persistence/save_schema.cpp
@@ -923,6 +931,7 @@ add_library(
     mission/mission_errands.cpp
     mission/mission_evacuation.cpp
     mission/mission_haunting.cpp
+    mission/sepulcher_watch.cpp
     mission/mission_setup_coordinator.cpp
     mission/mission_wave_director.cpp
     mission/mission_wave_runtime.cpp

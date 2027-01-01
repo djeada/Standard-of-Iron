@@ -85,9 +85,6 @@ public:
                     float cell_size,
                     float thickness,
                     float extent) = 0;
-  virtual void selection_smoke(const QMatrix4x4& model,
-                               const QVector3D& color,
-                               float base_alpha = 0.15F) = 0;
   virtual void healing_beam(const QVector3D& start,
                             const QVector3D& end,
                             const QVector3D& color,
@@ -100,6 +97,8 @@ public:
                            float radius,
                            float intensity,
                            float time) = 0;
+
+  virtual void vessel_wake(const VesselWake&) {}
 
   virtual void local_light(const Render::LocalLight& light) { (void)light; }
 
@@ -212,11 +211,6 @@ public:
             float extent) override {
     m_inner.grid(model, color, cell_size, thickness, extent);
   }
-  void selection_smoke(const QMatrix4x4& model,
-                       const QVector3D& color,
-                       float base_alpha = 0.15F) override {
-    m_inner.selection_smoke(model, color, base_alpha);
-  }
   void healing_beam(const QVector3D& start,
                     const QVector3D& end,
                     const QVector3D& color,
@@ -233,6 +227,7 @@ public:
                    float time) override {
     m_inner.healer_aura(position, color, radius, intensity, time);
   }
+  void vessel_wake(const VesselWake& wake) override { m_inner.vessel_wake(wake); }
   void local_light(const Render::LocalLight& light) override {
     m_inner.local_light(light);
   }
@@ -445,18 +440,6 @@ public:
     cmd.extent = extent;
     m_queue->submit(std::move(cmd));
   }
-  void selection_smoke(const QMatrix4x4& model,
-                       const QVector3D& color,
-                       float base_alpha = 0.15F) override {
-    if (m_queue == nullptr) {
-      return;
-    }
-    SelectionSmokeCmd cmd;
-    cmd.model = model;
-    cmd.color = color;
-    cmd.base_alpha = base_alpha;
-    m_queue->submit(std::move(cmd));
-  }
   void healing_beam(const QVector3D& start,
                     const QVector3D& end,
                     const QVector3D& color,
@@ -495,6 +478,11 @@ public:
     cmd.intensity = intensity;
     cmd.time = time;
     m_queue->submit(std::move(cmd));
+  }
+  void vessel_wake(const VesselWake& wake) override {
+    if (m_queue != nullptr) {
+      m_queue->submit_wake(wake);
+    }
   }
   void local_light(const Render::LocalLight& light) override {
     if (m_queue == nullptr || light.intensity <= 0.0F || light.radius <= 0.0F) {
@@ -702,14 +690,6 @@ public:
     }
   }
 
-  void selection_smoke(const QMatrix4x4& model,
-                       const QVector3D& color,
-                       float base_alpha = 0.15F) override {
-    if (m_fallback != nullptr) {
-      m_fallback->selection_smoke(model, color, base_alpha);
-    }
-  }
-
   void healing_beam(const QVector3D& start,
                     const QVector3D& end,
                     const QVector3D& color,
@@ -730,6 +710,12 @@ public:
                    float time) override {
     if (m_fallback != nullptr) {
       m_fallback->healer_aura(position, color, radius, intensity, time);
+    }
+  }
+
+  void vessel_wake(const VesselWake& wake) override {
+    if (m_fallback != nullptr) {
+      m_fallback->vessel_wake(wake);
     }
   }
 

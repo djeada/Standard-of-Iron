@@ -17,7 +17,9 @@ Item {
     property var maps_model: (typeof game !== "undefined" && game.setup.maps) ? game.setup.maps : []
     property bool show_player_maps: false
     property var player_maps: (typeof game !== "undefined" && game.setup.player_maps) ? game.setup.player_maps : []
-    readonly property var catalog: show_player_maps ? player_maps : maps_model
+    // Keep the latest result at the foot of the list. Older rolls live in My Maps.
+    property var generated_map: null
+    readonly property var catalog: show_player_maps ? player_maps : generated_map ? Rules.variant_list_to_array(maps_model).concat([generated_map]) : maps_model
     // Only the player's own folder can take a while; the shipped maps are there at once.
     readonly property bool maps_loading: show_player_maps && typeof game !== "undefined" && !!game.setup.player_maps_loading
     property int selected_map_index: -1
@@ -101,6 +103,28 @@ Item {
     function refresh_player_maps() {
         game.setup.refresh_player_maps();
         choose_catalog(true);
+    }
+
+    function select_generated_map(entry, startingPlayer = 0) {
+        generated_map = entry;
+        if (show_player_maps) {
+            maps_panel.reset();
+            show_player_maps = false;
+        }
+        select_map(map_count - 1);
+        // A second roll can replace the model without changing the index.
+        Qt.callLater(maps_panel.reveal_selection);
+        // Fill the requested seats, retaining any nations and commanders already chosen.
+        for (let i = 0; i < map_slots.length; ++i) {
+            if (i >= players_model.count)
+                add_cpu();
+            else if (!players_model.get(i).isEnabled)
+                toggle_player_enabled(i);
+        }
+        // Move the entire starting slot so the builder and healer stay
+        // on the correct side of the chosen gate.
+        if (startingPlayer)
+            players_model.choose_human_slot(startingPlayer);
     }
 
     function enabled_player_count() {
@@ -233,7 +257,7 @@ Item {
     }
 
     Keys.onPressed: function (event) {
-        if (!visible)
+        if (!visible || map_generator.visible)
             return;
         switch (event.key) {
         case Qt.Key_Escape:
@@ -253,6 +277,16 @@ Item {
             return;
         }
         event.accepted = true;
+    }
+
+    SkirmishMapGenerator {
+        id: map_generator
+
+        anchors.centerIn: parent
+        width: Math.min(root.width - Design.Metrics.space24, Design.A11y.scaled(960))
+        height: Math.min(root.height - Design.Metrics.space24, implicitHeight)
+        onGenerated: (entry, startingPlayer) => root.select_generated_map(entry, startingPlayer)
+        onClosed: root.forceActiveFocus()
     }
 
     Design.IronDialog {
@@ -418,6 +452,7 @@ Item {
                     onAccepted: root.accept_selection()
                     onShow_builtin: root.choose_catalog(false)
                     onRefresh_requested: root.refresh_player_maps()
+                    onNew_map_requested: map_generator.open()
                 }
 
                 ColumnLayout {

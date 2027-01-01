@@ -22,8 +22,8 @@
 #include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/systems/combat_system/target_rules.h"
+#include "game/systems/dismantle_system.h"
 #include "game/systems/economy/civilian_delivery_system.h"
-#include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -241,9 +241,7 @@ auto issue_builder_dismantle_command(
     return App::Core::rejected_order_on(
         OrderKind::Build, App::Core::not_your_building_reason(), target_id);
   }
-  if (!Game::Systems::dismantle_info(
-           Game::Units::spawn_typeToString(target_unit->spawn_type))
-           .allowed) {
+  if (!Game::Systems::may_be_dismantled(*target_entity)) {
     return App::Core::rejected_order_on(
         OrderKind::Build, App::Core::building_is_protected_reason(), target_id);
   }
@@ -356,15 +354,12 @@ namespace {
 
 // Only an intact, already deployed army keeps its standing order. A subset
 // or a new selection must be able to move without forming a new army.
-auto standing_army_order(
-    Engine::Core::World& world,
-    const std::vector<Engine::Core::EntityID>& units,
-    const QVector3D& destination,
-    int owner_id,
-    Game::Systems::MoveOrderKind kind,
-    bool queue,
-    std::vector<Game::Systems::CommandService::GroupSlot>* preview = nullptr)
-    -> std::optional<Game::Command::DeployFormation> {
+auto standing_army_order(Engine::Core::World& world,
+                         const std::vector<Engine::Core::EntityID>& units,
+                         const QVector3D& destination,
+                         int owner_id,
+                         Game::Systems::MoveOrderKind kind,
+                         bool queue) -> std::optional<Game::Command::DeployFormation> {
   if (units.size() < 2U) {
     return std::nullopt;
   }
@@ -390,19 +385,6 @@ auto standing_army_order(
   if (!plan.valid || plan.blocked_count >= static_cast<int>(units.size())) {
     return std::nullopt;
   }
-  if (preview != nullptr) {
-    // The service returns each placement at its index in the requested army.
-    preview->reserve(order.members.size());
-    for (std::size_t i = 0; i < order.members.size(); ++i) {
-      if (plan.stable_slot_ids[i] != Game::Formation::k_invalid_slot) {
-        preview->push_back({.member = order.members[i],
-                            .position = plan.positions[i],
-                            .stable_slot_id = plan.stable_slot_ids[i],
-                            .facing_angle = plan.facing_angles[i],
-                            .placement = plan.slot_status[i]});
-      }
-    }
-  }
   return Game::Command::DeployFormation{
       .units = order.members,
       .anchor = order.anchor,
@@ -419,33 +401,6 @@ auto standing_army_order(
 }
 
 } // namespace
-
-auto preview_ground_move(Engine::Core::World& world,
-                         const std::vector<Engine::Core::EntityID>& selected,
-                         const QVector3D& destination,
-                         int owner_id)
-    -> std::vector<Game::Systems::CommandService::GroupSlot> {
-  using Game::Systems::CommandService;
-  constexpr auto kind = Game::Systems::MoveOrderKind::PlayerMove;
-  std::vector<Engine::Core::EntityID> movable;
-  for (const auto id : selected) {
-    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
-    if (unit && unit->health > 0 && unit->owner_id == owner_id &&
-        !world.has<Engine::Core::BuildingComponent>(id) &&
-        !is_hauling_a_load(world, id)) {
-      movable.push_back(id);
-    }
-  }
-  std::vector<CommandService::GroupSlot> preview;
-  if (movable.empty() ||
-      standing_army_order(
-          world, movable, destination, owner_id, kind, false, &preview)) {
-    return preview;
-  }
-  return CommandService::plan_ground_move(
-             world, movable, destination, CommandService::standing_after(kind))
-      .member_slots;
-}
 
 auto submit_ground_move(Engine::Core::World& world,
                         const std::vector<Engine::Core::EntityID>& units,

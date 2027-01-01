@@ -832,9 +832,8 @@ TEST_F(WildlifeSystemTest, TroopsAnswerAWolfThatBitesThem) {
   EXPECT_TRUE(soldier_attack->in_melee_lock);
   EXPECT_EQ(soldier_attack->melee_lock_target_id, wolf_entity->get_id());
 
-  auto* state = soldier->get_component<Engine::Core::CombatStateComponent>();
-  Game::Systems::Combat::process_authored_combat_action(&world, *soldier, state, 0.39F);
-  Game::Systems::Combat::process_authored_combat_action(&world, *soldier, state, 0.02F);
+  Game::Systems::Combat::process_authored_combat_action(&world, *soldier, 0.39F);
+  Game::Systems::Combat::process_authored_combat_action(&world, *soldier, 0.02F);
 
   EXPECT_LT(wolf_unit->health, wolf_unit->max_health);
 }

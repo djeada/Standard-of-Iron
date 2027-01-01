@@ -163,6 +163,8 @@
     {"id": "gate_pier_east", "type": "ruins", "x": 54.5, "z": 185.4, "rotation": 3.8, "scale": 1.42},
     {"id": "chapel_nave", "type": "ruins", "x": 132.5, "z": 176, "scale": 1.3, "rotation": 0.4},
     {"id": "graveyard_house", "type": "mausoleum", "x": 40, "z": 108, "rotation": 0.519},
+    {"id": "west_burial_stone", "type": "graves", "x": 94, "z": 115, "scale": 1.15, "rotation": 0.3},
+    {"id": "east_burial_stone", "type": "graves", "x": 101.4, "z": 114.6, "scale": 1.15, "rotation": -0.45},
     {"id": "barrow_ruins", "type": "ruins", "x": 100, "z": 108, "scale": 1.35, "rotation": 0.8},
     {"id": "necropolis_great_tomb", "type": "mausoleum", "x": 176, "z": 84, "scale": 1.25, "rotation": 0.0},
     {"id": "sepulcher_throne", "type": "mausoleum", "x": 176, "z": 19, "scale": 1.55, "rotation": 0.0},

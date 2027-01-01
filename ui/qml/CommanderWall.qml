@@ -29,8 +29,6 @@ Item {
         return [qsTr("Head wounded: his guard recovers slowly"), qsTr("Body wounded: he tires sooner"), qsTr("Arm wounded: weaker blows"), qsTr("Leg wounded: slower stride")].filter((words, region) => Number(shares[region] || 0) >= 1);
     }
 
-    readonly property alias opponent: opponent
-
     function show_experience(before, after) {
         if (after < before)
             lesson.stop();
@@ -327,18 +325,5 @@ Item {
         anchors.bottom: skills.bottom
         unit: wall.unit
         nation: wall.nation
-    }
-
-    // --- Whom he is up against ---------------------------------------------------------
-    RpgOpponent {
-        id: opponent
-
-        objectName: "rpgTargetPlate"
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        unit: wall.unit
-        champion: wall.host.champion
-        faced: wall.host.focusTarget
-        locked: wall.host.lockedOn
     }
 }

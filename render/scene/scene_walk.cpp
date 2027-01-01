@@ -77,7 +77,7 @@
 #include "render/frame/unseen_submitter.h"
 #include "render/frame/visibility_budget.h"
 #include "render/frame/world_chunk.h"
-#include "render/geom/mode_indicator.h"
+#include "render/geom/indicator_billboard.h"
 #include "render/geom/primitives.h"
 #include "render/profiling/frame_profile.h"
 #include "render/scene/battle_render_optimizer.h"
@@ -174,17 +174,10 @@ void Renderer::refresh_billboard_basis() {
   if (m_camera == nullptr) {
     return;
   }
-  const QMatrix4x4 view = m_camera->get_view_matrix();
-  m_billboard_right = QVector3D(view(0, 0), view(0, 1), view(0, 2));
-  m_billboard_up = QVector3D(view(1, 0), view(1, 1), view(1, 2));
-  QVector3D const view_forward =
-      QVector3D::crossProduct(m_billboard_right, m_billboard_up).normalized();
-
-  float const tilt_sin = std::sin(Render::Geom::k_indicator_tilt_radians);
-  float const tilt_cos = std::cos(Render::Geom::k_indicator_tilt_radians);
-  m_billboard_up = (m_billboard_up * tilt_cos - view_forward * tilt_sin).normalized();
-  m_billboard_forward =
-      QVector3D::crossProduct(m_billboard_right, m_billboard_up).normalized();
+  const auto basis = Render::Geom::indicator_billboard(m_camera->get_view_matrix());
+  m_billboard_right = basis.right;
+  m_billboard_up = basis.up;
+  m_billboard_forward = basis.forward;
 }
 
 auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
@@ -208,25 +201,26 @@ auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
   const float to_focus_z = focus_transform->position.z - eye.z();
   const float focus_distance = std::hypot(to_focus_x, to_focus_z);
   const float gap_length = focus_distance - k_rpg_lens_gap_slack;
-  if (gap_length <= 0.0F || focus_distance <= 0.0001F) {
+
+  rpg_lens_gap.focus_entity_id = focus;
+  rpg_lens_gap.eye_x = eye.x();
+  rpg_lens_gap.eye_z = eye.z();
+  rpg_lens_gap.focus_x = focus_transform->position.x;
+  rpg_lens_gap.focus_z = focus_transform->position.z;
+  if (gap_length <= 0.0F) {
     return rpg_lens_gap;
   }
 
   rpg_lens_gap.enabled = true;
-  rpg_lens_gap.focus_entity_id = focus;
-  rpg_lens_gap.eye_x = eye.x();
-  rpg_lens_gap.eye_z = eye.z();
   rpg_lens_gap.axis_x = to_focus_x / focus_distance;
   rpg_lens_gap.axis_z = to_focus_z / focus_distance;
   rpg_lens_gap.length = gap_length;
   rpg_lens_gap.focus_radius = k_rpg_lens_gap_focus_radius;
-  rpg_lens_gap.focus_x = focus_transform->position.x;
   rpg_lens_gap.focus_y = focus_transform->position.y;
   if (auto const* pose =
           world.try_get<Engine::Core::CreaturePresentationComponent>(focus)) {
     rpg_lens_gap.focus_y += pose->jump_height_offset;
   }
-  rpg_lens_gap.focus_z = focus_transform->position.z;
   return rpg_lens_gap;
 }
 
@@ -238,21 +232,86 @@ auto Renderer::frame_screen_metrics() const -> Render::Pipeline::ScreenMetrics {
                                                         m_viewport_height);
 }
 
+namespace {
+
+struct GroundUse {
+  Game::Units::SpawnType type;
+  float settled{1.0F};
+};
+
+// What takes the ground at an entity: a building that stands or one that goes up.
+auto ground_use(const Engine::Core::World& world,
+                Engine::Core::EntityID id) -> std::optional<GroundUse> {
+  if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+      unit != nullptr) {
+    return GroundUse{.type = unit->spawn_type};
+  }
+  auto const* site = world.try_get<Engine::Core::ConstructionPreviewComponent>(id);
+  auto const type = site != nullptr
+                        ? Game::Units::spawn_typeFromString(site->product_type)
+                        : std::nullopt;
+  if (!type) {
+    return std::nullopt;
+  }
+  // The ground is painted anew at every step, so there are not many of them.
+  constexpr float k_steps = 16.0F;
+  return GroundUse{.type = *type,
+                   .settled = std::round(site->progress * k_steps) / k_steps};
+}
+
+template <typename Visit>
+void for_each_ground_use(Engine::Core::World& world, Visit&& visit) {
+  for (auto [id, building, at] :
+       world
+           .view<Engine::Core::BuildingComponent, Engine::Core::TransformComponent>()) {
+    (void)building;
+    if (auto const use = ground_use(world, id); use && use->settled > 0.0F) {
+      visit(*use, at);
+    }
+  }
+}
+
+auto ground_footprint(const GroundUse& use, const Engine::Core::TransformComponent& at)
+    -> Render::Ground::BuildingGroundFootprint {
+  using Registry = Game::Systems::BuildingCollisionRegistry;
+  auto const body = Registry::rotate_body_offset(
+      Registry::get_building_body(std::string(Game::Units::spawn_type_name(use.type))),
+      at.rotation.y);
+  return {.x = at.position.x + body.offset_x,
+          .z = at.position.z + body.offset_z,
+          .half_width = std::max(body.width * 0.5F, 0.75F),
+          .half_depth = std::max(body.depth * 0.5F, 0.75F),
+          .yaw_degrees = at.rotation.y,
+          .settled = use.settled,
+          .dwelling = !Game::Units::is_field_defence(use.type)};
+}
+
+} // namespace
+
 void Renderer::refresh_building_ground_from(Engine::Core::World& world) {
-  Render::Ground::refresh_building_ground<Engine::Core::World,
-                                          Engine::Core::BuildingComponent,
-                                          Engine::Core::TransformComponent,
-                                          Engine::Core::UnitComponent>(
-      world,
-      m_building_ground,
-      m_building_ground_signature,
-      [](const Engine::Core::UnitComponent& unit, float facing_degrees) {
-        using Registry = Game::Systems::BuildingCollisionRegistry;
-        return Registry::rotate_body_offset(
-            Registry::get_building_body(
-                std::string(Game::Units::spawn_type_name(unit.spawn_type))),
-            facing_degrees);
+  std::uint64_t signature = 1469598103934665603ULL;
+  std::size_t count = 0U;
+  for_each_ground_use(
+      world, [&](const GroundUse& use, const Engine::Core::TransformComponent& at) {
+        for (float const value :
+             {at.position.x, at.position.z, at.rotation.y, 2.0F * use.settled}) {
+          signature ^= static_cast<std::uint64_t>(std::llround(value * 8.0F));
+          signature *= 1099511628211ULL;
+        }
+        signature ^= static_cast<std::uint64_t>(use.type) + 1U;
+        signature *= 1099511628211ULL;
+        ++count;
       });
+  if (signature != m_building_ground_signature || m_building_ground.revision == 0U) {
+    m_building_ground_signature = signature;
+    m_building_ground.revision = Render::Ground::next_building_ground_revision();
+    m_building_ground.footprints.clear();
+    m_building_ground.footprints.reserve(count);
+    for_each_ground_use(
+        world, [&](const GroundUse& use, const Engine::Core::TransformComponent& at) {
+          m_building_ground.footprints.push_back(ground_footprint(use, at));
+        });
+  }
 
   const auto& fx = world.render_effects_frame();
   std::vector<Render::Ground::ShrineCorruptionCircle> circles;
@@ -379,8 +438,15 @@ void Renderer::render_world(Engine::Core::World* world) {
     m_home_activity.set_night(std::clamp((0.46F - key_luma) / 0.28F, 0.0F, 1.0F));
   }
   m_home_activity.begin_frame(world, m_accumulated_time, simulation_world);
-  m_home_activity.mood.begin_frame(m_home_activity.actors_allowed ? world : nullptr,
-                                   world_view().owners());
+  const auto* owners = world_view().owners();
+  const bool games = owners && world_view().terrain_or_empty().arena_games() &&
+                     m_home_activity.stands_filled > 0.0F;
+  m_home_activity.mood.begin_frame(m_home_activity.actors_allowed || games ? world
+                                                                           : nullptr,
+                                   owners,
+                                   {.world = games ? simulation_world : nullptr,
+                                    .player = games ? owners->get_local_player_id() : 0,
+                                    .time = m_accumulated_time});
 
   m_cached_world = simulation_world;
 
@@ -487,38 +553,25 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   prepare_unit_plans(unit_entries, unit_plans, frame_profile);
 
+  m_deferred_poses.begin_frame(m_accumulated_time);
   m_creature_submission.set_deferred_poses(&m_deferred_poses);
+  Render::Creature::Pipeline::SubmitStats submitted;
   for (std::size_t i = 0; i < unit_entries.size(); ++i) {
     auto& plan = unit_plans[i];
-    submit_unit_entry(unit_entries[i],
-                      plan,
-                      submit_ctx,
-                      (plan.preparer != nullptr && i < m_unit_preparations.size())
-                          ? &m_unit_preparations[i]
-                          : nullptr);
+    submitted +=
+        submit_unit_entry(unit_entries[i],
+                          plan,
+                          submit_ctx,
+                          (plan.preparer != nullptr && i < m_unit_preparations.size())
+                              ? &m_unit_preparations[i]
+                              : nullptr);
   }
 
   m_battle_optimizer.commit_frame_stats(optimizer_stats);
 
-  {
-    std::uint64_t full = 0;
-    std::uint64_t minimal = 0;
-    for (const auto& preparation : m_unit_preparations) {
-      for (const auto& request : preparation.bodies.requests()) {
-        if (request.pass == Render::Creature::Pipeline::RenderPassIntent::Shadow) {
-          continue;
-        }
-        if (request.lod == Render::Creature::CreatureLOD::Full) {
-          ++full;
-        } else if (request.lod == Render::Creature::CreatureLOD::Minimal) {
-          ++minimal;
-        }
-      }
-    }
-    frame_profile.visible_soldiers = full + minimal;
-    frame_profile.soldiers_lod_full = full;
-    frame_profile.soldiers_lod_minimal = minimal;
-  }
+  frame_profile.visible_soldiers = submitted.lod_full + submitted.lod_minimal;
+  frame_profile.soldiers_lod_full = submitted.lod_full;
+  frame_profile.soldiers_lod_minimal = submitted.lod_minimal;
 
   for (const auto& entry : building_entries) {
     submit_non_unit_entry(entry, world, res);
@@ -529,10 +582,10 @@ void Renderer::render_world(Engine::Core::World* world) {
   }
 
   m_creature_submission.set_deferred_poses(nullptr);
-  m_prepare_pool.run(m_deferred_poses.batch_count(), [this](std::size_t batch) {
+  // end_frame() waits for them.
+  m_prepare_pool.start(m_deferred_poses.batch_count(), [this](std::size_t batch) {
     m_deferred_poses.compose_batch(batch);
   });
-  m_deferred_poses.clear();
 
   Render::GL::submit_carried_loads(
       world, batch_submitter, &m_submission_visibility, m_camera);

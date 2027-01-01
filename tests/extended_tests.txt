@@ -36,9 +36,24 @@ Cities/CityErrands.*
 # Load both cities and test every berth, rowing each boat for up to 1,800 ticks.
 # Each case took 25 to 192 s in PR CI. BoatingTest still rows a canal on every PR.
 Cities/CommanderBoatingTest.*
+# The dock walk checks both directions on the full Carthage map (68 to 97 s in Debug).
+BoatingTest.CarthageQuayCarriesTheCommanderAboveTheBankBothWays
 
 # ---- headless battles, sieges and AI matches --------------------------------
 # Each of these runs a real world forward for thousands of ticks.
+
+# app_tests
+# Simulating all Colosseum bouts took 11.5, 27.0, 23.8 and 35.5 seconds
+# in PR Debug CI. Each scenario also runs its first bout on every PR using
+# the same assertions.
+ColosseumDuel.EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan
+ColosseumDuel.NobodyIsSafeFromThemOnTheStands
+ColosseumDuel.NorWithHisBackToAGate
+ColosseumDuel.NorOutsideAndTheyComeInAgainByTheGates
+
+# Following 18 attackers for 40 simulated seconds after the final bout took
+# 19.8 s in Debug. PRs check rampage activation and the camera immediately.
+ColosseumDuel.OnceScipioHasFallenTheDeadGoForThePublic
 
 # ai_tests
 # A four-unit column raids an AI camp over up to 40 s of simulated time.
@@ -123,6 +138,9 @@ CommanderTraversalTest.LeapingAtAShopFrontHeClimbsTheWallAndNotTheAir
 # shrine. The two approaches took 10.8 s and 11.8 s in the fast Debug lane.
 ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/shrine_sentinels_first_approach
 ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/shrine_sentinels_second_approach
+# The same fight at the ruins: 9 s to 10.6 s on slow runners, on main as well.
+# The second approach to the ruins stays on PRs.
+ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/ruins_guard_first_approach
 # Loads Iron Sepulcher Watch and simulates 30 s with no orders given: 10.6 s on
 # a slow runner in the fast Debug lane.
 IronSepulcherWatchMissionTest.TheWatchIsQuietUntilThePlayerWakesTheDead

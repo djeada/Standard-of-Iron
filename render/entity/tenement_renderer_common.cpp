@@ -114,7 +114,6 @@ void register_tenement_renderer_variant(EntityRendererRegistry& registry,
             ctx, out, config.carthage, presentation.home, kit->anchors[variant], true);
         const std::array<TorchMount, 1> torches{kit->torches[variant]};
         submit_building_torches(ctx, out, torches);
-        draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{2.45F, 2.50F});
       },
       PresentationSystems{std::make_shared<const TenementActivity>(kit)});
 }

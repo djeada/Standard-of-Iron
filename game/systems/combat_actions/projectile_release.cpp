@@ -10,6 +10,7 @@
 #include "../../core/world.h"
 #include "../../units/iron_dragon_geometry.h"
 #include "../../visuals/team_colors.h"
+#include "../combat_rules.h"
 #include "../combat_system/arrow_volley.h"
 #include "../combat_system/combat_types.h"
 #include "../combat_system/combat_utils.h"
@@ -180,14 +181,23 @@ auto release_projectile_for_action(Engine::Core::World* world,
           : target_pos;
   float const height = Combat::missile_target_height(target, 0.85F);
   float const offset = dragon_fire ? 0.0F : Combat::Constants::k_arrow_target_offset;
-  QVector3D const end =
-      target_is_structure ? aim_point
-                          : struck + QVector3D(0.0F, height, 0.0F) + direction * offset;
+  QVector3D end = target_is_structure
+                      ? aim_point
+                      : struck + QVector3D(0.0F, height, 0.0F) + direction * offset;
+  QVector3D meant_for = mark != nullptr ? *mark : target_pos;
+  float const speed = projectile_speed_for_kind(projectile_kind);
+  if (Game::Systems::is_shieldable_missile(projectile_kind) &&
+      CombatRules::uses_rpg_combat_rules(target)) {
+    auto const aim = Combat::aim_at_a_man(attacker, *target, speed);
+    start = aim.loosed_from;
+    end = aim.contact;
+    meant_for = aim.stands_at;
+  }
 
   projectile_system->spawn_arrow(start,
                                  end,
                                  projectile_color_for_kind(projectile_kind, team_color),
-                                 projectile_speed_for_kind(projectile_kind),
+                                 speed,
                                  false,
                                  projectile_kind,
                                  true,
@@ -198,7 +208,7 @@ auto release_projectile_for_action(Engine::Core::World* world,
                                  splash_damage_multiplier,
                                  friendly_fire,
                                  Game::Systems::ArrowVisualStyle::Focused,
-                                 mark != nullptr ? *mark : target_pos,
+                                 meant_for,
                                  dragon_fire ? 0.08F : 1.0F,
                                  dragon_fire ? 1.5F : 1.0F);
 

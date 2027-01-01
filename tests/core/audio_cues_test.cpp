@@ -3,15 +3,18 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
+#include <QScopeGuard>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -201,77 +204,56 @@ private:
 
 namespace {
 
-auto plays_audibly(const char* cue_id) -> bool {
-  for (int attempt = 0; attempt < 60; ++attempt) {
-    if (!Game::Audio::play_cue(cue_id)) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      continue;
-    }
-    for (int settle = 0; settle < 50; ++settle) {
-      if (AudioSystem::get_instance().get_active_channel_count() > 0) {
-        return true;
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+void expect_cues_reach_mixer(std::span<const char* const> cues) {
+  auto& audio = AudioSystem::get_instance();
+  auto& trace = Game::Audio::CueTrace::instance();
+  trace.reset();
+
+  const bool rendered = Game::Audio::Clock::uses_rendered_time();
+  Game::Audio::Clock::use_rendered_time(true);
+  const auto restore =
+      qScopeGuard([rendered] { Game::Audio::Clock::use_rendered_time(rendered); });
+  for (const char* cue_id : cues) {
+    SCOPED_TRACE(cue_id);
+    // Cues can share a recording. Let its cooldown expire between isolated plays.
+    Game::Audio::Clock::advance_rendered(10.0);
+    EXPECT_TRUE(Game::Audio::play_cue(cue_id));
+    audio.wait_until_idle();
+    const auto record = trace.record_for(cue_id);
+    EXPECT_EQ(record.accepted, 1U);
+    EXPECT_EQ(audio.get_active_channel_count(), 1U);
+    if (!record.last_resource_id.empty()) {
+      audio.stop_sound(record.last_resource_id);
+      audio.wait_until_idle();
     }
   }
-  return false;
 }
 
 } // namespace
 
 TEST_F(ShippedAudioTest, TheCommandersBowCuesReachTheMixer) {
-  auto& audio = AudioSystem::get_instance();
-  audio.set_master_volume(1.0F);
-  audio.set_sound_volume(1.0F);
-
-  for (const char* cue_id : {Game::Audio::Cue::k_combat_bow_draw,
-                             Game::Audio::Cue::k_combat_bow_full_draw,
-                             Game::Audio::Cue::k_combat_bow_strain,
-                             Game::Audio::Cue::k_combat_bow_loose_heavy}) {
-    EXPECT_TRUE(plays_audibly(cue_id))
-        << cue_id << " never opened a channel: it is bound but not audible";
-  }
+  expect_cues_reach_mixer(std::array{Game::Audio::Cue::k_combat_bow_draw,
+                                     Game::Audio::Cue::k_combat_bow_full_draw,
+                                     Game::Audio::Cue::k_combat_bow_strain,
+                                     Game::Audio::Cue::k_combat_bow_loose_heavy});
 }
 
 TEST_F(ShippedAudioTest, TheCuesFiredHardestReachTheMixer) {
-  auto& audio = AudioSystem::get_instance();
-  audio.set_master_volume(1.0F);
-  audio.set_sound_volume(1.0F);
-
-  for (const char* cue_id : {Game::Audio::Cue::k_combat_hit_sword,
-                             Game::Audio::Cue::k_combat_hit_spear,
-                             Game::Audio::Cue::k_combat_hit_arrow,
-                             Game::Audio::Cue::k_combat_hit_siege,
-                             Game::Audio::Cue::k_combat_hit_generic,
-                             Game::Audio::Cue::k_combat_death,
-                             Game::Audio::Cue::k_move_footstep,
-                             Game::Audio::Cue::k_move_footstep_hard,
-                             Game::Audio::Cue::k_move_footstep_run,
-                             Game::Audio::Cue::k_wildlife_wolf_hunt,
-                             Game::Audio::Cue::k_wildlife_wolf_bite}) {
-    EXPECT_TRUE(plays_audibly(cue_id))
-        << cue_id << " never opened a channel: it is bound but not audible";
-  }
+  expect_cues_reach_mixer(std::array{Game::Audio::Cue::k_combat_hit_sword,
+                                     Game::Audio::Cue::k_combat_hit_spear,
+                                     Game::Audio::Cue::k_combat_hit_arrow,
+                                     Game::Audio::Cue::k_combat_hit_siege,
+                                     Game::Audio::Cue::k_combat_hit_generic,
+                                     Game::Audio::Cue::k_combat_death,
+                                     Game::Audio::Cue::k_move_footstep,
+                                     Game::Audio::Cue::k_move_footstep_hard,
+                                     Game::Audio::Cue::k_move_footstep_run,
+                                     Game::Audio::Cue::k_wildlife_wolf_hunt,
+                                     Game::Audio::Cue::k_wildlife_wolf_bite});
 }
 
 TEST_F(ShippedAudioTest, EveryCueInTheCatalogueReachesTheMixer) {
-  auto& audio = AudioSystem::get_instance();
-  audio.set_master_volume(1.0F);
-  audio.set_sound_volume(1.0F);
-
-  std::vector<std::string> silent;
-  for (const char* cue_id : Game::Audio::Cue::k_all) {
-    if (!plays_audibly(cue_id)) {
-      silent.emplace_back(cue_id);
-    }
-  }
-
-  std::string joined;
-  for (const auto& cue_id : silent) {
-    joined += cue_id + " ";
-  }
-  EXPECT_TRUE(silent.empty()) << "bound but never audible, so silent in game: "
-                              << joined;
+  expect_cues_reach_mixer(Game::Audio::Cue::k_all);
 }
 
 namespace {

@@ -53,7 +53,9 @@ protected:
   auto inputs(bool commander_active) -> App::World::FocusInputs {
     return {.world = &world,
             .local_owner_id = k_local_owner,
-            .commander_active = commander_active};
+            .led_commander = commander_active
+                                 ? session.selection().get_selected_units().front()
+                                 : Engine::Core::NULL_ENTITY};
   }
 
   Game::Session::SessionContext session;

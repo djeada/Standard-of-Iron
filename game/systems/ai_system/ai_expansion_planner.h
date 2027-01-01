@@ -12,4 +12,7 @@ void update_expansion_site(const AISnapshot& snapshot,
 
 [[nodiscard]] auto wants_expansion(const AIContext& ctx) -> bool;
 
+// Whether its doctrine sends companies out for camps that nobody holds.
+[[nodiscard]] auto takes_neutral_camps(const AIContext& ctx) -> bool;
+
 } // namespace Game::Systems::AI

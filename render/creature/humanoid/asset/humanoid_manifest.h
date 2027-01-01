@@ -4,19 +4,13 @@
 #include <span>
 #include <string_view>
 
+#include "animation/clip_manifest.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
 
 namespace Render::Humanoid {
 
-enum class BakeProfile : std::uint8_t {
-  Default,
-  SwordReady,
-  SpearReady,
-  Skeleton,
-  Caster,
-  StaveCaster
-};
+using BakeProfile = Animation::HumanoidClipProfile;
 
 [[nodiscard]] auto humanoid_runtime_manifest(BakeProfile profile) noexcept
     -> const Render::Creature::CreatureRuntimeManifest&;

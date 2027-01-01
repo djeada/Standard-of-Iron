@@ -47,13 +47,23 @@ private:
     AtRest
   };
 
+  enum class Kit {
+    None,
+    Legionary,
+    Light
+  };
+  struct Grave {
+    QVector3D place;
+    Kit kit = Kit::None;
+  };
   struct Company {
     int men = 0;
-    QVector3D place;
+    Grave grave;
   };
 
   void remember_the_fallen();
-  void bury(const QVector3D& place);
+  void bury(const Grave& grave);
+  [[nodiscard]] auto raise_fallen(const Grave& grave) const -> bool;
   [[nodiscard]] auto advance_caller(float dt, const LedCommander& commander) -> Update;
   [[nodiscard]] auto advance_roll(float dt, const LedCommander& commander) -> Update;
   [[nodiscard]] auto arrive(const LedCommander& commander) -> bool;
@@ -77,8 +87,11 @@ private:
   float m_visit_in = 0.0F;
 
   std::unordered_map<Engine::Core::EntityID, Company> m_companies;
-  std::vector<QVector3D> m_fallen;
-  std::optional<QVector3D> m_called;
+  std::vector<Grave> m_fallen;
+  std::optional<Grave> m_called;
+  // Negative before the dragon rises, positive while calling, zero once
+  // completed or interrupted. At most one recall in the whole battle.
+  float m_recall_clock = -1.0F;
   // Until the next name while none is called, and until he answers while one is.
   float m_roll_clock = 0.0F;
 };

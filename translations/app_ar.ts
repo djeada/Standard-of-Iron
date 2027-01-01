@@ -564,32 +564,16 @@
         <translation>ابدأ الوضع اللانهائي</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>حارس الجمر · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>نفث النار بعد %1 ث · أخلِ المنطقة المحددة!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · الهيجان</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · نار مستمرة</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · تحليق عالٍ</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>طريق الجنوب · نجا %1/%2 · +%3 نقطة</translation>
     </message>
     <message>
         <source>Show evacuation destination</source>
         <translation>أظهر وجهة الإجلاء</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>أطول صمود · الموجات: %1</translation>
     </message>
 </context>
 <context>
@@ -1024,11 +1008,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1، فوز على مستوى %2</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>المعركة %1، %2، %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>المعركة %1  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>المعركة %1</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>تصفّح المعارك بمفتاحي PgUp / PgDn</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>اسحب لتحريك الخريطة ومرّر لتغيير المقياس</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>الأوامر</translation>
@@ -1068,6 +1071,66 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>حفظ الكاميرا والتحديدات والمؤشر في ملف منفصل بجانب المباراة.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>انتصار</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>الحالية</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>متاحة</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>التالية</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>مغلقة</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>اكتملت الحملة</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>انتصرت في %1 من %2</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>انتصر أولًا في معركة «%1».</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>انتصار على مستوى صعوبة %1</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>تصغير</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>تكبير</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>نظرة عامة</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>عرض المسار بالكامل</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>إغلاق الأوامر</translation>
     </message>
 </context>
 <context>
@@ -4966,6 +5029,49 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Incendiary Barrel</source>
         <translation>برميل حارق</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>حارس الجمر</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>دُمّر</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>قُتل</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · هياج</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · نار لا تنطفئ</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · تحليق عالٍ</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>النَّفَس بعد %1 ث · أخلِ الأرض المعلَّمة!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>انكسرت الحراسة</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>مترنّح</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1٪</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -5609,10 +5715,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>تعذّرت قراءة «%1»: %2</translation>
     </message>
     <message>
-        <source>Save slot &apos;%1&apos; does not contain a battlefield and was not loaded.</source>
-        <translation>لا تحتوي خانة الحفظ «%1» على ساحة معركة، ولم تُحمَّل.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; could not be restored (%2). The battle that was running could not be kept.</source>
         <translation>تعذّرت استعادة «%1» (%2). ولم يمكن الإبقاء على المعركة الجارية.</translation>
     </message>
@@ -5627,6 +5729,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
         <translation>لم يستعد «%1» أي وحدة، فلا توجد معركة للعودة إليها. الحفظ غير صالح للاستخدام، وبقيت المعركة الجارية على حالها.</translation>
+    </message>
+    <message>
+        <source>Save file exceeds the supported package size.</source>
+        <translation>ملف الحفظ يتجاوز حجم الحزمة المدعوم.</translation>
     </message>
 </context>
 <context>
@@ -5915,6 +6021,22 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Waiting for %1</source>
         <translation>بانتظار %1</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>لا يمكن تحميل حفظ في مباراة متعددة اللاعبين.</translation>
+    </message>
+    <message>
+        <source>Wait for the current save or load to finish.</source>
+        <translation>انتظر حتى ينتهي الحفظ أو التحميل الجاري.</translation>
+    </message>
+    <message>
+        <source>Could not restore the saved battle: %1</source>
+        <translation>تعذّرت استعادة المعركة المحفوظة: %1</translation>
+    </message>
+    <message>
+        <source>Save cancelled</source>
+        <translation>أُلغي الحفظ</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -6047,6 +6169,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 ذهبًا لكل معسكر كل 30 ث</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>احمِ قائدك وثكنتك.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6175,10 +6301,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>التجنيد متكرر. انقر مع Ctrl للإيقاف.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 أخرى</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>انقر للانتقال إلى مبنى الإنتاج التالي (%1). انقر بالزر الأيمن للذهاب إليه أيضًا.</translation>
     </message>
@@ -6275,6 +6397,18 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>البقاء اللانهائي · موجات صمدت أمامها %1</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>أطول صمود لك حتى الآن</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>أطول صمود: %1</translation>
+    </message>
+    <message>
+        <source>Resume at Barrow Field</source>
+        <translation>المتابعة من حقل المدافن</translation>
     </message>
 </context>
 <context>
@@ -8710,6 +8844,14 @@ Unseen: never scouted.</source>
         <source>Sunken Necropolis</source>
         <translation>مدينة الموتى الغارقة</translation>
     </message>
+    <message>
+        <source>Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.</source>
+        <translation>أربعة ممرات مقببة تنحدر إلى ساحة بيضاوية من الرمل الممهّد. وتشتعل ثمانية مواقد برونزية تحت النسور المذهّبة.</translation>
+    </message>
+    <message>
+        <source>The Colosseum</source>
+        <translation>الكولوسيوم</translation>
+    </message>
 </context>
 <context>
     <name>MatchChat</name>
@@ -8770,6 +8912,14 @@ Unseen: never scouted.</source>
     <message>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>هذه ساحة المعركة فيها أقل من موقعين للعب</translation>
+    </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>إعدادات الخريطة غير صالحة.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>تعذّر حفظ ساحة المعركة في «خرائطي».</translation>
     </message>
 </context>
 <context>
@@ -8850,6 +9000,14 @@ Unseen: never scouted.</source>
         <source>Nobody&apos;s land</source>
         <translation>أرض بلا سيد</translation>
     </message>
+    <message>
+        <source>Current</source>
+        <translation>الحالية</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>التالية</translation>
+    </message>
 </context>
 <context>
     <name>MinimapView</name>
@@ -8922,6 +9080,21 @@ Unseen: never scouted.</source>
     <message>
         <source>All civilians are safe. +%1 points.</source>
         <translation>جميع المدنيين بأمان. +%1 نقطة.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionHaunting</name>
+    <message>
+        <source>The Roll-Caller is calling the dragon’s fallen guard. Drive him off!</source>
+        <translation>منادي الأسماء يستدعي حرس التنين الصرعى. اطرده!</translation>
+    </message>
+    <message>
+        <source>The dragon’s fallen guard answers the roll.</source>
+        <translation>حرس التنين الصرعى يلبّون النداء.</translation>
+    </message>
+    <message>
+        <source>Drive him off before the guardians rise again.</source>
+        <translation>اطرده قبل أن ينهض الحرّاس من جديد.</translation>
     </message>
 </context>
 <context>
@@ -9009,6 +9182,18 @@ Unseen: never scouted.</source>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>انكسرت الموجات الـ%1 كلها. لن يأتي شيء آخر.</translation>
+    </message>
+    <message>
+        <source>Bout %1 of %2 — %3</source>
+        <translation>النزال %1 من %2 — %3</translation>
+    </message>
+    <message>
+        <source>%1 falls. Your wounds are dressed. Claim your prize.</source>
+        <translation>سقط %1. ضُمّدت جراحك. خذ غنيمتك.</translation>
+    </message>
+    <message>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>الرمل لك. الحشد يهتف باسمك.</translation>
     </message>
 </context>
 <context>
@@ -11193,28 +11378,12 @@ Unseen: never scouted.</source>
         <translation>وصل الطعام والأدوات. ينطلق فارس الليلة لجلب الدواء.</translation>
     </message>
     <message>
-        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
-        <translation>ها هو ذا من يتلو الأسماء. الكاهن ذو الرداء. ابدؤوا به.</translation>
-    </message>
-    <message>
-        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
-        <translation>إنه ابنه. الصوت نفسه. أعطوا الفتى ترسًا. سيقف إلى جانبي.</translation>
-    </message>
-    <message>
         <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
         <translation>تمسّك بالمخفر لتجنيد الناجين. إذا سيطر الموتى على ثلاثة مخافر معًا انقطع طريق العودة. تطهير أيّ من المزارين الجانبيين يضعف الضريح.</translation>
     </message>
     <message>
-        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
-        <translation>تمسّكوا بمزار المقبرة. لن يصل سهم آخر إلى الضريح.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>أعرف ذلك الصوت في النزل. احموا الساحة. إذا ناداكم الموتى بأسمائكم فالزموا الصمت.</translation>
-    </message>
-    <message>
-        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
-        <translation>سأنادي الأسماء بنفسي. هذه المرّة يمكنكم الإجابة.</translation>
     </message>
     <message>
         <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
@@ -11229,24 +11398,12 @@ Unseen: never scouted.</source>
         <translation>إلى المزار الآن. اثبتوا حتى ترتفع رايتنا.</translation>
     </message>
     <message>
-        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
-        <translation>طهّر المقبرة القديمة لتحرم الضريح من رماته.</translation>
-    </message>
-    <message>
-        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
-        <translation>طهّر مدينة الموتى الغارقة لتحرم الضريح من كهنته.</translation>
-    </message>
-    <message>
         <source>Pursuing riders</source>
         <translation>فرسان المطاردة</translation>
     </message>
     <message>
         <source>Quarry Fort</source>
         <translation>حصن المحجر</translation>
-    </message>
-    <message>
-        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
-        <translation>ارفعوا رايتنا عند القبور. سيحول ذلك دون وصول الكهنة إلى الضريح.</translation>
     </message>
     <message>
         <source>Ridge raiders</source>
@@ -11275,10 +11432,6 @@ Unseen: never scouted.</source>
     <message>
         <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
         <translation>وصل الدواء إلى مرضى الحمى. ومع الفجر تفوح رائحة الخبز من فرن الحامية مجددًا.</translation>
-    </message>
-    <message>
-        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
-        <translation>يعرف الرماة ما يرقد تحت المزار. أبقوهم أحياء. اسلكوا الطريق المرتفع شمالًا أو طريق القبور شرقًا.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -11453,10 +11606,6 @@ Unseen: never scouted.</source>
         <translation>رقد منادي الأسماء أخيرًا. لا أسماء أخرى الليلة.</translation>
     </message>
     <message>
-        <source>The dead call one of your fallen. Reach the body before he answers.</source>
-        <translation>ينادي الموتى أحد قتلاك. ابلغ الجثة قبل أن يجيب.</translation>
-    </message>
-    <message>
         <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
         <translation>ناران. لديهم حمّى هناك في الأعلى. والمغيرون يطبخون فطورهم أيضًا: تقدّم القافلة، وابحث عن دخانهم، ونادِ السائقين إن أردتهم أن ينتظروا.</translation>
     </message>
@@ -11467,10 +11616,6 @@ Unseen: never scouted.</source>
     <message>
         <source>I can see the gates from here. Keep a shield on each side of the road.</source>
         <translation>أرى البوابات من هنا. أبقوا ترسًا على كل جانب من الطريق.</translation>
-    </message>
-    <message>
-        <source>Only Fabius can put him down. Your men barely scratch him.</source>
-        <translation>وحده فابيوس يستطيع صرعه. رجالك بالكاد يخدشونه.</translation>
     </message>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
@@ -11639,6 +11784,158 @@ Unseen: never scouted.</source>
     <message>
         <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
         <translation>أمامنا دقيقة واحدة. أيها البناؤون، انصبوا الفخاخ على طريق الاقتراب واتركوا مدخل البوابة خاليًا. الرماة على التلتين وحملة الرماح خلف البوابة.</translation>
+    </message>
+    <message>
+        <source>A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.</source>
+        <translation>عرض خيالي يجمع قادة الحروب البونية في ساحة رومانية من عصر لاحق.</translation>
+    </message>
+    <message>
+        <source>Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.</source>
+        <translation>حطّم شاهدي القبور جنوب الأطلال. كلٌّ منهما يختم على سرية تحته. ثم اقضِ على الكاهن.</translation>
+    </message>
+    <message>
+        <source>Bring Fabius to the fallen man before he answers.</source>
+        <translation>أوصل فابيوس إلى الرجل الصريع قبل أن يجيب.</translation>
+    </message>
+    <message>
+        <source>Cut off Hasdrubal’s retreat.</source>
+        <translation>اقطع على حصدربعل طريق الانسحاب.</translation>
+    </message>
+    <message>
+        <source>Face the spear at the south gate.</source>
+        <translation>واجه الرمح عند البوابة الجنوبية.</translation>
+    </message>
+    <message>
+        <source>Hannibal Barca</source>
+        <translation>حنبعل برقا</translation>
+    </message>
+    <message>
+        <source>Hanno the Great</source>
+        <translation>حنون العظيم</translation>
+    </message>
+    <message>
+        <source>Hanno’s reach</source>
+        <translation>مدى رمح حنون</translation>
+    </message>
+    <message>
+        <source>Hasdrubal Barca</source>
+        <translation>حصدربعل برقا</translation>
+    </message>
+    <message>
+        <source>Hold the tombs. Cut the priests’ road to the Sepulcher.</source>
+        <translation>احتفظ بالقبور. اقطع على الكهنة الطريق إلى الضريح.</translation>
+    </message>
+    <message>
+        <source>I know that walk. Open the west gate all the way.</source>
+        <translation>أعرف هذه المشية. افتحوا البوابة الغربية على مصراعيها.</translation>
+    </message>
+    <message>
+        <source>Let them shout. I want to hear the scrape of his spear.</source>
+        <translation>دعوهم يصرخون. أريد أن أسمع احتكاك رمحه.</translation>
+    </message>
+    <message>
+        <source>Listen to them now. Half of Rome wants another round. Bring me my sandals.</source>
+        <translation>اسمعوهم الآن. نصف روما يريد جولة أخرى. أحضروا لي صندلي.</translation>
+    </message>
+    <message>
+        <source>Lock on, slip a thrust and turn a well-timed guard into a counterattack.</source>
+        <translation>اقفل على الهدف، وتفادَ طعنة، وحوّل صدّة في وقتها إلى هجوم مضاد.</translation>
+    </message>
+    <message>
+        <source>Lock on. Dodge across the thrust, then step inside the point and cut.</source>
+        <translation>اقفل عليه. تفادَ الطعنة جانبًا، ثم ادخل خلف رأس الرمح واضرب.</translation>
+    </message>
+    <message>
+        <source>Move across his aim. When the arrow leaves the string, rush him before he can draw again.</source>
+        <translation>تحرّك عرضًا أمام تصويبه. وحين يفارق السهم الوتر، انقضّ عليه قبل أن يشدّ قوسه ثانية.</translation>
+    </message>
+    <message>
+        <source>One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”</source>
+        <translation>أحد الرماة يعرف هذا النقش. أمر روماني قديم: «اصمدوا حتى يأتي من يخلفكم».</translation>
+    </message>
+    <message>
+        <source>Plant our standard here. No more bowmen will rise from these graves.</source>
+        <translation>اغرسوا رايتنا هنا. لن ينهض من هذه القبور رماة بعد اليوم.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers.</source>
+        <translation>طهّر المقبرة القديمة قبل النهوض الأول عند الضريح لتوقف رماته.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests.</source>
+        <translation>طهّر مدينة الموتى الغارقة قبل النهوض الثاني عند الضريح لتوقف كهنته.</translation>
+    </message>
+    <message>
+        <source>Scipio falls on the sand.</source>
+        <translation>سكيبيو يسقط على الرمل.</translation>
+    </message>
+    <message>
+        <source>So that’s what the awnings look like from down here.</source>
+        <translation>هكذا إذن تبدو المظلات من هنا في الأسفل.</translation>
+    </message>
+    <message>
+        <source>Stand back. The seal is breaking.</source>
+        <translation>تراجعوا. الختم ينكسر.</translation>
+    </message>
+    <message>
+        <source>The archer at the east gate</source>
+        <translation>الرامي عند البوابة الشرقية</translation>
+    </message>
+    <message>
+        <source>They’ve given the next man a bow. How wide did they say this place was?</source>
+        <translation>أعطوا التالي قوسًا. كم قالوا إن عرض هذا المكان؟</translation>
+    </message>
+    <message>
+        <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
+        <translation>تيتوس. لك صوت أبيك. خذ هذا الترس وقف إلى جانبي.</translation>
+    </message>
+    <message>
+        <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
+        <translation>يستطيع رجالك إضعافه. وحده فابيوس يستطيع توجيه الضربة الأخيرة.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>اهزم حنبعل والفيلين. كلٌّ منهم يدخل من بوابته.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>أربعة نزالات في الكولوسيوم</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>حنبعل وفيلاه</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>واصل الحركة حتى يعيقه الفيلان. صدّ في لحظة وصول نصله تمامًا، ثم ردّ فورًا.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>اقتل الكهنة أولًا. المدرّجات تفرّق الجموع، لكن الموتى يتسلّقون أيضًا.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>أعد موتى الحلبة إلى التراب.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>انزل بسكيبيو وحده إلى الرمل. تجاوز رمح حنون، وابلغ حصدربعل قبل أن يشدّ قوسه ثانية، ثم واجه حنبعل والفيلين اللذين يأتي بهما. النزال الأخير ليس في البرنامج. بين النزالات تستعيد حتى نصف صحتك ويمكنك أخذ سلاح الصريع.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>غير المدفونين</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>غير المدفونين</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>هؤلاء الرجال خسروا نزالاتهم منذ سنين. ألم يخبرهم أحد؟</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>اربح النزالات الأربعة.</translation>
     </message>
 </context>
 <context>
@@ -13110,6 +13407,10 @@ Build time: %3s</source>
 %1
 الكلفة: %2
 زمن البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 م</translation>
     </message>
 </context>
 <context>
@@ -14978,10 +15279,6 @@ Build time: %3s</source>
         <translation>استعد المخفر</translation>
     </message>
     <message>
-        <source>Hold the post to recruit %1 squads</source>
-        <translation>تمسّك بالمخفر لتجنيد فرق عددها %1</translation>
-    </message>
-    <message>
         <source>Stand by the shrine to purify it</source>
         <translation>قف بجانب المزار لتطهيره</translation>
     </message>
@@ -15016,6 +15313,38 @@ Build time: %3s</source>
     <message>
         <source>Next target</source>
         <translation>الهدف التالي</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements · %1%</source>
+        <translation>متنازع عليه · أحضر تعزيزات · %1%</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements</source>
+        <translation>متنازع عليه · أحضر تعزيزات</translation>
+    </message>
+    <message>
+        <source>Return inside the ring · %1%</source>
+        <translation>عُد إلى داخل الدائرة · %1%</translation>
+    </message>
+    <message>
+        <source>Hold within %1 m to recruit %2 squads</source>
+        <translation>اصمد ضمن %1 م لتجنيد %2 فرق</translation>
+    </message>
+    <message>
+        <source>Stand by each burial stone for 1 s · %1 s left</source>
+        <translation>قف ثانية واحدة عند كل شاهد قبر · بقي %1 ث</translation>
+    </message>
+    <message>
+        <source>%1/%2 squads gathered · advance when ready</source>
+        <translation>تجمّعت %1/%2 فرق · تقدّم حين تستعد</translation>
+    </message>
+    <message>
+        <source>Press %1 to rally the survivors</source>
+        <translation>اضغط على %1 لتجمع الناجين</translation>
+    </message>
+    <message>
+        <source>Rally at the Iron Way or advance to the shrine</source>
+        <translation>اجمع رجالك عند طريق الحديد أو تقدّم نحو المزار</translation>
     </message>
 </context>
 <context>
@@ -15774,10 +16103,6 @@ Build time: %3s</source>
         <translation>أفلت للسحب من جديد</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>انكسرت الحراسة</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>التقاط %1</translation>
     </message>
@@ -15898,10 +16223,6 @@ Build time: %3s</source>
         <translation>لا شيء لامتطائه في المتناول</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>مترنّح</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>صدّ</translation>
     </message>
@@ -15929,20 +16250,9 @@ Build time: %3s</source>
         <source>NO SHORE IN REACH</source>
         <translation>لا شاطئ في المتناول</translation>
     </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
     <message>
-        <source>Guard</source>
-        <translation>حراسة</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>قُتل</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 من %2</translation>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>لا مكان للنزول</translation>
     </message>
 </context>
 <context>
@@ -16095,12 +16405,44 @@ Build time: %3s</source>
         <translation>هذا الاسم طويل جداً. اجعله أقل من %1 حرفاً.</translation>
     </message>
     <message>
-        <source>That name is reserved for quicksaves and autosaves, which would overwrite it without asking. Pick another one.</source>
-        <translation>هذا الاسم محجوز للحفظ السريع والتلقائي، وهما سيستبدلانه دون سؤال. اختر اسماً آخر.</translation>
-    </message>
-    <message>
         <source>Names cannot contain slashes or control characters.</source>
         <translation>لا يمكن أن تحتوي الأسماء على شرطات مائلة أو محارف تحكّم.</translation>
+    </message>
+    <message>
+        <source>That name is reserved for checkpoints, quicksaves and autosaves. Pick another one.</source>
+        <translation>هذا الاسم محجوز لنقاط التفتيش والحفظ السريع والحفظ التلقائي. اختر اسمًا آخر.</translation>
+    </message>
+    <message>
+        <source>Save payload has an invalid size header</source>
+        <translation>ترويسة الحجم في بيانات الحفظ غير صالحة</translation>
+    </message>
+    <message>
+        <source>Save file header is invalid or incomplete</source>
+        <translation>ترويسة ملف الحفظ غير صالحة أو غير مكتملة</translation>
+    </message>
+    <message>
+        <source>The battlefield is missing its units array.</source>
+        <translation>قائمة الوحدات مفقودة من ساحة المعركة.</translation>
+    </message>
+    <message>
+        <source>Unsupported battlefield schema version.</source>
+        <translation>إصدار صيغة ساحة المعركة غير مدعوم.</translation>
+    </message>
+    <message>
+        <source>Invalid or duplicate battlefield entities.</source>
+        <translation>تحتوي ساحة المعركة على كيانات غير صالحة أو مكررة.</translation>
+    </message>
+    <message>
+        <source>Invalid terrain dimensions or incomplete grid.</source>
+        <translation>أبعاد التضاريس غير صالحة أو الشبكة غير مكتملة.</translation>
+    </message>
+    <message>
+        <source>Invalid or mismatched simulation counters.</source>
+        <translation>عدّادات المحاكاة غير صالحة أو غير متطابقة.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; does not contain a readable world: %2</source>
+        <translation>لا يحتوي «%1» على عالم قابل للقراءة: %2</translation>
     </message>
 </context>
 <context>
@@ -16314,6 +16656,10 @@ Build time: %3s</source>
         <source>Autosave %1</source>
         <translation>حفظ تلقائي %1</translation>
     </message>
+    <message>
+        <source>Checkpoint</source>
+        <translation>نقطة تفتيش</translation>
+    </message>
 </context>
 <context>
     <name>SaveSlotsViewModel</name>
@@ -16469,10 +16815,6 @@ Build time: %3s</source>
         <translation>ليست قاعدة بيانات حفظ خاصة بـ Standard of Iron</translation>
     </message>
     <message>
-        <source>it could not be upgraded from schema %1: %2</source>
-        <translation>تعذّرت ترقيتها من المخطط %1: %2</translation>
-    </message>
-    <message>
         <source>its tables do not match schema %1</source>
         <translation>جداولها لا تطابق المخطط %1</translation>
     </message>
@@ -16489,28 +16831,8 @@ Build time: %3s</source>
         <translation>تحتوي «%1» على حفظ لم تكتبه هذه الدورة، لذا لن يُستبدل تلقائياً. احذفه من قائمة التحميل لتحرير الخانة.</translation>
     </message>
     <message>
-        <source>The save was written but could not be read back</source>
-        <translation>كُتب الحفظ لكن تعذّرت قراءته مجدداً</translation>
-    </message>
-    <message>
-        <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>لم يصمد الحفظ أثناء كتابته على القرص. لم يضع شيء من المباراة؛ حاول الحفظ مجدداً.</translation>
-    </message>
-    <message>
-        <source>The save was written with the wrong header; try again.</source>
-        <translation>كُتب الحفظ بترويسة خاطئة؛ حاول مجدداً.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>
         <translation>حُفظ «%1» بإصدار مختلف من Standard of Iron ولا يستطيع هذا الإصدار تحميله. لم يُمسّ الملف.</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; does not contain a readable world: %2</source>
-        <translation>لا يحتوي «%1» على عالم قابل للقراءة: %2</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; is missing the units it should contain</source>
-        <translation>تنقص «%1» الوحدات التي يُفترض أن يحتويها</translation>
     </message>
     <message>
         <source>Failed to add the best difficulty column</source>
@@ -16551,6 +16873,38 @@ Build time: %3s</source>
     <message>
         <source>Failed to add commander training</source>
         <translation>تعذّرت إضافة بيانات تدريب القائد</translation>
+    </message>
+    <message>
+        <source>Failed to check save database</source>
+        <translation>تعذّر فحص قاعدة بيانات الحفظ</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save database</source>
+        <translation>تعذّرت معاينة قاعدة بيانات الحفظ</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save schema</source>
+        <translation>تعذّرت معاينة بنية بيانات الحفظ</translation>
+    </message>
+    <message>
+        <source>Failed to back up saves before upgrade</source>
+        <translation>تعذّر أخذ نسخة احتياطية من ملفات الحفظ قبل الترقية</translation>
+    </message>
+    <message>
+        <source>Invalid metadata in &apos;%1&apos;.</source>
+        <translation>معلومات غير صالحة في «%1».</translation>
+    </message>
+    <message>
+        <source>Cannot check the save slot</source>
+        <translation>يتعذّر فحص خانة الحفظ</translation>
+    </message>
+    <message>
+        <source>Cannot verify the new save</source>
+        <translation>يتعذّر التحقق من الحفظ الجديد</translation>
+    </message>
+    <message>
+        <source>The new save failed verification. The previous save was kept.</source>
+        <translation>لم يجتز الحفظ الجديد التحقق. أُبقي على الحفظ السابق.</translation>
     </message>
 </context>
 <context>
@@ -17120,6 +17474,185 @@ Build time: %3s</source>
     </message>
 </context>
 <context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>خريطة جديدة</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>توليد</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · اللاعبون %2 · الثكنات %3 · البذرة %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>معاينة مباشرة</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>معسكر البداية %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>معسكرات البداية</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>ثكنات محايدة</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>عروق الذهب</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>حجم الخريطة</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>البيئة</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>مرج</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>غابة صنوبر</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>جبال الألب</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>بساتين زيتون</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>أخدود</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>التضاريس</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>نهر</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>بحيرات</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>مرتفعات</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>نهران توأمان</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>ممر جبلي</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>الغابات</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>متناثرة</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>طبيعية</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>كثيفة</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>اللاعبون</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>وقت البدء</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>الفجر</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>الظهيرة</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>الغروب</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>إجمالي الثكنات</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>اختر معسكرًا أحمر لتبدأ فيه. استولِ على الثكنات المحايدة أثناء المعركة.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>البذرة</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>البذرة السابقة</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>البذرة التالية</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء هذه الخريطة. تُحفظ الخرائط المولّدة فقط في «خرائطي».</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>نُسخت البذرة</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>نسخ البذرة</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>إلغاء التثبيت</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>تثبيت الخريطة</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>تبديل الخريطتين</translation>
+    </message>
+</context>
+<context>
     <name>SquadStone</name>
     <message>
         <source>%1 of %2</source>
@@ -17181,6 +17714,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Endless · wave %1</source>
         <translation>الوضع اللانهائي · الموجة %1</translation>
+    </message>
+    <message>
+        <source>Victory</source>
+        <translation>النصر</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>النزال %1 من %2</translation>
     </message>
 </context>
 <context>
@@ -18784,6 +19325,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>سيطر جانبك على جميع المعسكرات لمدة 90 ثانية.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>سيطر العدو على جميع المعسكرات لمدة 90 ثانية.</translation>
+    </message>
+</context>
+<context>
     <name>WallNetworkService</name>
     <message>
         <source>Blocked by an existing wall.</source>
@@ -18827,6 +19379,110 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>sound</source>
         <translation>سليم</translation>
+    </message>
+</context>
+<context>
+    <name>WatchEpilogue</name>
+    <message>
+        <source>Under the altar</source>
+        <translation>تحت المذبح</translation>
+    </message>
+    <message>
+        <source>The first watch</source>
+        <translation>الحراسة الأولى</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>منادي الأسماء</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>تسليم الحراسة</translation>
+    </message>
+    <message>
+        <source>The living</source>
+        <translation>الأحياء</translation>
+    </message>
+    <message>
+        <source>The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron.</source>
+        <translation>ينشقّ المزار على طول وصلة قديمة. يُخرج فابيوس راية رومانية ملفوفة في سجل أسماء فيلق. الورقة الأخيرة من حديد.</translation>
+    </message>
+    <message>
+        <source>Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”</source>
+        <translation>قبل قرون قيّد فيلق روماني التنين الحديدي تحت هذا الوادي، وبنى ضريح الحديد فوق قلبه. يحمل الحديد الأمر نفسه الذي على حجر حقل المدافن: «اصمدوا حتى يأتي من يخلفكم».</translation>
+    </message>
+    <message>
+        <source>Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief.</source>
+        <translation>لم ترسل روما من يخلفهم. ربط قائد الفيلق رجاله بالراية إلى ما بعد الموت. وتوقيعه يطابق الخط في كتاب منادي الأسماء. ما زال القائد الأول يجنّد من يخلفه.</translation>
+    </message>
+    <message>
+        <source>Fabius raises the ancient standard. “First watch, you are relieved.”
+
+Thousands of legionaries salute in silence. One rank at a time, they fade.</source>
+        <translation>يرفع فابيوس الراية العتيقة. «أيتها الحراسة الأولى، لقد جاء من يخلفكم».
+
+آلاف الجنود يؤدون التحية بصمت. ويتلاشون صفًا بعد صف.</translation>
+    </message>
+    <message>
+        <source>Fabius turns to the survivors.
+“I’ll call the roll myself. This time, you may answer.”</source>
+        <translation>يلتفت فابيوس إلى الناجين.
+«سأنادي الأسماء بنفسي. هذه المرة يمكنكم أن تجيبوا».</translation>
+    </message>
+    <message>
+        <source>Titus answers first. “Present, sir.”</source>
+        <translation>يجيب تيتوس أولًا. «حاضر يا سيدي».</translation>
+    </message>
+    <message>
+        <source>From the ranks, a living voice answers. “Present, sir.”</source>
+        <translation>من بين الصفوف يجيب صوت حيّ. «حاضر يا سيدي».</translation>
+    </message>
+    <message>
+        <source>HOLD UNTIL RELIEVED</source>
+        <translation>اصمدوا حتى يأتي من يخلفكم</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>تخطٍّ</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>متابعة</translation>
+    </message>
+    <message>
+        <source>Battle report</source>
+        <translation>تقرير المعركة</translation>
+    </message>
+</context>
+<context>
+    <name>WatchField</name>
+    <message>
+        <source>Titus · Father said you’d come back for us.</source>
+        <translation>تيتوس · قال أبي إنكم ستعودون من أجلنا.</translation>
+    </message>
+    <message>
+        <source>Titus · Father stood watch here. He never told me why.</source>
+        <translation>تيتوس · كان أبي يحرس هنا. لم يخبرني قط لماذا.</translation>
+    </message>
+    <message>
+        <source>Titus</source>
+        <translation>تيتوس</translation>
+    </message>
+    <message>
+        <source>Iron Way · %1/%2</source>
+        <translation>طريق الحديد · %1/%2</translation>
+    </message>
+    <message>
+        <source>Iron Way · Rally</source>
+        <translation>طريق الحديد · تجمّع</translation>
+    </message>
+    <message>
+        <source>Burial stone</source>
+        <translation>شاهد قبر</translation>
+    </message>
+    <message>
+        <source>Iron Way</source>
+        <translation>طريق الحديد</translation>
     </message>
 </context>
 <context>

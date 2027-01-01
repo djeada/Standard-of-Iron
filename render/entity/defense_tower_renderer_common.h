@@ -23,7 +23,6 @@ struct DefenseTowerRendererConfig {
   std::string_view nation_slug;
   DefenseTowerArchetypeResolver archetype;
   DefenseTowerBannerDrawer draw_banner;
-  BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
   float lookout_deck_top = 0.0F;
   float lookout_deck_top_damaged = 0.0F;

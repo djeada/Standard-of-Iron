@@ -4,10 +4,12 @@
 #include <QOpenGLContext>
 #include <QString>
 #include <QVector2D>
+#include <QVector3D>
 #include <QVector4D>
 
 #include <algorithm>
 #include <cstddef>
+#include <utility>
 
 #include "render/backend/state_scopes.h"
 #include "render/gl/draw_tally.h"
@@ -20,6 +22,8 @@ namespace {
 constexpr unsigned int k_format_rgba16f = 0x881A;
 constexpr unsigned int k_format_rgba8 = 0x8058;
 constexpr unsigned int k_format_r11g11b10f = 0x8C3A;
+constexpr unsigned int k_format_r32f = 0x822E;
+constexpr unsigned int k_format_rg16f = 0x822F;
 
 } // namespace
 
@@ -41,6 +45,7 @@ auto PostProcessPipeline::initialize() -> bool {
   m_bright_shader = m_shader_cache->get(QStringLiteral("post_bright"));
   m_bloom_down_shader = m_shader_cache->get(QStringLiteral("post_bloom_down"));
   m_bloom_up_shader = m_shader_cache->get(QStringLiteral("post_bloom_up"));
+  m_distance_shader = m_shader_cache->get(QStringLiteral("post_distance"));
   m_occlusion_shader = m_shader_cache->get(QStringLiteral("post_occlusion"));
   m_occlusion_soften_shader =
       m_shader_cache->get(QStringLiteral("post_occlusion_soften"));
@@ -145,12 +150,12 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
   glBindTexture(GL_TEXTURE_2D, m_scene_depth.id());
   glTexImage2D(GL_TEXTURE_2D,
                0,
-               GL_DEPTH_COMPONENT24,
+               GL_DEPTH24_STENCIL8,
                width,
                height,
                0,
-               GL_DEPTH_COMPONENT,
-               GL_FLOAT,
+               GL_DEPTH_STENCIL,
+               GL_UNSIGNED_INT_24_8,
                nullptr);
   note_texture_storage(texture_transfer_bytes(static_cast<std::size_t>(width),
                                               static_cast<std::size_t>(height),
@@ -161,8 +166,11 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   render_state().bind_framebuffer(m_scene.fbo.id());
-  glFramebufferTexture2D(
-      GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_scene_depth.id(), 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER,
+                         GL_DEPTH_STENCIL_ATTACHMENT,
+                         GL_TEXTURE_2D,
+                         m_scene_depth.id(),
+                         0);
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
     release_targets();
     return false;
@@ -185,11 +193,14 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
   }
 
   if (m_passes.ambient_occlusion) {
+    const int small_width = std::max(width / k_occlusion_divisor, 1);
+    const int small_height = std::max(height / k_occlusion_divisor, 1);
+    if (!create_color_target(m_distance, small_width, small_height, k_format_r32f)) {
+      release_targets();
+      return false;
+    }
     for (auto& target : m_occlusion) {
-      if (!create_color_target(target,
-                               std::max(width / k_occlusion_divisor, 1),
-                               std::max(height / k_occlusion_divisor, 1),
-                               k_format_rgba8)) {
+      if (!create_color_target(target, small_width, small_height, k_format_rg16f)) {
         release_targets();
         return false;
       }
@@ -224,6 +235,7 @@ void PostProcessPipeline::release_disabled_targets() {
     }
   }
   if (!m_passes.ambient_occlusion) {
+    drop(m_distance);
     for (auto& target : m_occlusion) {
       drop(target);
     }
@@ -247,6 +259,7 @@ void PostProcessPipeline::release_targets() {
   for (auto& target : m_bloom) {
     drop(target);
   }
+  drop(m_distance);
   for (auto& target : m_occlusion) {
     drop(target);
   }
@@ -258,11 +271,13 @@ void PostProcessPipeline::set_depth_range(float near_plane, float far_plane) noe
   m_far_plane = far_plane;
 }
 
-void PostProcessPipeline::set_atmosphere(const QMatrix4x4& inverse_view_projection,
+void PostProcessPipeline::set_atmosphere(const QMatrix4x4& view_projection,
+                                         const QMatrix4x4& inverse_view_projection,
                                          const QVector3D& camera_position,
                                          float fog_start,
                                          float fog_end,
                                          float time) noexcept {
+  m_view_proj = view_projection;
   m_inverse_view_proj = inverse_view_projection;
   m_camera_position = camera_position;
   m_fog_start = fog_start;
@@ -276,15 +291,17 @@ void PostProcessPipeline::set_sun_screen(const QVector2D& sun_screen,
   m_sun_visibility = std::clamp(sun_visibility, 0.0F, 1.0F);
 }
 
-void PostProcessPipeline::set_mist(const std::vector<Render::MistVolume>& volumes) {
-  m_mist_volumes = volumes;
-  if (m_mist_volumes.size() > static_cast<std::size_t>(Render::k_max_mist_volumes)) {
-    m_mist_volumes.resize(Render::k_max_mist_volumes);
+void PostProcessPipeline::set_mist(std::vector<Render::MistVolume> volumes) {
+  if (volumes.size() > static_cast<std::size_t>(Render::k_max_mist_volumes)) {
+    volumes.resize(Render::k_max_mist_volumes);
   }
-  m_mist_dirty = true;
+  if (volumes != m_mist_volumes) {
+    m_mist_volumes = std::move(volumes);
+    m_mist_dirty = true;
+  }
 }
 
-void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection) {
+void PostProcessPipeline::draw_sky() {
   if (!m_initialized || m_sky_shader == nullptr) {
     return;
   }
@@ -295,7 +312,7 @@ void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection) {
   CullFaceScope const cull(false);
 
   m_sky_shader->use();
-  m_sky_shader->set_uniform("u_inverse_view_proj", view_projection.inverted());
+  m_sky_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
   draw_fullscreen();
 }
 
@@ -378,28 +395,52 @@ void PostProcessPipeline::describe_depth(GL::Shader& shader) const {
 // How much of the sky a place sees between the things around it: the shade under a
 // colonnade, between houses and at the foot of a wood.
 void PostProcessPipeline::draw_occlusion() {
-  const QVector2D texel(1.0F / static_cast<float>(m_occlusion.front().width),
-                        1.0F / static_cast<float>(m_occlusion.front().height));
-
+  m_distance_shader->use();
+  describe_depth(*m_distance_shader);
+  m_distance_shader->set_uniform("u_stride", k_occlusion_divisor);
   glBindTexture(GL_TEXTURE_2D, m_scene_depth.id());
+  draw_into(m_distance);
+
+  // Everything one metre into the picture is `forward` plus a share of the other two,
+  // which run from -1 to 1. It is measured from the camera, so that nothing is lost far
+  // out on a large map.
+  const auto way_of = [this](int column) -> QVector3D {
+    return m_inverse_view_proj.column(column).toVector3D();
+  };
+  const QVector3D right = way_of(0) / static_cast<float>(m_scene.width);
+  const QVector3D up = way_of(1) / static_cast<float>(m_scene.height);
+  QVector3D forward = m_view_proj.row(3).toVector3D();
+  QVector3D middle;
+  if (forward.isNull()) {
+    // A flat view, which need not have the camera in its middle.
+    forward = way_of(2).normalized();
+    middle = way_of(3) - m_camera_position;
+    middle -= forward * QVector3D::dotProduct(middle, forward);
+  }
+  const float first_right = 1.0F - static_cast<float>(m_scene.width);
+  const float first_up = 1.0F - static_cast<float>(m_scene.height);
+  constexpr float k_step = 2.0F * static_cast<float>(k_occlusion_divisor);
+
   m_occlusion_shader->use();
-  describe_depth(*m_occlusion_shader);
-  m_occlusion_shader->set_uniform("u_texel", texel);
-  m_occlusion_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
-  m_occlusion_shader->set_uniform("u_camera_position", m_camera_position);
+  m_occlusion_shader->set_uniform("u_distance", 0);
+  m_occlusion_shader->set_uniform("u_far_plane", m_far_plane);
+  m_occlusion_shader->set_uniform("u_corner",
+                                  middle + right * first_right + up * first_up);
+  m_occlusion_shader->set_uniform("u_right", right * k_step);
+  m_occlusion_shader->set_uniform("u_up", up * k_step);
+  m_occlusion_shader->set_uniform("u_forward", forward);
+  glBindTexture(GL_TEXTURE_2D, m_distance.color.id());
   draw_into(m_occlusion[0]);
 
   m_occlusion_soften_shader->use();
-  describe_depth(*m_occlusion_soften_shader);
-  m_occlusion_soften_shader->set_uniform("u_occlusion", 1);
-  for (int turn = 0; turn < 2; ++turn) {
-    m_occlusion_soften_shader->set_uniform(
-        "u_step", turn == 0 ? QVector2D(texel.x(), 0.0F) : QVector2D(0.0F, texel.y()));
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D,
-                  m_occlusion[static_cast<std::size_t>(turn)].color.id());
-    glActiveTexture(GL_TEXTURE0);
-    draw_into(m_occlusion[static_cast<std::size_t>(1 - turn)]);
+  m_occlusion_soften_shader->set_uniform("u_light", 0);
+  const std::array<QVector2D, 2> steps{
+      QVector2D(1.0F / static_cast<float>(m_occlusion[0].width), 0.0F),
+      QVector2D(0.0F, 1.0F / static_cast<float>(m_occlusion[0].height))};
+  for (std::size_t turn = 0; turn < steps.size(); ++turn) {
+    m_occlusion_soften_shader->set_uniform("u_step", steps[turn]);
+    glBindTexture(GL_TEXTURE_2D, m_occlusion[turn].color.id());
+    draw_into(m_occlusion[1U - turn]);
   }
 }
 
@@ -420,8 +461,9 @@ void PostProcessPipeline::resolve_scene() {
   }
 
   const bool occlusion_enabled =
-      m_passes.ambient_occlusion && m_occlusion_shader != nullptr &&
-      m_occlusion_soften_shader != nullptr && m_occlusion.front().fbo.valid();
+      m_passes.ambient_occlusion && m_distance_shader != nullptr &&
+      m_occlusion_shader != nullptr && m_occlusion_soften_shader != nullptr &&
+      m_occlusion.front().fbo.valid();
   if (occlusion_enabled) {
     draw_occlusion();
   }
@@ -471,8 +513,7 @@ void PostProcessPipeline::resolve_scene() {
                 1.0F / static_cast<float>(std::max(output_height, 1))));
   m_composite_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
   m_composite_shader->set_uniform(
-      m_composite_shader->optional_uniform_handle("u_view_proj"),
-      m_inverse_view_proj.inverted());
+      m_composite_shader->optional_uniform_handle("u_view_proj"), m_view_proj);
   m_composite_shader->set_uniform("u_camera_position", m_camera_position);
   m_composite_shader->set_uniform("u_fog_range", QVector2D(m_fog_start, m_fog_end));
   m_composite_shader->set_uniform("u_time", m_mist_time);
@@ -495,8 +536,9 @@ void PostProcessPipeline::resolve_scene() {
                     volume.strength,
                     static_cast<float>(static_cast<int>(volume.kind)),
                     volume.start.y()));
-      m_composite_shader->set_uniform(QStringLiteral("u_mist_ceiling[%1]").arg(i),
-                                      std::max(0.0F, volume.ceiling));
+      const auto rim = Render::rim_of(volume);
+      m_composite_shader->set_uniform(QStringLiteral("u_mist_rim[%1]").arg(i),
+                                      QVector3D(rim.ceiling, rim.fringe, rim.ragged));
     }
     m_mist_dirty = false;
   }

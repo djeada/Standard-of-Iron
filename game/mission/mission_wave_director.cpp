@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <ranges>
 #include <set>
 #include <utility>
 
@@ -15,6 +16,7 @@
 #include "game/core/component_combat.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/mission/mission_waves.h"
 #include "game/systems/combat_system/iron_dragon_breath.h"
 #include "game/systems/economy/nation_collapse_service.h"
@@ -37,6 +39,41 @@ auto is_entity_alive(Engine::Core::World& world,
   return unit != nullptr && unit->health > 0;
 }
 
+// One warning for the whole pack when its first survivor steps onto the bridge.
+// Dead runners are never replaced, even if a priest raises their company.
+auto sound_bridge_rush(Engine::Core::World& world,
+                       const PendingMissionWave& wave,
+                       const Game::Map::TerrainService& terrain) -> bool {
+  using namespace Engine::Core;
+  const auto ready = [&](EntityID id) {
+    return is_entity_alive(world, id) && !world.has<PortalArrivalComponent>(id) &&
+           !world.has<PendingRemovalComponent>(id);
+  };
+  const auto on_bridge = [&](EntityID id) {
+    auto const* undead = world.try_get<UndeadComponent>(id);
+    if (!undead || !undead->bridge_rush.waiting || !ready(id)) {
+      return false;
+    }
+    auto const* at = world.try_get<TransformComponent>(id);
+    return at && terrain.is_on_bridge(at->position.x, at->position.z);
+  };
+  if (!std::ranges::any_of(wave.spawned_entity_ids, on_bridge)) {
+    return false;
+  }
+  for (const auto id : wave.spawned_entity_ids) {
+    auto* undead = world.try_get<UndeadComponent>(id);
+    if (!undead || !undead->bridge_rush.waiting) {
+      continue;
+    }
+    if (ready(id)) {
+      undead->bridge_rush.start();
+    } else {
+      undead->bridge_rush.waiting = false;
+    }
+  }
+  return true;
+}
+
 auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
   return {.owner_id = wave.owner_id,
           .phase_index = wave.phase_index,
@@ -49,6 +86,7 @@ auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
 void MissionWaveDirector::bind(std::vector<PendingMissionWave>* waves,
                                Engine::Core::World* world) {
   m_endless_unlocked = false;
+  m_best_run = 0;
   m_endless = false;
   m_previous_risings = 0;
   m_waves = waves;
@@ -61,6 +99,7 @@ void MissionWaveDirector::bind(std::vector<PendingMissionWave>* waves,
 
 void MissionWaveDirector::reset() {
   m_endless_unlocked = false;
+  m_best_run = 0;
   m_endless = false;
   m_previous_risings = 0;
   m_waves = nullptr;
@@ -85,10 +124,19 @@ bool MissionWaveDirector::start_bridge_assault(bool endless) {
   if (!preparing_bridge() || (endless && !m_endless_unlocked)) {
     return false;
   }
-  m_endless = endless;
+  if (endless) {
+    begin_endless();
+  }
   m_waves->front().trigger_time = m_elapsed;
   refresh_ready_times();
   return true;
+}
+
+void MissionWaveDirector::begin_endless() {
+  m_endless = true;
+  for (auto& wave : *m_waves) {
+    wave.phase_count = PendingMissionWave::k_no_last_phase;
+  }
 }
 
 // Reuse the four authored waves so the save and the list of dead units stay
@@ -98,7 +146,6 @@ void MissionWaveDirector::next_rising_cycle() {
   m_settled_phases.clear();
   for (auto& wave : *m_waves) {
     wave.phase_index += static_cast<int>(m_waves->size());
-    wave.phase_count += static_cast<int>(m_waves->size());
     wave.spawned = wave.warned = wave.cleared = false;
     wave.cleared_at = -1.0F;
     wave.spawned_entity_ids.clear();
@@ -115,9 +162,12 @@ void MissionWaveDirector::next_rising_cycle() {
 }
 
 void MissionWaveDirector::stand_down_leaderless_waves() {
+  // Each challenger leads his own bout. Losing the previous fighter cannot
+  // disband the next one.
   std::set<int> checked;
   for (auto& wave : *m_waves) {
-    if (wave.reinforcement || wave.spawned || !checked.insert(wave.owner_id).second) {
+    if (wave.reinforcement || wave.spawned || wave.trigger == WaveTriggerMode::Duel ||
+        !checked.insert(wave.owner_id).second) {
       continue;
     }
     if (Game::Systems::NationCollapse::has_living_commander(*m_world, wave.owner_id)) {
@@ -125,7 +175,7 @@ void MissionWaveDirector::stand_down_leaderless_waves() {
     }
   }
   for (auto& wave : *m_waves) {
-    if (wave.reinforcement || wave.spawned ||
+    if (wave.reinforcement || wave.spawned || wave.trigger == WaveTriggerMode::Duel ||
         !m_commanded_owners.contains(wave.owner_id) ||
         Game::Systems::NationCollapse::has_living_commander(*m_world, wave.owner_id)) {
       continue;
@@ -155,7 +205,8 @@ auto MissionWaveDirector::wave_is_cleared(const PendingMissionWave& wave) const
     }
     // A few stragglers can be ignored. The Warden is a victory objective,
     // even when it is the only one left over the bridge.
-    if (wave.final_wave && unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+    if (wave.trigger == WaveTriggerMode::Duel ||
+        (wave.final_wave && unit->spawn_type == Game::Units::SpawnType::IronDragon)) {
       return false;
     }
     ++alive;
@@ -309,7 +360,7 @@ void MissionWaveDirector::refresh_ready_times() {
   }
 }
 
-auto MissionWaveDirector::advance() -> Effects {
+auto MissionWaveDirector::advance(const Game::Map::TerrainService* terrain) -> Effects {
   Effects effects;
   if (m_waves == nullptr || m_world == nullptr || m_waves->empty()) {
     return effects;
@@ -322,6 +373,10 @@ auto MissionWaveDirector::advance() -> Effects {
       continue;
     }
     if (is_bridge()) {
+      if (terrain && sound_bridge_rush(*m_world, wave, *terrain)) {
+        effects.audio_cues.append(
+            QString::fromLatin1(Game::Audio::Cue::k_alert_undead_awakening));
+      }
       raise_fallen_undead(*m_world, wave, m_elapsed);
     }
     if (wave_is_cleared(wave)) {
@@ -347,7 +402,9 @@ auto MissionWaveDirector::advance() -> Effects {
       effects.announcements.append(wave_incoming_announcement(wave));
       effects.incoming_waves.push_back(beat_of(wave));
       effects.audio_cues.append(
-          QString::fromLatin1(Game::Audio::Cue::k_alert_enemy_reinforcements));
+          QString::fromLatin1(wave.trigger == WaveTriggerMode::Duel
+                                  ? Game::Audio::Cue::k_arena_challenge
+                                  : Game::Audio::Cue::k_alert_enemy_reinforcements));
     }
     if (m_elapsed >= wave.ready_at) {
       effects.waves_to_spawn.push_back(i);
@@ -378,6 +435,9 @@ void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
       settled = &wave;
       if (!wave.spawned_entity_ids.empty()) {
         beaten = &wave;
+        if (wave.trigger == WaveTriggerMode::Duel && !wave.final_wave) {
+          effects.dress_wounds = true;
+        }
       }
       for (const auto type : Game::Systems::k_all_resource_types) {
         effects.reward.add(type, wave.clear_reward.get(type));
@@ -404,8 +464,12 @@ void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
   } else {
     return;
   }
-  effects.audio_cues.append(
-      QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  // Duel applause depends on the player surviving. The final bout has its
+  // own victory or defeat sound when the result is declared.
+  if (settled->trigger != WaveTriggerMode::Duel) {
+    effects.audio_cues.append(
+        QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  }
 }
 
 void MissionWaveDirector::note_spawned(
@@ -419,27 +483,14 @@ void MissionWaveDirector::note_spawned(
   wave.spawned_entity_ids = std::move(spawned_entity_ids);
 }
 
-void MissionWaveDirector::publish_warden(QVariantMap& status) const {
-  if (m_world == nullptr) {
-    return;
-  }
-  for (const auto id : m_waves->back().spawned_entity_ids) {
-    const auto* unit = m_world->try_get<Engine::Core::UnitComponent>(id);
-    if (!unit || unit->spawn_type != Game::Units::SpawnType::IronDragon ||
-        unit->health <= 0) {
-      continue;
-    }
-    const auto* undead = m_world->try_get<Engine::Core::UndeadComponent>(id);
-    status["warden_health"] = unit->health;
-    status["warden_max"] = unit->max_health;
-    status["warden_phase"] = undead ? std::max(1, undead->warden_phase) : 1;
-    const auto* action =
-        m_world->try_get<Engine::Core::RpgCommanderActionComponent>(id);
-    const float warning =
-        action ? Game::Systems::Combat::dragon_warning_seconds(*action) : 0.0F;
-    status["breath_tenths"] = static_cast<int>(std::ceil(warning * 10.0F));
-    return;
-  }
+auto MissionWaveDirector::warden_is_up() const -> bool {
+  return m_world != nullptr &&
+         std::ranges::any_of(
+             m_waves->back().spawned_entity_ids, [this](Engine::Core::EntityID id) {
+               auto const* unit = m_world->try_get<Engine::Core::UnitComponent>(id);
+               return unit != nullptr && unit->health > 0 &&
+                      unit->spawn_type == Game::Units::SpawnType::IronDragon;
+             });
 }
 
 auto MissionWaveDirector::status() const -> QVariantMap {
@@ -452,7 +503,8 @@ auto MissionWaveDirector::status() const -> QVariantMap {
     map["preparing"] = preparing_bridge();
     map["endless"] = m_endless;
     map["endless_unlocked"] = m_endless_unlocked;
-    publish_warden(map);
+    map["best_run"] = m_best_run;
+    map["warden"] = warden_is_up();
   }
 
   if (phases.empty() || m_waves == nullptr) {
@@ -517,7 +569,7 @@ auto MissionWaveDirector::status() const -> QVariantMap {
                                 : (pending_phase > 0 ? pending_phase : phases.back());
 
   QString state;
-  if (!m_endless && cleared == static_cast<int>(phases.size())) {
+  if (all_broken()) {
     state = QStringLiteral("complete");
   } else if (engaged_phase > 0) {
     state = QStringLiteral("engaged");
@@ -528,6 +580,11 @@ auto MissionWaveDirector::status() const -> QVariantMap {
   }
 
   map["current"] = current_phase;
+  for (const auto& wave : *m_waves) {
+    if (wave.trigger == WaveTriggerMode::Duel && wave.phase_index == current_phase) {
+      map["challenger"] = wave_display_name(wave);
+    }
+  }
   map["seconds_until_next"] = seconds_until_next < 0.0F
                                   ? -1.0
                                   : static_cast<double>(std::ceil(seconds_until_next));
@@ -603,7 +660,9 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
 
   const QJsonArray waves = state.value("waves").toArray();
   if (is_bridge() && waves.size() == 4) {
-    m_endless = state.value("endless").toBool();
+    if (state.value("endless").toBool()) {
+      begin_endless();
+    }
     const int previous = state.value("previous_risings").toInt();
     if (m_endless && previous > 0 && previous % 4 == 0 &&
         previous <= std::numeric_limits<int>::max() - 8) {
@@ -611,7 +670,6 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
       int phase = previous;
       for (auto& wave : *m_waves) {
         wave.phase_index = ++phase;
-        wave.phase_count = previous + 4;
       }
     }
     auto& first = m_waves->front();

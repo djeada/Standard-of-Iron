@@ -31,7 +31,7 @@ void bake_hold_pose(BakeProfile profile,
                               hold_type == BakerHoldType::CarthageShieldWallRight;
     kneels = !carthaginian;
     kneel_depth = 0.95F;
-  } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
+  } else if (Animation::is_sword_ready(profile)) {
     kneel_depth = 0.70F;
   }
 
@@ -40,8 +40,7 @@ void bake_hold_pose(BakeProfile profile,
     return;
   }
   if (hold_type == BakerHoldType::Wade) {
-    ctrl.wade_arms_raised(profile == BakeProfile::SwordReady ||
-                                  profile == BakeProfile::Skeleton
+    ctrl.wade_arms_raised(Animation::is_sword_ready(profile)
                               ? Animation::HumanoidHeldPoseKind::WadeSwordShield
                           : profile == BakeProfile::SpearReady
                               ? Animation::HumanoidHeldPoseKind::WadeSpear
@@ -58,7 +57,7 @@ void bake_hold_pose(BakeProfile profile,
     ctrl.guard_sword_and_shield_formation(defensive_shield_pose(hold_type),
                                           1.0F,
                                           standing_shoulder_y - pose.shoulder_l.y());
-  } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
+  } else if (Animation::is_sword_ready(profile)) {
     ctrl.guard_sword_and_shield_formation(Animation::ShieldFormationPose::GuardDefault,
                                           1.0F,
                                           standing_shoulder_y - pose.shoulder_l.y());
@@ -109,6 +108,11 @@ void bake_death_pose(Animation::HumanoidDeathCollapse collapse,
     return under(Animation::HitReactionKind::Evade);
   case BakerCombatPoseType::ReactStagger:
     return under(Animation::HitReactionKind::Stagger);
+  case BakerCombatPoseType::Guard:
+    return Animation::resolve_humanoid_guard_stance({.phase = phase, .weapon = weapon});
+  case BakerCombatPoseType::GuardStruck:
+    return Animation::resolve_humanoid_guard_struck_pose(
+        {.phase = phase, .weapon = weapon});
   case BakerCombatPoseType::ReadyStance:
   case BakerCombatPoseType::None:
     break;
@@ -303,6 +307,34 @@ void orient_shield(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose)
 
 namespace {
 
+// Roll the wrist into the cut, then unwind as the sword returns to guard.
+// Rotate about the canted blade so the point follows the same attack trace.
+void turn_sword_edge(const HumanoidClipSpec& clip,
+                     float phase,
+                     Render::GL::WeaponGrip& grip) {
+  if (clip.attack_variant > 1U) {
+    return;
+  }
+  bool const reverse = clip.attack_variant == 1U;
+  float const army = reverse ? 65.0F : -24.0F;
+  float const commander = reverse ? 40.0F : -34.0F;
+  float const chamber = is_rpg_sword_clip(clip) ? commander : army;
+  float const wind = smooth01((phase - 0.12F) / 0.26F);
+  float const cut = smooth01((phase - 0.44F) / 0.14F);
+  float const recover = smooth01((phase - 0.64F) / 0.32F);
+  float const roll = std::lerp(chamber, reverse ? 86.0F : -76.0F, cut);
+
+  using Kind = HumanoidSocketSpec::Kind;
+  static auto const axis =
+      weapon_socket_in_hand(Kind::SwordBladeBase).column(1).toVector3D();
+  auto const blade = grip.right * axis.x() + grip.up * axis.y() +
+                     QVector3D::crossProduct(grip.right, grip.up) * axis.z();
+  auto const turn =
+      QQuaternion::fromAxisAndAngle(blade, roll * wind * (1.0F - recover));
+  grip.up = turn.rotatedVector(grip.up);
+  grip.right = turn.rotatedVector(grip.right);
+}
+
 void throw_step(Render::GL::HumanoidPose& pose,
                 const QVector3D& stride,
                 float plant,
@@ -458,6 +490,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
   bool grip_oriented_by_stance = false;
   QQuaternion head_turn;
   bool const skeletal = profile == BakeProfile::Skeleton;
+  float const sword_reach_scale = skeletal ? 0.88F : 1.0F;
   if (clip.death_collapse != Animation::HumanoidDeathCollapse::None) {
 
     Render::GL::HumanoidGaitDescriptor gait{};
@@ -493,7 +526,6 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     anim_ctx.inputs.attack_variant = clip.attack_variant;
 
     Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
-    float const sword_reach_scale = profile == BakeProfile::Skeleton ? 0.88F : 1.0F;
     switch (clip.attack_type) {
     case BakerAttackType::Unarmed:
       ctrl.unarmed_strike(phase, clip.attack_variant);
@@ -501,12 +533,12 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     case BakerAttackType::Sword:
       if (is_rpg_sword_clip(clip)) {
         apply_authored_rpg_sword_pose(ctrl, clip, phase, pose);
-      } else if (profile == BakeProfile::SwordReady ||
-                 profile == BakeProfile::Skeleton) {
+      } else if (Animation::is_sword_ready(profile)) {
         ctrl.combat_sword_slash_variant(phase, clip.attack_variant, sword_reach_scale);
       } else {
         ctrl.sword_slash_variant(phase, clip.attack_variant, sword_reach_scale);
       }
+      turn_sword_edge(clip, phase, pose.weapon_grip);
       break;
     case BakerAttackType::Spear:
       if (is_rpg_spear_clip(clip)) {
@@ -595,7 +627,6 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     anim_ctx.inputs.attack_variant = 0U;
 
     Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
-    float const sword_reach_scale = profile == BakeProfile::Skeleton ? 0.88F : 1.0F;
     auto const weapon = ready_weapon_for_profile(profile);
     if (profile == BakeProfile::Default) {
       // Start reactions and the next attack in the same guard as the jab.
@@ -790,8 +821,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
                            clip.attack_type == BakerAttackType::BowFromHold ||
                            clip.riding_type == BakerRidingType::BowShot;
   restore_upper_body_lengths(pose, drawing_bow);
-  bool const shield_axis_applied =
-      profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton;
+  bool const shield_axis_applied = Animation::is_sword_ready(profile);
   if (shield_axis_applied) {
     orient_shield(clip, pose);
   }
@@ -821,9 +851,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       clip.riding_type == BakerRidingType::ChargeBow ||
       clip.riding_type == BakerRidingType::ReiningBow ||
       clip.riding_type == BakerRidingType::SwordStrike ||
-      clip.riding_type == BakerRidingType::SpearThrust ||
-      ((profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
-       clip.riding_type != BakerRidingType::None)) {
+      clip.riding_type == BakerRidingType::SpearThrust) {
     Render::Humanoid::rebuild_humanoid_frames(pose, QVector3D(1.0F, 1.0F, 1.0F), 1.0F);
   }
 

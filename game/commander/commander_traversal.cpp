@@ -9,6 +9,7 @@
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
+#include "game/core/scrambler.h"
 #include "game/core/world.h"
 #include "game/systems/movement/body_profile.h"
 #include "game/systems/navigation/gate_service.h"
@@ -404,7 +405,7 @@ auto find_hold(Engine::Core::World& world,
                const QVector3D& direction) -> std::optional<Climb> {
   auto const id = body.entity.get_id();
   auto const* data = body.commander_data;
-  if (!data || !data->fpv_controlled || data->dive_attack_active ||
+  if ((data != nullptr && data->dive_attack_active) ||
       direction.lengthSquared() < 0.01F ||
       world.has<Engine::Core::RaftRiderComponent>(id)) {
     return std::nullopt;
@@ -415,7 +416,7 @@ auto find_hold(Engine::Core::World& world,
                    body,
                    feet_of(body),
                    direction.normalized(),
-                   data->jump_active ? k_reach_in_the_air : k_reach);
+                   data != nullptr && data->jump_active ? k_reach_in_the_air : k_reach);
 }
 
 auto find_across(Engine::Core::World& world,
@@ -466,7 +467,7 @@ auto still_there(const CommanderHandles& body, const Climb& climb) -> bool {
 }
 
 auto advance(const CommanderHandles& body, Climb& climb, float dt) -> bool {
-  auto& data = *body.commander_data;
+  auto* data = body.commander_data;
   auto* registry = body.entity.registry();
   auto const id = body.entity.get_id();
   bool const takes_hold = climb.elapsed <= 0.0F;
@@ -477,18 +478,31 @@ auto advance(const CommanderHandles& body, Climb& climb, float dt) -> bool {
   bool const goes_on = now.seconds_left > 0.5F * dt;
   auto const feet = goes_on ? now.feet : climb.to;
   float const ground = Ground::surface_height(feet.x(), feet.z());
+  float const height = std::max(0.0F, feet.y() - ground);
   body.transform.position = {feet.x(), ground, feet.z()};
-  data.jump_height_offset = std::max(0.0F, feet.y() - ground);
+  if (data != nullptr) {
+    data->jump_height_offset = height;
+  } else {
+    // Only a commander is drawn above the place where he stands.
+    body.transform.position.y += height;
+    if (auto* scrambler = registry->try_get<Engine::Core::ScramblerComponent>(id)) {
+      scrambler->height = height;
+    }
+  }
   if (goes_on) {
     return true;
   }
-  data.jump_active = false;
-  data.airborne_velocity = 0.0F;
+  if (data != nullptr) {
+    data->jump_active = false;
+    data->airborne_velocity = 0.0F;
+  }
   if (now.move == TraversalMove::Hop) {
     // Down behind the parapet.
-    float const speed =
-        -Engine::Core::climb_velocity(climb, body.transform.scale.y).y();
-    data.landing_left = landing_seconds(speed);
+    if (data != nullptr) {
+      float const speed =
+          -Engine::Core::climb_velocity(climb, body.transform.scale.y).y();
+      data->landing_left = landing_seconds(speed);
+    }
     publish_cue(body.entity, Game::Audio::Cue::k_combat_land);
   }
   registry->remove<Climb>(id);

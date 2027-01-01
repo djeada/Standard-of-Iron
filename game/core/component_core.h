@@ -54,10 +54,6 @@ inline constexpr float k_shell_lower_duration = 0.9F;
 
 inline constexpr float k_guard_default_radius = 10.0F;
 inline constexpr float k_guard_return_threshold = 1.0F;
-inline constexpr float k_blood_stain_default_radius = 0.46F;
-inline constexpr float k_blood_stain_default_aspect_ratio = 1.0F;
-inline constexpr float k_blood_stain_default_lifetime = 8.0F;
-inline constexpr int k_blood_stain_max_active = 10;
 inline constexpr float k_corpse_hold_duration = 8.0F;
 inline constexpr float k_corpse_sink_duration = 1.6F;
 inline constexpr int k_corpse_budget = 96;
@@ -97,6 +93,9 @@ public:
   std::string renderer_id;
   bool visible{true};
   bool structure_foundation_visible{true};
+  // A fallen company can still wear its former colours. Ownership, targeting
+  // and tactical markers continue to follow UnitComponent::owner_id.
+  int uniform_owner_id{0};
 };
 
 // Sparse identity for modded troops. Ordinary squads retain their original
@@ -132,7 +131,6 @@ public:
   int squad_strength{0};
   bool render_rider{true};
   bool building_upgraded{false};
-  std::uint8_t death_sequence_override{0xFF};
 
   std::uint8_t battles_survived{0};
   std::uint8_t rank{0};
@@ -433,5 +431,15 @@ public:
            state == MotionPresentationState::ForcedDisplacement;
   }
 };
+
+// The definitions live in component.cpp.
+extern template auto Registry::storage() -> ComponentStorage<TransformComponent>&;
+extern template auto Registry::emplace(EntityID) -> TransformComponent*;
+extern template auto Registry::storage() -> ComponentStorage<UnitComponent>&;
+extern template auto Registry::emplace(EntityID) -> UnitComponent*;
+extern template auto Registry::storage() -> ComponentStorage<MovementComponent>&;
+extern template auto Registry::emplace(EntityID) -> MovementComponent*;
+extern template auto Registry::storage() -> ComponentStorage<RenderableComponent>&;
+extern template auto Registry::emplace(EntityID) -> RenderableComponent*;
 
 } // namespace Engine::Core

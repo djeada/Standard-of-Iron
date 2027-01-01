@@ -7,19 +7,22 @@
 #include <QLabel>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QSplitter>
 #include <QStatusBar>
-#include <QStyle>
 #include <QTabWidget>
+#include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "arena_scenario.h"
 #include "arena_viewport.h"
 #include "building_panel.h"
 #include "game/session/session_context.h"
 #include "prop_panel.h"
 #include "terrain_panel.h"
+#include "ui/widget_shell.h"
 #include "unit_panel.h"
 
 ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent)
@@ -33,16 +36,19 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   auto* toolbar = addToolBar("Arena");
   toolbar->setMovable(false);
   toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
-  auto* regenerate_action = toolbar->addAction("⟳  Regenerate");
+  auto* regenerate_action = toolbar->addAction(tr("Regenerate"));
+  regenerate_action->setAutoRepeat(false);
   regenerate_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+R")));
   regenerate_action->setToolTip("Regenerate terrain (Ctrl+R)");
   toolbar->addSeparator();
-  auto* pause_action = toolbar->addAction("⏸  Pause");
+  auto* pause_action = toolbar->addAction(tr("Pause"));
+  pause_action->setAutoRepeat(false);
   pause_action->setCheckable(true);
   pause_action->setShortcut(QKeySequence(QStringLiteral("Space")));
   pause_action->setToolTip("Pause / resume simulation (Space)");
   toolbar->addSeparator();
-  auto* reset_camera_action = toolbar->addAction("⌖  Reset Camera");
+  auto* reset_camera_action = toolbar->addAction(tr("Reset Camera"));
+  reset_camera_action->setAutoRepeat(false);
   reset_camera_action->setShortcut(QKeySequence(QStringLiteral("Home")));
   reset_camera_action->setToolTip("Reset camera to default position (Home)");
 
@@ -64,6 +70,14 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   m_viewport = new ArenaViewport(session, splitter);
   m_viewport->setMinimumSize(480, 400);
   splitter->addWidget(m_viewport);
+  auto* controls = toolbar->addAction(tr("Controls · F1"));
+  controls->setShortcut(QKeySequence(Qt::Key_F1));
+  controls->setAutoRepeat(false);
+  controls->setToolTip(tr("Show or hide keyboard and mouse controls"));
+  connect(controls,
+          &QAction::triggered,
+          m_viewport,
+          &ArenaViewport::toggle_controls_overlay);
   connect(quality, &QComboBox::currentIndexChanged, this, [this](int index) {
     m_viewport->set_sandbox_quality(static_cast<Render::GraphicsQuality>(index));
   });
@@ -117,22 +131,28 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   main_layout->addWidget(splitter);
   setCentralWidget(central);
 
-  m_status_label = new QLabel("Ready", this);
-  statusBar()->addWidget(m_status_label);
-  m_lighting_label =
-      new QLabel(QStringLiteral("Time: %1").arg(m_viewport->lighting_summary()), this);
-  m_lighting_label->setProperty("status", "warning");
-  statusBar()->addPermanentWidget(m_lighting_label);
-  auto* version_label = new QLabel(tr("Arena"), this);
-  version_label->setProperty("status", "muted");
-  statusBar()->addPermanentWidget(version_label);
+  m_status_label = new QLabel(tr("Sandbox"), this);
+  m_status_label->setTextFormat(Qt::PlainText);
+  m_status_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  statusBar()->addWidget(m_status_label, 1);
+  auto* lighting = new QLabel(this);
+  lighting->setTextFormat(Qt::PlainText);
+  lighting->setProperty("status", "muted");
+  statusBar()->addPermanentWidget(lighting);
+  auto* playback = new QLabel(tr("Running"), this);
+  statusBar()->addPermanentWidget(playback);
 
-  connect(m_viewport,
-          &ArenaViewport::lighting_changed,
-          this,
-          [this](const QString& summary) {
-            m_lighting_label->setText(QStringLiteral("Time: %1").arg(summary));
-          });
+  // The clock also advances during scripted and continuous lighting. Keep the
+  // full diagnostics available without making them the window's minimum width.
+  const auto refresh_lighting = [this, lighting]() {
+    lighting->setText(m_viewport->lighting_readout());
+    lighting->setToolTip(m_viewport->lighting_summary());
+  };
+  refresh_lighting();
+  connect(m_viewport, &ArenaViewport::lighting_changed, this, refresh_lighting);
+  auto* clock = new QTimer(this);
+  connect(clock, &QTimer::timeout, this, refresh_lighting);
+  clock->start(500);
 
   connect(regenerate_action,
           &QAction::triggered,
@@ -153,9 +173,15 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   connect(m_viewport,
           &ArenaViewport::paused_changed,
           this,
-          [this, pause_action](bool paused) {
-            pause_action->setText(paused ? tr("▶  Resume") : tr("⏸  Pause"));
-            m_status_label->setText(paused ? tr("Paused") : tr("Running"));
+          [pause_action, playback, clock, refresh_lighting](bool paused) {
+            pause_action->setText(paused ? tr("Resume") : tr("Pause"));
+            playback->setText(paused ? tr("Paused") : tr("Running"));
+            if (paused) {
+              clock->stop();
+              refresh_lighting();
+            } else {
+              clock->start();
+            }
           });
 
   connect(m_terrain_panel,
@@ -259,40 +285,39 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
           &UnitPanel::reset_arena_requested,
           m_viewport,
           &ArenaViewport::reset_arena);
-  connect(m_unit_panel,
-          &UnitPanel::load_scenario_requested,
-          m_viewport,
-          &ArenaViewport::load_scenario);
+  // Both the command line and the panel enter scenario mode through the
+  // viewport. Keep the status in sync with its switch back to sandbox mode.
+  connect(m_viewport,
+          &ArenaViewport::quality_changed,
+          this,
+          [this](Render::GraphicsQuality, bool scenario) {
+            if (!scenario) {
+              set_status(tr("Sandbox"));
+            } else if (const auto* report = m_viewport->active_scenario_report()) {
+              set_status(tr("Scenario: %1").arg(report->scenario_id));
+            }
+          });
   connect(m_unit_panel,
           &UnitPanel::load_scenario_requested,
           this,
           [this](const QString& scenario_id) {
-            m_status_label->setProperty("status", "success");
-            m_status_label->style()->unpolish(m_status_label);
-            m_status_label->style()->polish(m_status_label);
-            m_status_label->setText(
-                QStringLiteral("Running scenario: %1").arg(scenario_id));
+            m_viewport->load_scenario(scenario_id);
+            const auto* report = m_viewport->active_scenario_report();
+            if (report == nullptr || report->scenario_id != scenario_id) {
+              set_status(tr("Could not start %1").arg(scenario_id), "error");
+            }
           });
   connect(m_viewport,
           &ArenaViewport::scenario_issue_detected,
           this,
           [this](const QString& scenario_id, const QString& issue) {
-            m_status_label->setProperty("status", "error");
-            m_status_label->style()->unpolish(m_status_label);
-            m_status_label->style()->polish(m_status_label);
-            m_status_label->setText(
-                QStringLiteral("FAIL %1: %2").arg(scenario_id, issue));
-            statusBar()->showMessage(QStringLiteral("Scenario failure: %1").arg(issue),
-                                     10000);
+            set_status(tr("FAIL %1: %2").arg(scenario_id, issue), "error");
           });
   connect(m_viewport,
           &ArenaViewport::scenario_finished,
           this,
           [this](const QString&, bool passed, const QString& summary) {
-            m_status_label->setProperty("status", passed ? "success" : "error");
-            m_status_label->style()->unpolish(m_status_label);
-            m_status_label->style()->polish(m_status_label);
-            m_status_label->setText(summary);
+            set_status(summary, passed ? "success" : "error");
           });
   connect(m_unit_panel,
           &UnitPanel::animation_selected,
@@ -407,4 +432,8 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   m_viewport->set_spawn_fire_camp_intensity(
       m_prop_panel->selected_fire_camp_intensity());
   m_viewport->set_spawn_fire_camp_radius(m_prop_panel->selected_fire_camp_radius());
+}
+
+void ArenaWindow::set_status(const QString& text, const QString& status) {
+  UiShell::set_status(*m_status_label, text, status);
 }

@@ -140,6 +140,8 @@ struct CreatureRenderRequest {
   std::uint8_t role_color_count{0};
   QVector3D base_color{0.5F, 0.5F, 0.5F};
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
+  // Where a lone fighter has been cut (cut_marks.h).
+  QVector4D cuts{0.0F, 0.0F, 0.0F, 0.0F};
   float alpha{1.0F};
   CharacterMotion character_motion{};
   float eyelid_closure{0.0F};

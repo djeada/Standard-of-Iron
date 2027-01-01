@@ -222,8 +222,15 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   return Detail::spawn_by_name(str);
 }
 
+[[nodiscard]] constexpr auto
+spawn_typeToTroopType(SpawnType type) noexcept -> std::optional<TroopType> {
+  const auto index = static_cast<std::size_t>(type);
+  return index < k_spawn_type_count ? Detail::k_spawns[index].troop : std::nullopt;
+}
+
 [[nodiscard]] inline auto is_skirmisher_spawn(SpawnType type) noexcept -> bool {
-  return type == SpawnType::Slinger || type == SpawnType::Velites;
+  const auto troop = spawn_typeToTroopType(type);
+  return troop && is_skirmisher_troop(*troop);
 }
 
 [[nodiscard]] constexpr auto is_flying(SpawnType type) noexcept -> bool {
@@ -231,8 +238,8 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
 }
 
 [[nodiscard]] inline auto is_wildlife_spawn(SpawnType type) noexcept -> bool {
-  return type == SpawnType::Sheep || type == SpawnType::Wolf ||
-         type == SpawnType::Monkey;
+  const auto troop = spawn_typeToTroopType(type);
+  return troop && is_wildlife_troop(*troop);
 }
 
 [[nodiscard]] inline auto is_siege_engine_spawn(SpawnType type) noexcept -> bool {
@@ -273,8 +280,8 @@ inline auto is_building_spawn(SpawnType type) -> bool {
 }
 
 inline auto is_troop_spawn(SpawnType type) -> bool {
-  return !is_building_spawn(type) && !is_wildlife_spawn(type) &&
-         type != SpawnType::SupplyWagon;
+  const auto troop = spawn_typeToTroopType(type);
+  return troop && !is_wildlife_troop(*troop);
 }
 
 [[nodiscard]] inline auto is_recruitment_building(SpawnType type) noexcept -> bool {
@@ -300,9 +307,12 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
 // trees, and wildlife lives there. Everything else is Heavy to the
 // pathfinder and is stopped at the tree line.
 [[nodiscard]] inline auto can_enter_forest(SpawnType type) noexcept -> bool {
+  const auto troop = spawn_typeToTroopType(type);
+  if (troop && (is_skirmisher_troop(*troop) || is_wildlife_troop(*troop) ||
+                is_commander_troop(*troop))) {
+    return true;
+  }
   switch (type) {
-  case SpawnType::Slinger:
-  case SpawnType::Velites:
   case SpawnType::Archer:
   case SpawnType::Healer:
   case SpawnType::Philosopher:
@@ -312,15 +322,6 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
   case SpawnType::IronDragon:
-  case SpawnType::RomanLegionOrganizer:
-  case SpawnType::RomanVeteranConsul:
-  case SpawnType::RomanFieldCommander:
-  case SpawnType::CarthageSpearCommander:
-  case SpawnType::CarthageBowCommander:
-  case SpawnType::CarthageSwordCommander:
-  case SpawnType::Sheep:
-  case SpawnType::Wolf:
-  case SpawnType::Monkey:
     return true;
   default:
     return false;
@@ -328,20 +329,17 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
 }
 
 [[nodiscard]] inline auto body_turn_speed_degrees(SpawnType type) noexcept -> float {
+  if (is_siege_engine_spawn(type)) {
+    return 100.0F;
+  }
+  if (is_cavalry(type)) {
+    return 300.0F;
+  }
   switch (type) {
   case SpawnType::IronDragon:
     return 180.0F;
   case SpawnType::Elephant:
     return 110.0F;
-  case SpawnType::Catapult:
-  case SpawnType::Ballista:
-  case SpawnType::Ram:
-  case SpawnType::SiegeTower:
-    return 100.0F;
-  case SpawnType::MountedSwordsman:
-  case SpawnType::HorseArcher:
-  case SpawnType::HorseSpearman:
-    return 300.0F;
   case SpawnType::Sheep:
     return 150.0F;
   case SpawnType::Wolf:
@@ -414,13 +412,12 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
 }
 
 [[nodiscard]] inline auto body_acceleration(SpawnType type) noexcept -> float {
+  if (is_cavalry(type)) {
+    return 8.0F;
+  }
   switch (type) {
   case SpawnType::Elephant:
     return 1.2F;
-  case SpawnType::MountedSwordsman:
-  case SpawnType::HorseArcher:
-  case SpawnType::HorseSpearman:
-    return 8.0F;
   case SpawnType::Sheep:
     return 4.5F;
   case SpawnType::Wolf:
@@ -509,11 +506,6 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
     return false;
   }
   return false;
-}
-
-inline auto spawn_typeToTroopType(SpawnType type) -> std::optional<TroopType> {
-  const auto index = static_cast<std::size_t>(type);
-  return index < k_spawn_type_count ? Detail::k_spawns[index].troop : std::nullopt;
 }
 
 inline auto spawn_typeFromTroopType(TroopType type) -> SpawnType {

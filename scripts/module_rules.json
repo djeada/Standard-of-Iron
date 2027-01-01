@@ -79,6 +79,7 @@
         "game/util/box_field",
         "game/util/box_walk",
         "game/util/checkpoint_values",
+        "game/util/data_path",
         "game/util/json_vec_utils",
         "game/util/planar_vector",
         "game/session/simulation_clock",
@@ -204,6 +205,7 @@
         "game/systems/navigation/nav_grid",
         "game/systems/navigation/navigation_service",
         "game/systems/navigation/gate_service",
+        "game/systems/navigation/arena_gates",
         "game/systems/navigation/wall_network_service",
         "game/systems/navigation/wall_town_side",
         "game/systems/navigation/wall_walk_file",
@@ -368,7 +370,8 @@
       "paths": [
         "game/systems/combat_system/",
         "game/systems/combat_actions/",
-        "game/systems/rpg_combat_system/"
+        "game/systems/rpg_combat_system/",
+        "game/systems/duel/"
       ],
       "files": [
         "game/systems/combat_system",
@@ -519,6 +522,8 @@
         "game/mission/mission_evacuation.h",
         "game/mission/mission_haunting.cpp",
         "game/mission/mission_haunting.h",
+        "game/mission/sepulcher_watch.cpp",
+        "game/mission/sepulcher_watch.h",
         "game/mission/mission_setup_coordinator.cpp",
         "game/mission/mission_setup_coordinator.h",
         "game/mission/mission_waves.cpp",
@@ -564,6 +569,7 @@
       "paths": ["game/save/"],
       "files": [
         "game/systems/persistence/save_format",
+        "game/systems/persistence/save_validation",
         "game/systems/persistence/save_load_service",
         "game/systems/persistence/save_storage",
         "game/systems/persistence/save_schema",
@@ -642,6 +648,7 @@
         "game/mission/mission_errands",
         "game/mission/mission_evacuation",
         "game/mission/mission_haunting",
+        "game/mission/sepulcher_watch",
         "game/mission/mission_setup_coordinator",
         "game/mission/mission_waves",
         "game/mission/mission_wave_director",

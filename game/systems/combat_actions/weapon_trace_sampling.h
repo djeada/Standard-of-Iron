@@ -99,4 +99,10 @@ sample_segment_in_frame(const AttackerFrame& frame,
                         const Engine::Core::MeleeIntent& intent,
                         WeaponTraceTimeSpan time_span) -> WeaponTraceSegment;
 
+// The weapon at one instant of an action, also while it cannot wound anybody yet.
+[[nodiscard]] auto sample_held_weapon(const AttackerFrame& frame,
+                                      const CombatActionDefinition& definition,
+                                      const Engine::Core::MeleeIntent& intent,
+                                      float normalized_time) -> WeaponTraceSegment;
+
 } // namespace Game::Systems::CombatActions

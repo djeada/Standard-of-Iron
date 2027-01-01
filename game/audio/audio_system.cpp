@@ -220,11 +220,12 @@ auto AudioSystem::listener() const -> Game::Audio::AudioListener {
 
 void AudioSystem::play_music(const std::string& music_id,
                              float volume,
-                             Game::Audio::MusicTransition transition) {
+                             Game::Audio::MusicTransition transition,
+                             bool loop) {
   enqueue(AudioEvent(AudioEventType::PLAY_MUSIC,
                      music_id,
                      volume,
-                     true,
+                     loop,
                      AudioConstants::DEFAULT_PRIORITY,
                      AudioCategory::MUSIC,
                      transition == Game::Audio::MusicTransition::Crossfade));
@@ -644,7 +645,7 @@ void AudioSystem::process_event(const AudioEvent& event) {
 
     (void)m_music_player->play(resource_id,
                                effective_volume,
-                               true,
+                               event.loop,
                                event.crossfade
                                    ? Game::Audio::MusicTransition::Crossfade
                                    : Game::Audio::MusicTransition::Immediate);

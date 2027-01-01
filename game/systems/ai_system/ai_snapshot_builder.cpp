@@ -16,6 +16,7 @@
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_economy.h"
+#include "../../core/duellist.h"
 #include "../../core/world.h"
 #include "../../game_config.h"
 #include "../../map/terrain_service.h"
@@ -466,7 +467,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
         world.try_get<Engine::Core::AssaultWaveComponent>(entity->get_id());
     const bool is_assault = (assault_wave != nullptr) && assault_wave->active;
 
-    if (unit->health <= 0) {
+    // A champion in the arena fights his own fight. He is no part of an army.
+    if (unit->health <= 0 ||
+        world.has<Engine::Core::DuellistComponent>(entity->get_id())) {
       continue;
     }
 
@@ -509,9 +512,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
       data.pos_z = transform->position.z;
     }
 
-    if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(data.id);
-        attack != nullptr && attack->in_melee_lock) {
-      data.fighting_troops = true;
+    if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(data.id)) {
+      data.fighting_troops = attack->in_melee_lock;
+      data.ranged_reach = attack->can_ranged ? attack->range : 0.0F;
     }
     if (const auto* attack_target =
             world.try_get<Engine::Core::AttackTargetComponent>(data.id);
@@ -922,6 +925,7 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   if (const auto* economy = world.get_system<NationEconomySystem>();
       snapshot.skirmish && economy != nullptr && economy->has_checkpoints() &&
       !collect_defense_anchors) {
+    snapshot.domination = economy->is_domination();
     for (auto [id, unit, position] :
          world.view<const Engine::Core::UnitComponent,
                     const Engine::Core::TransformComponent>()) {

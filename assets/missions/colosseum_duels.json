@@ -1,0 +1,241 @@
+{
+  "id": "colosseum_duels",
+  "menu_order": 15,
+  "title": "Four Bouts in the Colosseum",
+  "summary": "Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.",
+  "map_path": ":/assets/maps/map_colosseum.json",
+  "teaching_goal": "Lock on, slip a thrust and turn a well-timed guard into a counterattack.",
+  "historical_context": "A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.",
+  "terrain_type": "arena",
+  "start_in_commander_mode": true,
+  "campaign_armoury": false,
+  "player_setup": {
+    "nation": "roman_republic",
+    "faction": "roman",
+    "color": "red",
+    "team_id": 1,
+    "starting_units": [],
+    "starting_buildings": [],
+    "starting_resources": {
+      "gold": 0,
+      "food": 0,
+      "wood": 0,
+      "stone": 0,
+      "iron": 0
+    }
+  },
+  "ai_setups": [
+    {
+      "id": "champions_of_carthage",
+      "nation": "carthage",
+      "faction": "carthaginian",
+      "color": "blue",
+      "team_id": 2,
+      "difficulty": "medium",
+      "difficulty_scaling": false,
+      "strategy": "aggressive",
+      "posture": "field",
+      "personality": {
+        "aggression": 0.95,
+        "defense": 0.15,
+        "harassment": 0.1
+      },
+      "starting_units": [],
+      "starting_buildings": [],
+      "waves": [
+        {
+          "trigger": "duel",
+          "phase": 1,
+          "label": "Hanno the Great",
+          "timing": 5,
+          "warning_seconds": 4,
+          "entry_point": { "x": 0, "z": 14 },
+          "composition": [{ "type": "carthage_spear_commander", "count": 1 }]
+        },
+        {
+          "trigger": "duel",
+          "phase": 2,
+          "label": "Hasdrubal Barca",
+          "timing": 0,
+          "grace_seconds": 12,
+          "warning_seconds": 6,
+          "entry_point": { "x": 18, "z": 0 },
+          "composition": [{ "type": "carthage_bow_commander", "count": 1 }]
+        },
+        {
+          "trigger": "duel",
+          "phase": 3,
+          "label": "Hannibal Barca",
+          "timing": 0,
+          "grace_seconds": 12,
+          "warning_seconds": 6,
+          "entry_points": [
+            { "x": -18, "z": 0 },
+            { "x": 0, "z": 14 },
+            { "x": 0, "z": -14 }
+          ],
+          "composition": [
+            { "type": "carthage_sword_commander", "count": 1, "health": 2000, "damage": 20 },
+            {
+              "type": "elephant",
+              "count": 1,
+              "lone": true,
+              "health": 650,
+              "damage": 14
+            },
+            {
+              "type": "elephant",
+              "count": 1,
+              "lone": true,
+              "health": 650,
+              "damage": 14
+            }
+          ]
+        },
+        {
+          "trigger": "duel",
+          "phase": 4,
+          "label": "The Unburied",
+          "timing": 0,
+          "grace_seconds": 14,
+          "warning_seconds": 6,
+          "entry_points": [
+            { "x": 11, "z": 7 },
+            { "x": -11, "z": 7 },
+            { "x": 0, "z": -10 }
+          ],
+          "composition": [
+            {
+              "type": "skeleton_swordsman",
+              "count": 10,
+              "nation": "iron_sepulcher",
+              "lone": true,
+              "health": 170,
+              "damage": 8
+            },
+            {
+              "type": "skeleton_archer",
+              "count": 5,
+              "nation": "iron_sepulcher",
+              "lone": true,
+              "health": 120,
+              "damage": 5
+            },
+            {
+              "type": "grave_priest",
+              "count": 3,
+              "nation": "iron_sepulcher",
+              "lone": true,
+              "health": 450,
+              "damage": 6
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "victory_conditions": [
+    {
+      "type": "survive_waves",
+      "wave_count": 4,
+      "description": "Win all four bouts."
+    }
+  ],
+  "defeat_conditions": [
+    {
+      "type": "lose_commander",
+      "description": "Scipio falls on the sand."
+    }
+  ],
+  "stages": [
+    {
+      "id": "the_spear",
+      "type": "survive_waves",
+      "wave_count": 1,
+      "title": "Hanno’s reach",
+      "description": "Face the spear at the south gate.",
+      "hint": "Lock on. Dodge across the thrust, then step inside the point and cut."
+    },
+    {
+      "id": "the_bow",
+      "type": "survive_waves",
+      "wave_count": 2,
+      "title": "The archer at the east gate",
+      "description": "Cut off Hasdrubal’s retreat.",
+      "hint": "Move across his aim. When the arrow leaves the string, rush him before he can draw again."
+    },
+    {
+      "id": "the_sword",
+      "type": "survive_waves",
+      "wave_count": 3,
+      "title": "Hannibal and his elephants",
+      "description": "Defeat Hannibal and both elephants. Each comes in by a gate of its own.",
+      "hint": "Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once."
+    },
+    {
+      "id": "the_dead",
+      "type": "survive_waves",
+      "wave_count": 4,
+      "title": "The unburied",
+      "description": "Put the dead of the arena back in the ground.",
+      "hint": "Kill the priests first. The stands break up a crowd, but the dead can climb too."
+    }
+  ],
+  "commander_voices": { "generic": false },
+  "commander_messages": [
+    {
+      "id": "scipio_enters",
+      "speaker": "roman_veteran_consul",
+      "pose": "dismissive",
+      "trigger": { "type": "mission_start" },
+      "text": "Let them shout. I want to hear the scrape of his spear.",
+      "duration": 4.5,
+      "priority": 100
+    },
+    {
+      "id": "scipio_hears_the_bow",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": { "type": "wave_cleared", "phase": 1, "owner_id": 2, "delay": 1 },
+      "text": "They’ve given the next man a bow. How wide did they say this place was?",
+      "duration": 6,
+      "priority": 85
+    },
+    {
+      "id": "scipio_sees_hannibal",
+      "speaker": "roman_veteran_consul",
+      "pose": "dismissive",
+      "trigger": { "type": "wave_incoming", "phase": 3, "owner_id": 2 },
+      "text": "I know that walk. Open the west gate all the way.",
+      "duration": 4,
+      "priority": 90
+    },
+    {
+      "id": "scipio_sees_the_dead",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": { "type": "wave_incoming", "phase": 4, "owner_id": 2 },
+      "text": "Those men lost their bouts years ago. Has nobody told them?",
+      "duration": 5,
+      "priority": 90
+    },
+    {
+      "id": "scipio_leaves",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": { "type": "mission_victory" },
+      "text": "Listen to them now. Half of Rome wants another round. Bring me my sandals.",
+      "duration": 6,
+      "priority": 120
+    },
+    {
+      "id": "scipio_falls",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": { "type": "mission_defeat" },
+      "text": "So that’s what the awnings look like from down here.",
+      "duration": 5,
+      "priority": 120
+    }
+  ]
+}

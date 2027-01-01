@@ -2,6 +2,7 @@
 
 in vec2 v_shape_coord;
 flat in vec2 v_half_size;
+in vec3 v_round;
 in vec3 v_color;
 in float v_alpha;
 in float v_pattern;
@@ -144,7 +145,8 @@ void main() {
   float tick_length = spec_b.y;
 
   float angle = v_shape_coord.x;
-  float radial = v_shape_coord.y;
+  // The mesh is a polygon and the ring is not.
+  float radial = 1.0 + (length(v_round.xy) - v_half_size.x) / v_round.z;
 
   float radial_span = fwidth(radial);
   float angular_feather = max(fwidth(angle) * dash_count, 0.004);

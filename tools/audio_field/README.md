@@ -1,28 +1,40 @@
 # Recorded audio
 
-Two pipelines live here, both cutting shipped assets out of public-domain and
-CC0 recordings rather than generating them:
+These builders cut and mix field recordings and the project's existing audio.
 
 | Pipeline                       | Recipe        | Builder             | Output                  |
 | ------------------------------ | ------------- | ------------------- | ----------------------- |
 | Looping ambience beds          | `sources.py`  | `build_beds.py`     | `assets/audio/ambience` |
 | Short combat and movement cues | `oneshots.py` | `build_oneshots.py` | `assets/audio/sfx`      |
 | Composed battle cues           | `battle.py`   | `build_battle.py`   | `assets/audio/sfx`      |
+| Colosseum music and effects    | In builder    | `build_arena.py`    | `assets/audio`          |
 
-All three are documented below. `slice.py` is shared: it finds the individual
+`slice.py` finds the individual
 hits inside a recording, which is what the one-shot builder needs and what the
 marching ambience beds are layered from.
 
-The three differ in what they do to a source. `build_beds.py` cuts one window
+`build_beds.py` cuts one window
 and loop-seals it. `build_oneshots.py` finds the transients in a performance
 and keeps the best few. `build_battle.py` sums several recordings together to
 make a sound nobody recorded — there is no field recording of a Punic-war
 battlefield, so a volley is a swish fired six times inside a third of a second
 and a cavalry charge is three separate gallop performances laid over each other.
 
+## Colosseum
+
+Run `make audio-arena` with FFmpeg and libvorbis installed. For repeated edits,
+`python3 tools/audio_field/build_arena.py --cache /tmp/soi-crowd` reuses the four
+CC0 recordings downloaded from Freesound. The music, horn, drum and gate layers
+come from the local library. See [the source credits](../../AUDIO_LICENSES.md).
+
+The `arena_slot` tags in `assets/audio/audio_manifest.json` select the score.
+Hanno's music starts on entry. The later tracks start at the six-second warning.
+When changing a cut, leave 120 ms beyond the last bar for the mixer's loop
+crossfade. The interval uses the opening pulse of _Last Defensive Wall_.
+
 ## Ambience beds
 
-All twenty-one of the game's looping ambience beds are cut from recordings. `sources.py` is the recipe — which recording,
+The looping ambience beds are cut from recordings. `sources.py` is the recipe — which recording,
 which window inside it, and what shaping — and `build_beds.py` turns that into
 the `.ogg` files in `assets/audio/ambience`.
 

@@ -18,6 +18,7 @@
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
 #include "../wildlife/wildlife_species.h"
+#include "bridge_rush.h"
 #include "component_combat.h"
 #include "entity.h"
 #include "melee_intent.h"
@@ -33,6 +34,8 @@ public:
 
   std::string visual_style;
   float defence_cooldown{0.0F};
+  // A mission turns on it: its own side may not take it down.
+  bool mission_stake{false};
 };
 
 class ProductionComponent {
@@ -116,7 +119,11 @@ public:
   // once, even when several priests reach it or a saved assault resumes.
   int warden_phase{0};
   bool raised_by_priest{false};
+  // While a priest has a target this is the cast deadline, otherwise the
+  // next time the priest can start a cast.
   float next_raising_at{0.0F};
+  EntityID raising_target{NULL_ENTITY};
+  BridgeRush bridge_rush;
 };
 
 class CursedStatusComponent {
@@ -158,8 +165,8 @@ public:
   EntityID attacker_id{0};
 };
 
-// Cold from an enchanted weapon: the unit moves at a fraction of its speed
-// until it wears off.
+// Cold from an enchanted weapon, or the cords of a snare: the unit moves at a fraction
+// of its speed until it wears off.
 class ChilledStatusComponent {
 public:
   ChilledStatusComponent() = default;
@@ -168,6 +175,7 @@ public:
   float remaining_duration{4.0F};
   // The fraction of its speed the unit has lost.
   float slow{0.35F};
+  bool snared{false};
 };
 
 } // namespace Engine::Core

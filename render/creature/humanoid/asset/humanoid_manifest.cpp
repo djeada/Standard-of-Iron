@@ -54,6 +54,20 @@ auto to_showcase_move(BakerShowcaseType t) noexcept -> Animation::HumanoidShowca
     return Animation::HumanoidShowcaseMove::Row;
   case BakerShowcaseType::RowRest:
     return Animation::HumanoidShowcaseMove::RowRest;
+  case BakerShowcaseType::SpectateWatch:
+    return Animation::HumanoidShowcaseMove::SpectateWatch;
+  case BakerShowcaseType::SpectateTalk:
+    return Animation::HumanoidShowcaseMove::SpectateTalk;
+  case BakerShowcaseType::SpectateClap:
+    return Animation::HumanoidShowcaseMove::SpectateClap;
+  case BakerShowcaseType::SpectateJeer:
+    return Animation::HumanoidShowcaseMove::SpectateJeer;
+  case BakerShowcaseType::SpectateRise:
+    return Animation::HumanoidShowcaseMove::SpectateRise;
+  case BakerShowcaseType::SpectateCheer:
+    return Animation::HumanoidShowcaseMove::SpectateCheer;
+  case BakerShowcaseType::SpectateFist:
+    return Animation::HumanoidShowcaseMove::SpectateFist;
   case BakerShowcaseType::RestSit:
     return Animation::HumanoidShowcaseMove::RestSit;
   case BakerShowcaseType::RestSitKnees:
@@ -68,25 +82,6 @@ auto to_showcase_move(BakerShowcaseType t) noexcept -> Animation::HumanoidShowca
     break;
   }
   return Animation::HumanoidShowcaseMove::None;
-}
-
-auto animation_profile_for_bake(BakeProfile profile) noexcept
-    -> Animation::HumanoidClipProfile {
-  switch (profile) {
-  case BakeProfile::Default:
-    return Animation::HumanoidClipProfile::Default;
-  case BakeProfile::SwordReady:
-    return Animation::HumanoidClipProfile::SwordReady;
-  case BakeProfile::SpearReady:
-    return Animation::HumanoidClipProfile::SpearReady;
-  case BakeProfile::Skeleton:
-    return Animation::HumanoidClipProfile::Skeleton;
-  case BakeProfile::Caster:
-    return Animation::HumanoidClipProfile::Caster;
-  case BakeProfile::StaveCaster:
-    return Animation::HumanoidClipProfile::StaveCaster;
-  }
-  return Animation::HumanoidClipProfile::Default;
 }
 
 [[nodiscard]] auto is_rpg_sword_clip(const HumanoidClipSpec& clip) noexcept -> bool {
@@ -159,43 +154,42 @@ auto socket_descriptors() noexcept
   return descriptors;
 }
 
-auto profile_bindings() noexcept -> std::span<const ProfileBinding> {
-  namespace bpat = Render::Creature::Bpat;
-  static const std::array<ProfileBinding, 6> bindings{{
-      make_binding<BakeProfile::Default>(bpat::k_species_humanoid,
-                                         "humanoid",
-                                         "humanoid.bpat",
-                                         &humanoid_creature_spec),
-      make_binding<BakeProfile::SwordReady>(bpat::k_species_humanoid_sword,
-                                            "humanoid.sword_ready",
-                                            "humanoid_sword.bpat",
-                                            &humanoid_creature_spec),
-      make_binding<BakeProfile::SpearReady>(bpat::k_species_humanoid_spear,
-                                            "humanoid.spear_ready",
-                                            "humanoid_spear.bpat",
-                                            &humanoid_creature_spec),
-      make_binding<BakeProfile::Skeleton>(bpat::k_species_humanoid_skeleton,
-                                          "humanoid.skeleton",
-                                          "humanoid_skeleton.bpat",
-                                          &skeleton_humanoid_creature_spec),
-      make_binding<BakeProfile::Caster>(bpat::k_species_humanoid_caster,
-                                        "humanoid.caster",
-                                        "humanoid_caster.bpat",
-                                        &humanoid_creature_spec),
-      make_binding<BakeProfile::StaveCaster>(bpat::k_species_humanoid_stave_caster,
-                                             "humanoid.stave_caster",
-                                             "humanoid_stave_caster.bpat",
-                                             &humanoid_creature_spec),
-  }};
-  return bindings;
-}
+namespace bpat = Render::Creature::Bpat;
+constexpr std::array k_bindings{
+    make_binding<BakeProfile::Default>(
+        bpat::k_species_humanoid, "humanoid", &humanoid_creature_spec),
+    make_binding<BakeProfile::SwordReady>(bpat::k_species_humanoid_sword,
+                                          "humanoid.sword_ready",
+                                          &humanoid_creature_spec),
+    make_binding<BakeProfile::SpearReady>(bpat::k_species_humanoid_spear,
+                                          "humanoid.spear_ready",
+                                          &humanoid_creature_spec),
+    make_binding<BakeProfile::Skeleton>(bpat::k_species_humanoid_skeleton,
+                                        "humanoid.skeleton",
+                                        &skeleton_humanoid_creature_spec),
+    make_binding<BakeProfile::Caster>(
+        bpat::k_species_humanoid_caster, "humanoid.caster", &humanoid_creature_spec),
+    make_binding<BakeProfile::StaveCaster>(bpat::k_species_humanoid_stave_caster,
+                                           "humanoid.stave_caster",
+                                           &humanoid_creature_spec),
+};
+
+static_assert(
+    [] {
+      for (std::size_t i = 0; i < k_bindings.size(); ++i) {
+        if (static_cast<std::size_t>(k_bindings[i].profile) != i) {
+          return false;
+        }
+      }
+      return true;
+    }(),
+    "Bindings must be indexed by their bake profile");
 
 auto build_runtime_manifest(const ProfileBinding& binding)
     -> Render::Creature::CreatureRuntimeManifest {
   Render::Creature::CreatureRuntimeManifest m;
   m.species_name = binding.species_name;
   m.species_id = binding.species_id;
-  m.bpat_file_name = binding.bpat_file_name;
 
   m.topology = &binding.creature_spec().topology;
   m.bind_palette = &bind_palette_provider;
@@ -203,13 +197,11 @@ auto build_runtime_manifest(const ProfileBinding& binding)
   return m;
 }
 
-auto runtime_manifests() noexcept
-    -> const std::array<Render::Creature::CreatureRuntimeManifest, 6>& {
+auto runtime_manifests() noexcept -> const auto& {
   static const auto manifests = [] {
-    auto const bindings = profile_bindings();
-    std::array<Render::Creature::CreatureRuntimeManifest, 6> out{};
-    for (std::size_t i = 0; i < bindings.size(); ++i) {
-      out[i] = build_runtime_manifest(bindings[i]);
+    std::array<Render::Creature::CreatureRuntimeManifest, k_bindings.size()> out{};
+    for (std::size_t i = 0; i < k_bindings.size(); ++i) {
+      out[i] = build_runtime_manifest(k_bindings[i]);
     }
     return out;
   }();
@@ -228,14 +220,13 @@ auto humanoid_runtime_manifest(BakeProfile profile) noexcept
 auto humanoid_bake_recipe(BakeProfile profile) noexcept
     -> const Render::Creature::CreatureBakeRecipe& {
   static const auto recipes = [] {
-    auto const bindings = profile_bindings();
-    std::array<Render::Creature::CreatureBakeRecipe, 6> out{};
-    for (std::size_t i = 0; i < bindings.size(); ++i) {
+    std::array<Render::Creature::CreatureBakeRecipe, k_bindings.size()> out{};
+    for (std::size_t i = 0; i < k_bindings.size(); ++i) {
       out[i].runtime = &runtime_manifests()[i];
       out[i].clips = clip_descriptors();
       out[i].sockets = socket_descriptors();
-      out[i].bake_clip_frame = bindings[i].bake_clip_frame;
-      out[i].clip_markers = bindings[i].clip_markers;
+      out[i].bake_clip_frame = k_bindings[i].bake_clip_frame;
+      out[i].clip_markers = k_bindings[i].clip_markers;
     }
     return out;
   }();
@@ -243,14 +234,13 @@ auto humanoid_bake_recipe(BakeProfile profile) noexcept
 }
 
 auto humanoid_bake_profiles() noexcept -> std::span<const BakeProfile> {
-  static constexpr std::array<BakeProfile, 6> k_profiles{{
-      BakeProfile::Default,
-      BakeProfile::SwordReady,
-      BakeProfile::SpearReady,
-      BakeProfile::Skeleton,
-      BakeProfile::Caster,
-      BakeProfile::StaveCaster,
-  }};
+  static constexpr auto k_profiles = [] {
+    std::array<BakeProfile, k_bindings.size()> profiles{};
+    for (std::size_t i = 0; i < k_bindings.size(); ++i) {
+      profiles[i] = k_bindings[i].profile;
+    }
+    return profiles;
+  }();
   return k_profiles;
 }
 

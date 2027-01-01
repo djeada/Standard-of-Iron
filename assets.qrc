@@ -30,6 +30,7 @@
         <file>assets/shaders/include/environment_lighting.glsl</file>
         <file>assets/shaders/include/local_lighting.glsl</file>
         <file>assets/shaders/include/directional_shadows.glsl</file>
+        <file>assets/shaders/include/road_edge.glsl</file>
         <file>assets/shaders/include/visibility_mask.glsl</file>
         <file>assets/shaders/include/shrine_corruption.glsl</file>
         <file>assets/shaders/include/fog_reveal.glsl</file>
@@ -48,17 +49,21 @@
         <file>assets/shaders/include/ground_readability.glsl</file>
         <file>assets/shaders/include/ground_shade.glsl</file>
         <file>assets/shaders/include/character_wear.glsl</file>
+        <file>assets/shaders/include/body_cuts.glsl</file>
+        <file>assets/shaders/include/bare_plaster.glsl</file>
         <file>assets/shaders/include/character_roles.glsl</file>
         <file>assets/shaders/include/character_shading.glsl</file>
         <file>assets/shaders/include/portrait_lighting.glsl</file>
         <file>assets/shaders/include/character_surfaces.glsl</file>
         <file>assets/shaders/include/terrain_noise.glsl</file>
         <file>assets/shaders/include/frame_data.glsl</file>
+        <file>assets/shaders/include/post_depth.glsl</file>
         <file>assets/shaders/include/symbol_outline.glsl</file>
         <file>assets/shaders/include/lens_crown.glsl</file>
         <file>assets/shaders/include/lens_line.glsl</file>
         <file>assets/shaders/include/surface_light.glsl</file>
         <file>assets/shaders/include/tonemap.glsl</file>
+        <file>assets/shaders/include/sky_box_layers.glsl</file>
         <file>assets/shaders/include/sky_common.glsl</file>
         <file>assets/shaders/include/water_surface.glsl</file>
         <file>assets/shaders/include/basin_water.glsl</file>
@@ -129,6 +134,7 @@
         <file>assets/shaders/riverbank.frag</file>
         <file>assets/shaders/riverbank.vert</file>
         <file>assets/shaders/road.frag</file>
+        <file>assets/shaders/road_solid.frag</file>
         <file>assets/shaders/road.vert</file>
         <file>assets/shaders/stone_instanced.frag</file>
         <file>assets/shaders/stone_instanced.vert</file>
@@ -143,8 +149,6 @@
         <file>assets/shaders/troop_shadow_instanced.vert</file>
         <file>assets/shaders/combat_dust.frag</file>
         <file>assets/shaders/combat_dust.vert</file>
-        <file>assets/shaders/blood_pool.vert</file>
-        <file>assets/shaders/blood_pool.frag</file>
         <file>assets/shaders/blade_trail.vert</file>
         <file>assets/shaders/blade_trail.frag</file>
         <file>assets/shaders/dark_portal.frag</file>
@@ -158,6 +162,7 @@
         <file>assets/shaders/post_bright.frag</file>
         <file>assets/shaders/post_bloom_down.frag</file>
         <file>assets/shaders/post_bloom_up.frag</file>
+        <file>assets/shaders/post_distance.frag</file>
         <file>assets/shaders/post_occlusion.frag</file>
         <file>assets/shaders/post_occlusion_soften.frag</file>
         <file>assets/shaders/post_composite.frag</file>
@@ -167,6 +172,7 @@
         <file>assets/shaders/sky.frag</file>
         <file>assets/shaders/sky_box.vert</file>
         <file>assets/shaders/sky_box.frag</file>
+        <file>assets/shaders/sky_box_clouds.frag</file>
         <file>assets/shaders/ground_marker.vert</file>
         <file>assets/shaders/mode_indicator.frag</file>
         <file>assets/shaders/mode_indicator.vert</file>
@@ -200,6 +206,7 @@
         <file>assets/maps/map_battle_trasimene.json</file>
         <file>assets/maps/map_battle_zama.json</file>
         <file>assets/maps/map_campania_campaign.json</file>
+        <file>assets/maps/map_colosseum.json</file>
         <file>assets/maps/map_crossing_alps.json</file>
         <file>assets/maps/map_crossing_rhone.json</file>
         <file>assets/maps/map_forest.json</file>
@@ -249,6 +256,7 @@
         <file>assets/missions/battle_of_trasimene.json</file>
         <file>assets/missions/battle_of_zama.json</file>
         <file>assets/missions/campania_campaign.json</file>
+        <file>assets/missions/colosseum_duels.json</file>
         <file>assets/missions/crossing_the_alps.json</file>
         <file>assets/missions/crossing_the_rhone.json</file>
         <file>assets/missions/iron_sepulcher_watch.json</file>
@@ -278,6 +286,20 @@
         <file>assets/audio/sfx/alerts/population_limit_horn.ogg</file>
         <file>assets/audio/sfx/alerts/reinforcements_arrived.ogg</file>
         <file>assets/audio/sfx/alerts/unit_lost.ogg</file>
+        <file>assets/audio/sfx/arena/bout_won.ogg</file>
+        <file>assets/audio/sfx/arena/challenge.ogg</file>
+        <file>assets/audio/sfx/arena/cheer.ogg</file>
+        <file>assets/audio/sfx/arena/cheer_alt.ogg</file>
+        <file>assets/audio/sfx/arena/defeat.ogg</file>
+        <file>assets/audio/sfx/arena/entrance.ogg</file>
+        <file>assets/audio/sfx/arena/first_blow.ogg</file>
+        <file>assets/audio/sfx/arena/gasp.ogg</file>
+        <file>assets/audio/sfx/arena/gasp_alt.ogg</file>
+        <file>assets/audio/sfx/arena/gate_close.ogg</file>
+        <file>assets/audio/sfx/arena/gate_open.ogg</file>
+        <file>assets/audio/sfx/arena/last_stand.ogg</file>
+        <file>assets/audio/sfx/arena/panic.ogg</file>
+        <file>assets/audio/sfx/arena/parry.ogg</file>
         <file>assets/audio/sfx/build/building_burning.ogg</file>
         <file>assets/audio/sfx/build/building_destroyed.ogg</file>
         <file>assets/audio/sfx/build/construction_complete.ogg</file>
@@ -303,10 +325,19 @@
         <file>assets/audio/sfx/combat/arrows_overhead_dark.ogg</file>
         <file>assets/audio/sfx/combat/battlefield_crowd_chaos.ogg</file>
         <file>assets/audio/sfx/combat/battlefield_distant_mass_01.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_01.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_02.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_03.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_04.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_01.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_02.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_03.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_04.ogg</file>
+        <file>assets/audio/sfx/combat/body_blow_01.ogg</file>
+        <file>assets/audio/sfx/combat/body_blow_02.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_01.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_02.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_03.ogg</file>
         <file>assets/audio/sfx/combat/bow_draw_creak.ogg</file>
         <file>assets/audio/sfx/combat/bow_full_draw_seat.ogg</file>
         <file>assets/audio/sfx/combat/bow_hold_strain.ogg</file>
@@ -335,6 +366,9 @@
         <file>assets/audio/sfx/combat/land_thud_v2.ogg</file>
         <file>assets/audio/sfx/combat/lock_on_tick.ogg</file>
         <file>assets/audio/sfx/combat/perfect_guard.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_01.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_02.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_03.ogg</file>
         <file>assets/audio/sfx/combat/roman_shield_wall_impact.ogg</file>
         <file>assets/audio/sfx/combat/roman_war_horns_orders.ogg</file>
         <file>assets/audio/sfx/combat/second_wind.ogg</file>

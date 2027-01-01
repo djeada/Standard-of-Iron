@@ -22,6 +22,7 @@ enum class AmbientRole : std::uint8_t {
   Haggle,
   Stroll,
   Porter,
+  Spectator,
 };
 
 struct AmbientPerson {

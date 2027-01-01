@@ -4,6 +4,7 @@
 #include <QVector2D>
 #include <QVector3D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
@@ -87,7 +88,9 @@ auto ear_of_corn(const ShieldBoard& board) -> std::unique_ptr<Mesh> {
     gold.strip(44, [&](float t) {
       float const y = -std::cos(std::numbers::pi_v<float> * t) * k_half_size.y();
       QVector2D const edge(side * board.half_width_at(y), y);
-      return ShieldInlay::Edge{edge * 0.925F, edge * 0.880F};
+      // Draw the border into a spear point facing each end of the iron boss.
+      float const point = std::max(0.0F, 1.0F - std::abs(y) / 0.050F);
+      return ShieldInlay::Edge{edge * 0.925F, edge * (0.880F - 0.25F * point)};
     });
   }
   return gold.mesh();

@@ -5,16 +5,20 @@
 #include <cstddef>
 #include <vector>
 
+#include "../audio/cue_ids.h"
 #include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
+#include "../core/duellist.h"
 #include "../core/entity.h"
 #include "../core/event_manager.h"
 #include "../core/wall_walk_geometry.h"
 #include "../core/world.h"
 #include "../units/spawn_type.h"
 #include "core/ambient_session.h"
+#include "duel/champions_gate.h"
 #include "owner_registry.h"
+#include "systems/navigation/arena_gates.h"
 #include "systems/navigation/gate_service.h"
 
 namespace Game::Systems {
@@ -180,6 +184,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
   }
 
   const auto& owners = *Game::Session::services_for(*world).owners;
+  // Whoever has got out over the stands is let in again by any gate.
+  auto const sand = ArenaGates::middle_of_the_sand(*world);
   for (auto [entity_id, unit_component, transform_component] :
        world->view<const UnitComponent, const TransformComponent>()) {
     if (world->has<PendingRemovalComponent>(entity_id)) {
@@ -198,6 +204,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
     bool const goes_over_a_wall =
         world->has<Engine::Core::WallWalkerComponent>(entity_id);
+    PlanarPoint const at{.x = transform->position.x, .z = transform->position.z};
+    auto const mark = Duel::mark_of(world->registry(), entity_id);
 
     for (auto& record : gates) {
       if (record.ordered_through && record.occupied && record.enemy_at_gate) {
@@ -206,7 +214,14 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
       const float dx = transform->position.x - record.center_x;
       const float dz = transform->position.z - record.center_z;
+      // The arena opens a gate to whoever comes in by it to fight, whoever holds it,
+      // and to nobody who would leave.
+      PlanarPoint const doors{.x = record.center_x, .z = record.center_z};
+      const bool makes_his_entrance =
+          (mark && Duel::has_still_to_pass(*mark, at, doors)) ||
+          (sand && planar_dot(at - doors, doors - *sand) > 0.0F);
       const bool served =
+          makes_his_entrance ||
           GateService::serves_owner(*world, record.owner_id, unit->owner_id);
       if (wagon) {
         // The convoy follows a fixed road. Its transform is the cart axle,
@@ -240,8 +255,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
           world->try_get<Engine::Core::CommanderComponent>(entity_id);
       const bool player_walking = commander != nullptr && commander->fpv_controlled &&
                                   commander->fpv_motion_requested;
-      const bool loitering =
-          !player_walking && movement != nullptr && !movement->is_under_way();
+      const bool loitering = !player_walking && !makes_his_entrance &&
+                             movement != nullptr && !movement->is_under_way();
       const float radius = record.gate->trigger_radius;
       if (!loitering && (dx * dx) + (dz * dz) <= radius * radius) {
         record.wants_open = true;
@@ -313,10 +328,12 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
     gate.state = derive_state(gate, gate.open_amount >= previous);
 
     if (gate.state != previous_state) {
-      const char* const cue_id =
-          gate.state == GateComponent::State::Opening   ? "build.gate_open"
-          : gate.state == GateComponent::State::Closing ? "build.gate_close"
-                                                        : nullptr;
+      const char* cue_id = nullptr;
+      if (gate.state == GateComponent::State::Opening) {
+        cue_id = sand ? Audio::Cue::k_arena_gate_open : Audio::Cue::k_build_gate_open;
+      } else if (gate.state == GateComponent::State::Closing) {
+        cue_id = sand ? Audio::Cue::k_arena_gate_close : Audio::Cue::k_build_gate_close;
+      }
       if (cue_id != nullptr) {
         auto cue = Engine::Core::AudioCueEvent::for_owner(record.owner_id, cue_id);
         cue.at(record.center_x, 0.0F, record.center_z);
@@ -337,6 +354,7 @@ auto GateSystem::access() const -> Engine::Core::SystemAccess {
                                      PlayerOrderIntentComponent,
                                      AttackTargetComponent,
                                      WallWalkerComponent,
+                                     DuellistComponent,
                                      PendingRemovalComponent>{},
                                Writes<GateComponent>{});
 }

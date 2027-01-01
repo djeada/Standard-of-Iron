@@ -291,13 +291,19 @@ public:
 
 class BarrackCapturedEvent : public Event {
 public:
-  BarrackCapturedEvent(EntityID barrack_id, int previous_owner_id, int new_owner_id)
+  BarrackCapturedEvent(EntityID barrack_id,
+                       int previous_owner_id,
+                       int new_owner_id,
+                       bool gold_vein = false)
       : barrack_id(barrack_id)
       , previous_owner_id(previous_owner_id)
-      , new_owner_id(new_owner_id) {}
+      , new_owner_id(new_owner_id)
+      , gold_vein(gold_vein) {}
   EntityID barrack_id;
   int previous_owner_id;
   int new_owner_id;
+  // Taken in the same way, but it brings no camp and no reserve.
+  bool gold_vein;
 };
 
 class ContextActionsChangedEvent : public Event {

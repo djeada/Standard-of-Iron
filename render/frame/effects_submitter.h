@@ -54,13 +54,6 @@ public:
                 float radius,
                 float intensity,
                 float time) const;
-  void blood_pool(DrawQueue* queue,
-                  const QVector3D& position,
-                  float radius,
-                  float alpha_scale,
-                  float rotation,
-                  float aspect_ratio,
-                  float seed) const;
   void stone_impact(DrawQueue* queue,
                     const QVector3D& position,
                     const QVector3D& color,
@@ -74,6 +67,14 @@ public:
                    float intensity,
                    float time,
                    const QVector3D& direction = {}) const;
+  void spatter(DrawQueue* queue,
+               const QVector3D& position,
+               const QVector3D& color,
+               float radius,
+               float intensity,
+               float time,
+               const QVector3D& way,
+               float height) const;
   void shock_ring(DrawQueue* queue,
                   const QVector3D& position,
                   const QVector3D& color,

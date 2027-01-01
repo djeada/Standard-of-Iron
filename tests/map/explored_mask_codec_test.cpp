@@ -1,3 +1,4 @@
+#include <QByteArray>
 #include <QString>
 
 #include <cstdint>
@@ -94,6 +95,26 @@ TEST(ExploredMaskCodec, RejectsPayloadsThatDoNotFillTheGrid) {
   const auto decoded = decode_explored_mask(encoded, 8, 8);
 
   EXPECT_FALSE(decoded.is_valid());
+}
+
+TEST(ExploredMaskCodec, RejectsPayloadsThatExceedTheGrid) {
+  const auto mask = make_mask(4, 4, std::vector<std::uint8_t>(16, 1U));
+  const QString encoded = encode_explored_mask(mask);
+
+  const auto decoded = decode_explored_mask(encoded, 2, 2);
+
+  EXPECT_FALSE(decoded.is_valid());
+}
+
+TEST(ExploredMaskCodec, RejectsIncompleteTrailingRun) {
+  QByteArray runs = QByteArray::fromHex("0400");
+  const auto valid = decode_explored_mask(QString::fromLatin1(runs.toBase64()), 2, 2);
+  ASSERT_TRUE(valid.is_valid());
+
+  runs.append('\x01');
+
+  const auto invalid = decode_explored_mask(QString::fromLatin1(runs.toBase64()), 2, 2);
+  EXPECT_FALSE(invalid.is_valid());
 }
 
 TEST(ExploredMaskCodec, RejectsGarbage) {

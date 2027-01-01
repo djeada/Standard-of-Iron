@@ -241,6 +241,21 @@ void EditorWindow::setup_menus() {
     layers_menu->addAction(action);
   }
   m_layers_button->setMenu(layers_menu);
+  // These remain usable during a terrain refresh, but never target a hidden map.
+  m_battlefield_view_actions = {copy_action,
+                                select_all_action,
+                                zoom_in_action,
+                                zoom_out_action,
+                                zoom_fit_action,
+                                frame_action,
+                                bring_front_action,
+                                send_back_action,
+                                reset_order_action,
+                                world_view_action,
+                                living_world_action,
+                                layers_menu->menuAction(),
+                                m_problems_action,
+                                m_objects_action};
 
   auto* panels_menu = view_menu->addMenu(QStringLiteral("&Panels"));
   for (const QString& name : {QStringLiteral("Guide"),
@@ -260,9 +275,6 @@ void EditorWindow::setup_menus() {
   auto* toolbar = addToolBar(QStringLiteral("Document"));
   m_main_toolbar = toolbar;
   toolbar->setObjectName(QStringLiteral("battlefieldDocument"));
-  toolbar->setStyleSheet(QStringLiteral(
-      "#battlefieldDocument{padding:4px 8px;spacing:4px;}"
-      "#battlefieldDocument QToolButton{min-height:22px;padding:2px 8px;}"));
   toolbar->setMovable(false);
   toolbar->setFloatable(false);
   toolbar->setContextMenuPolicy(Qt::PreventContextMenu);

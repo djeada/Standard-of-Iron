@@ -29,7 +29,6 @@ void register_temple_renderer_variant(EntityRendererRegistry& registry,
                               config.people,
                               config.walk_surfaces,
                               "temple");
-        draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
 

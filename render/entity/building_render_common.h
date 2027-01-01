@@ -30,10 +30,12 @@ auto lot_surface(const Engine::Core::UnitComponent& unit,
                  const Engine::Core::TransformComponent& transform,
                  const Engine::Core::BuildingComponent* building) -> BuildingSurface;
 
-struct BuildingSelectionStyle {
-  float scale_x{1.5F};
-  float scale_z{1.5F};
-};
+// The ground a building takes, turned with it: what its walls stand on or, where that
+// is more, all that is paved for it.
+[[nodiscard]] auto building_plot(Game::Units::SpawnType type,
+                                 const Engine::Core::TransformComponent& transform,
+                                 const Engine::Core::BuildingComponent* building)
+    -> Game::Systems::TurnedBox;
 
 auto resolve_building_health_ratio(const DrawContext& ctx) -> float;
 
@@ -64,10 +66,6 @@ void submit_building_cylinder(ISubmitter& out,
                               const QVector3D& color,
                               Texture* texture,
                               float alpha = 1.0F);
-
-void draw_building_selection_overlay(ISubmitter& out,
-                                     const DrawContext& ctx,
-                                     const BuildingSelectionStyle& style);
 
 auto select_nation_variant_renderer_key(std::string_view roman_key,
                                         std::string_view carthage_key,

@@ -111,12 +111,6 @@ rpg_spear_markers(std::uint16_t clip_id) noexcept -> ClipMarkers {
   };
 }
 
-[[nodiscard]] constexpr auto
-is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
-  return profile == HumanoidClipProfile::SwordReady ||
-         profile == HumanoidClipProfile::Skeleton;
-}
-
 struct IdleClip {
   HumanoidAmbientIdle idle;
   std::string_view name;
@@ -140,8 +134,7 @@ struct WorkClip {
   std::uint8_t swing;
 };
 
-// Tool variety exceeds the three base arm swings. Only the first four
-// roles participate in the seeded assignment of generic building jobs.
+// Tool variety exceeds the three base arm swings.
 using Role = HumanoidConstructionRole;
 constexpr auto k_work = std::to_array<WorkClip>({
     {Role::Hammer, k_humanoid_construct_hammer_clip, 0U, 0U},
@@ -276,7 +269,9 @@ auto humanoid_idle_variant_clip_name(std::uint8_t clip_variant) noexcept
 
 auto humanoid_construction_role_for_variant_index(std::uint8_t variant_index) noexcept
     -> HumanoidConstructionRole {
-  return variant_index < 4U ? k_work[variant_index].role : Role::Hammer;
+  return variant_index < k_humanoid_seeded_construction_roles
+             ? k_work[variant_index].role
+             : Role::Hammer;
 }
 
 auto humanoid_construction_role_for_job(HumanoidWorkJob job) noexcept
@@ -391,6 +386,16 @@ auto resolve_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) noex
   }
   auto const last = static_cast<std::uint8_t>(inputs.available_variant_count - 1U);
   return std::min(requested_humanoid_clip_variant(inputs), last);
+}
+
+auto planted_in_blow(const ClipMarkers& blow, float phase) noexcept -> float {
+  auto const eased = [phase](float from, float to) {
+    float const t =
+        std::clamp((phase - from) / std::max(1.0e-4F, to - from), 0.0F, 1.0F);
+    return t * t * (3.0F - (2.0F * t));
+  };
+  return eased(blow.weapon_release, blow.contact) *
+         (1.0F - eased(blow.recover_unlocked, blow.exit_safe));
 }
 
 auto authored_humanoid_clip_markers(
@@ -517,6 +522,13 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_showcase_rest_sit_knees_down_clip:
   case k_humanoid_row_clip:
   case k_humanoid_row_rest_clip:
+  case k_humanoid_spectate_watch_clip:
+  case k_humanoid_spectate_talk_clip:
+  case k_humanoid_spectate_clap_clip:
+  case k_humanoid_spectate_jeer_clip:
+  case k_humanoid_spectate_rise_clip:
+  case k_humanoid_spectate_cheer_clip:
+  case k_humanoid_spectate_fist_clip:
     return locomotion_markers();
   default:
     return {};
@@ -546,6 +558,12 @@ auto humanoid_showcase_clip(std::uint8_t showcase_move) noexcept -> std::uint16_
       static_cast<std::uint8_t>(gesture_ordinal - k_humanoid_gesture_clip_count);
   if (row_ordinal < k_humanoid_row_clip_count) {
     return static_cast<std::uint16_t>(k_humanoid_row_first_clip + row_ordinal);
+  }
+  const std::uint8_t spectate_ordinal =
+      static_cast<std::uint8_t>(row_ordinal - k_humanoid_row_clip_count);
+  if (spectate_ordinal < k_humanoid_spectate_clip_count) {
+    return static_cast<std::uint16_t>(k_humanoid_spectate_first_clip +
+                                      spectate_ordinal);
   }
   return k_unmapped_clip;
 }

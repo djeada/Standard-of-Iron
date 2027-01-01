@@ -50,6 +50,7 @@ void prewarm_match_render_templates(Engine::Core::World& world,
         }
 
         QString detail;
+        using Stage = LoadingProgressTracker::LoadingStage;
         using Phase = Render::GL::Renderer::TemplatePrewarmProgress::Phase;
         switch (progress.phase) {
         case Phase::CollectingProfiles:
@@ -85,8 +86,8 @@ void prewarm_match_render_templates(Engine::Core::World& world,
             : progress.phase == Phase::BuildingCoreTemplates ? 0.15F + 0.85F * fraction
             : progress.phase == Phase::Cancelled             ? 0.0F
                                                              : 1.0F;
-        progress_tracker->report_muster(detail, muster);
-        QCoreApplication::processEvents();
+        present_loading_stage(
+            progress_tracker, Stage::INITIALIZING_SYSTEMS, detail, muster);
         return !progress_tracker->has_failed();
       });
   scene.renderer->prime_building_ground(world);
@@ -108,58 +109,20 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
                                       LoadingProgressTracker* progress_tracker)
     -> LevelLoadResult {
 
+  using Stage = LoadingProgressTracker::LoadingStage;
   LevelLoadResult result;
   result.updated_player_id = selected_player_id;
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_MAP_DATA);
-    QCoreApplication::processEvents();
-  }
+  present_loading_stage(progress_tracker, Stage::LOADING_MAP_DATA);
 
   entity_cache.reset();
 
   App::Core::SkirmishLoader loader(world, *scene.renderer, *scene.active_camera);
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_TERRAIN);
-    QCoreApplication::processEvents();
-  }
-
   loader.set_terrain_renderer(scene.terrain);
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_BIOME);
-    QCoreApplication::processEvents();
-  }
-
   loader.set_scatter_manager(scene.scatter);
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(
-        LoadingProgressTracker::LoadingStage::LOADING_WATER_FEATURES);
-    QCoreApplication::processEvents();
-  }
-
   loader.set_feature_manager(scene.features);
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_ROADS);
-    QCoreApplication::processEvents();
-  }
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(
-        LoadingProgressTracker::LoadingStage::LOADING_ENVIRONMENT);
-    QCoreApplication::processEvents();
-  }
-
   loader.set_rain_renderer(scene.rain);
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_FOG);
-    QCoreApplication::processEvents();
-  }
-
   loader.set_fog_renderer(scene.fog);
   loader.set_boundary_fog_renderer(scene.boundary_fog);
   loader.set_ambient_fog_renderer(scene.ambient_fog);
@@ -187,18 +150,14 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
                                                      scouted_areas);
       });
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_ENTITIES);
-    QCoreApplication::processEvents();
-  }
-
   std::optional<Engine::Core::ScopedStartupPhase> spawn_phase;
   spawn_phase.emplace("world.map_and_spawns");
   auto load_result = loader.start(map_path,
                                   player_configs,
                                   selected_player_id,
                                   allow_default_player_barracks,
-                                  result.updated_player_id);
+                                  result.updated_player_id,
+                                  progress_tracker);
   if (Engine::Core::StartupProfiler::reporting_enabled()) {
     std::int64_t spawned_units = 0;
     for ([[maybe_unused]] auto entry : world.view<Engine::Core::UnitComponent>()) {
@@ -215,11 +174,6 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
       progress_tracker->report_error(load_result.error_message);
     }
     return result;
-  }
-
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_AUDIO);
-    QCoreApplication::processEvents();
   }
 
   result.resolved_player_configs = load_result.resolved_player_configs;
@@ -247,11 +201,7 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
         load_result.focus_position, framing.distance, framing.pitch, framing.yaw);
   }
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(
-        LoadingProgressTracker::LoadingStage::GENERATING_MINIMAP);
-    QCoreApplication::processEvents();
-  }
+  present_loading_stage(progress_tracker, Stage::GENERATING_MINIMAP);
 
   std::optional<Engine::Core::ScopedStartupPhase> map_systems_phase;
   map_systems_phase.emplace("world.map_systems");
@@ -282,11 +232,7 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
   }
   map_systems_phase.reset();
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(
-        LoadingProgressTracker::LoadingStage::INITIALIZING_SYSTEMS);
-    QCoreApplication::processEvents();
-  }
+  present_loading_stage(progress_tracker, Stage::INITIALIZING_SYSTEMS);
 
   if (!defer_ai_initialization) {
     if (auto* ai_system = world.get_system<Game::Systems::AISystem>()) {
@@ -320,10 +266,7 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
 
   prewarm_match_render_templates(world, scene, progress_tracker);
 
-  if (progress_tracker != nullptr) {
-    progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::FINALIZING);
-    QCoreApplication::processEvents();
-  }
+  present_loading_stage(progress_tracker, Stage::FINALIZING);
 
   result.success = true;
   return result;

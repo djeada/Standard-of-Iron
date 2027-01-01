@@ -138,6 +138,10 @@ struct Boom {
   }
 };
 
+auto stepped_out(const Obstruction& obstruction,
+                 const QVector3D& pivot,
+                 const QVector3D& eye) -> QVector3D;
+
 // How much of the boom to keep: just short of what stands in its way, and less
 // until the lens has room for its own body.
 auto open_share(const Obstruction& obstruction,
@@ -161,7 +165,14 @@ auto open_share(const Obstruction& obstruction,
       return last_that_holds(share, share + stride, has_room);
     }
   }
-  return shortest;
+  // He stands closer to a wall than the lens may. Drawn in to him it would touch that
+  // wall just the same, so it stays out if a step off the wall is enough.
+  QVector3D const beside = stepped_out(obstruction, boom.pivot, boom.eye_at(longest));
+  bool const free_there = Game::Systems::camera_body_clearance(obstruction, beside) >=
+                              k_camera_body_radius - 0.01F &&
+                          Game::Systems::camera_boom_clear_fraction(
+                              obstruction, boom.pivot, beside) >= 1.0F;
+  return free_there ? longest : shortest;
 }
 
 // Moves a lens that still touches something out of it, without leaving him any

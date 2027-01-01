@@ -11,8 +11,6 @@
 #include "render/entity/building_ornaments.h"
 #include "render/entity/classical_column.h"
 #include "render/entity/nation_motifs.h"
-#include "render/entity/nations/carthage/building_palette.h"
-#include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/turned_profile.h"
 #include "render/frame/material_classification.h"
 #include "render/geom/shared_geometry_cache.h"
@@ -57,40 +55,6 @@ auto heap_mesh() -> Mesh* {
 
 } // namespace
 
-auto roman_style() -> const Style& {
-  namespace P = Roman::BuildingPalette;
-  static const Style k_style{.head = Outline::Head::Arch,
-                             .socle = P::k_limestone_dark,
-                             .trim = P::k_marble,
-                             .stone = P::k_limestone,
-                             .stone_shade = P::k_limestone_shade,
-                             .paving = P::k_limestone_shade,
-                             .timber = P::k_cedar,
-                             .timber_light = P::k_cedar_light,
-                             .timber_dark = P::k_cedar_dark,
-                             .tile = P::k_terracotta,
-                             .tile_light = P::k_terracotta_light,
-                             .tile_dark = P::k_terracotta_dark};
-  return k_style;
-}
-
-auto carthage_style() -> const Style& {
-  namespace P = Carthage::BuildingPalette;
-  static const Style k_style{.head = Outline::Head::Battered,
-                             .socle = P::k_sandstone_dark,
-                             .trim = P::k_sandstone_light,
-                             .stone = P::k_sandstone,
-                             .stone_shade = P::k_sandstone_shade,
-                             .paving = P::k_terrace,
-                             .timber = P::k_wood,
-                             .timber_light = P::k_wood_light,
-                             .timber_dark = P::k_wood_dark,
-                             .tile = P::k_brick,
-                             .tile_light = P::k_sandstone,
-                             .tile_dark = P::k_brick_dark};
-  return k_style;
-}
-
 void add_wall(BuildingArchetypeDesc& desc,
               const Style& style,
               const Wall& wall,
@@ -115,9 +79,10 @@ void add_surrounds(BuildingArchetypeDesc& desc,
   const float proud = width * 0.24F;
   const ExtrusionRun run{
       2, wall.face - (wall.out * 0.02F), wall.face + (wall.out * proud)};
+  const float lip = std::min(0.008F, width * 0.20F);
   for (const Outline::Opening& opening : wall.openings) {
     const BuildingOutline frame =
-        Outline::surround(opening, wall.foot, width, style.head);
+        Outline::surround(opening, wall.foot, width, style.head, lip);
     if (style.head == Outline::Head::Arch) {
       BuildingPartMaterial const stone(desc, k_building_material_stone);
       desc.add_extrusion(frame, run, style.trim, states);
@@ -173,17 +138,33 @@ void add_window(BuildingArchetypeDesc& desc,
                         window.face - (window.out * 0.010F),
                         window.face + (window.out * proud)};
   };
+  // Map both the sill and shutter battens onto the face of this wall.
+  const auto along_wall = [&](float along, float up, float depth) {
+    return window.axis == 2 ? QVector3D(along, up, depth) : QVector3D(depth, up, along);
+  };
   {
     // Boards and the dark have sharp edges; only masonry is worn. They clear the
     // plaster of an end wall, which passes a little over its own face.
     constexpr float k_clear = k_end_wall_over + 0.004F;
+    const float front = std::max(window.proud * 0.3F, k_clear);
     // The dark is no wood: that is how the night shader knows a room from a plank.
     BuildingPartMaterial const leaf(
         desc, window.shut ? k_building_material_wood : Render::k_material_unclassified);
     desc.add_extrusion(Outline::leaf(opening, window.sill, style.head),
-                       standing_out(std::max(window.proud * 0.3F, k_clear)),
+                       standing_out(front),
                        window.shut ? style.timber : k_dark,
                        states);
+    // Keep both battens inside the reveal, even on a narrow party wall.
+    if (window.shut && window.proud - front >= 0.009F) {
+      const float height = window.top - window.sill;
+      const float depth = window.face + window.out * (front + 0.003F);
+      for (const float share : {0.19F, 0.57F}) {
+        desc.add_box(along_wall(window.at, window.sill + height * share, depth),
+                     along_wall(window.half * 0.82F, height * 0.045F, 0.005F),
+                     style.timber_dark,
+                     states);
+      }
+    }
   }
   const BuildingOutline frame =
       Outline::surround(opening, window.sill, window.frame, style.head);
@@ -203,13 +184,10 @@ void add_window(BuildingArchetypeDesc& desc,
   // level.
   constexpr float k_over = 0.004F;
   const float level = window.sill + k_over - (sill * 0.5F);
-  if (window.axis == 2) {
-    desc.add_box(
-        {window.at, level, across}, {half, sill * 0.5F, reach}, style.trim, states);
-  } else {
-    desc.add_box(
-        {across, level, window.at}, {reach, sill * 0.5F, half}, style.trim, states);
-  }
+  desc.add_box(along_wall(window.at, level, across),
+               along_wall(half, sill * 0.5F, reach),
+               style.trim,
+               states);
 }
 
 void add_door_head(BuildingArchetypeDesc& desc,
@@ -247,12 +225,16 @@ void add_paving(BuildingArchetypeDesc& desc, const Style& style, const Paving& p
   const float half_z = (paving.z1 - paving.z0) * 0.5F / static_cast<float>(paving.deep);
   for (int i = 0; i < paving.across; ++i) {
     for (int j = 0; j < paving.deep; ++j) {
+      // Individual slabs pick up a little of the local stone colour.
+      const int seed = paving.seed + (i * paving.deep) + j;
+      const float vein = 0.28F * decay_hash(seed + 83);
+      const auto slab = style.paving * (1.0F - vein) + style.stone * vein;
       desc.add_box(
           {paving.x0 + (half_x * static_cast<float>((2 * i) + 1)),
            (paving.foot + paving.top) * 0.5F,
            paving.z0 + (half_z * static_cast<float>((2 * j) + 1))},
           {half_x - k_joint, (paving.top - paving.foot) * 0.5F, half_z - k_joint},
-          weathered(style.paving, paving.seed + (i * 7) + j, 0.025F));
+          weathered(slab, seed, 0.05F));
     }
   }
 }
@@ -410,13 +392,16 @@ void add_end_wall(BuildingArchetypeDesc& desc,
                                      -k_over);
     desc.add_palette_box(center, half, k_wall_slot);
   }
+  // At a shared corner both ends project into the joint. Set the left
+  // return slightly back and down so a single course covers the seam.
+  const float recess = wall.out < 0.0F ? 0.004F : 0.0F;
   BuildingPartMaterial const stone(desc, k_building_material_stone);
   const auto [center, half] =
       slab(wall.face - (wall.out * wall.thickness * 0.5F),
            wall.face + (wall.out * std::max(wall.proud, 0.010F)),
            wall.foot,
-           wall.socle_top,
-           wall.proud * 0.85F);
+           wall.socle_top - recess,
+           (wall.proud * 0.85F) - recess);
   desc.add_box(center, half, style.socle);
 }
 
@@ -724,7 +709,7 @@ void add_footing(BuildingArchetypeDesc& desc,
     const float reach = front + 0.025F + (k_tread * 1.8F * down);
     const float level = footing.top - (rise * (down + 1.0F));
     desc.add_box({0.0F, level * 0.5F, (back + reach) * 0.5F},
-                 {footing.way, level * 0.5F, (reach - back) * 0.5F},
+                 {footing.way + (0.004F * down), level * 0.5F, (reach - back) * 0.5F},
                  style.trim);
     back = reach;
   }

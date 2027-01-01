@@ -1,8 +1,10 @@
 # Standard of Iron
 
-Command Rome or Carthage in an open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
+Command Rome or Carthage in a free, open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
 
-[Download](https://github.com/djeada/Standard-of-Iron/releases) · [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) · [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
+[Download the latest release](https://github.com/djeada/Standard-of-Iron/releases/latest) or [play the free Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/). The demo includes the whole game as it stands, from Hannibal’s campaign to LAN skirmishes you can host yourself.
+
+[Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
 
 ![Carthaginian war elephants tower over Roman infantry as arrows fly across the valley](docs/screenshots/battle.webp)
 
@@ -55,9 +57,13 @@ Build barracks near the woods to shorten the trip for your woodcutters. As Carth
 
 ## Multiplayer and replays
 
-Choose **Multiplayer** to host a skirmish or join by address. You’ll need the same build, operating system and maps. The default port is TCP `47624`. Pick a base and mark yourself **Ready**. **Shift+Enter** opens chat with everyone, including opponents.
+You can play a skirmish for free on your local network (LAN). Everyone needs the same build, operating system and maps.
+
+Choose **Multiplayer** on each computer. One player hosts the skirmish and the others enter the host’s local IP address to join. The default port is TCP `47624`. Pick a base and mark yourself **Ready**. **Shift+Enter** opens chat with everyone, including opponents.
 
 Network matches disable direct commander control, saves and replays. To replay a single-player battle, enable **Record match** before you start and open **Replays** afterwards.
+
+After enabling **Record match**, tick **Include camera and selection** before starting to save your camera movements, selections and pointer in a separate file alongside the match. In **Replays**, look for the **Camera track** label. During playback, use **Follow recorded view** to see the saved view or **Free camera** to move the camera yourself.
 
 ## How the engine works
 
@@ -83,9 +89,13 @@ If you need packages, `make install` runs the [dependency installer](scripts/set
 
 On Linux, launch `./build/bin/standard_of_iron`. On macOS, use `open build/bin/standard_of_iron.app`.
 
-For quick edits, run `make build-fast` and launch the game from `build-fast/bin/`. This builds only the game and its assets, with line numbers for backtraces. It uses Ninja and ccache when available, skips GoogleTest and link-time optimization, and leaves QML compilation to startup. The first launch can take longer. Use `make build-app` for the optimized game.
+For everyday builds, `make build-app`, `make build` and `make test` keep C++ optimizations and skip link-time optimization (LTO) on GCC and Clang. On Linux they try mold or lld for faster linking. The game loads embedded QML at startup, which saves compiling a C++ file per QML component but can slow the first launch. To precompile QML, use `make build-app CMAKE_ARGS=-DSOI_PRECOMPILE_QML=ON`.
 
-The first configuration fetches GoogleTest by default. The campaign map ships with the source. If the [map pipeline](scripts/run-map-pipeline.sh) detects missing or older outputs, it may download data to rebuild them.
+`make release` and fresh direct CMake builds enable LTO and QML precompilation by default. Switching LTO on or off recompiles the tree. Use `make release BUILD_DIR=build-release` to keep both builds.
+
+For quick edits, run `make build-fast` and launch the game from `build-fast/bin/`. This builds only the game and its assets, with line numbers for backtraces. It skips GoogleTest, leaves QML compilation to startup and tries mold or lld on Linux. The first launch can take longer. Use `make build-app` for the optimized game.
+
+Fresh development builds use Ninja and ccache when available. Existing build directories keep their generator and compiler launcher. The first configuration fetches GoogleTest by default. The campaign map ships with the source. If the [map pipeline](scripts/run-map-pipeline.sh) detects missing or older outputs, it may download data to rebuild them.
 
 On Linux, `make run` rebuilds and launches the game. It also [backs up the save database and removes slots](scripts/purge-stale-saves.py) whose source maps are newer than their saves. Launch the binary directly to skip that cleanup. For graphics troubleshooting, pass `--force-software` to use the CPU renderer.
 

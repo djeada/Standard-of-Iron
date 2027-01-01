@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "../../core/component.h"
+#include "../../core/duellist.h"
 #include "../../units/commander_catalog.h"
 #include "../../units/troop_config.h"
 #include "../../visuals/team_colors.h"
@@ -73,39 +74,32 @@ auto missile_profile(const Engine::Core::Entity& attacker,
   return {ProjectileKind::Arrow, style, Constants::k_arrow_speed, 1.0F};
 }
 
+// A champion looses at the place his man is walking to. Whoever keeps his step is hit,
+// and whoever changes it, or leaps aside as the string goes, is not.
+auto where_he_will_be(const Engine::Core::Registry& people,
+                      Engine::Core::EntityID man,
+                      const QVector3D& from,
+                      const QVector3D& stands_at,
+                      float missile_speed) -> QVector3D {
+  auto const* movement = people.try_get<Engine::Core::MovementComponent>(man);
+  auto const* commander = people.try_get<Engine::Core::CommanderComponent>(man);
+  if (movement == nullptr || (commander != nullptr && commander->dodge_active)) {
+    return stands_at;
+  }
+  float const flight = (stands_at - from).length() / missile_speed;
+  return stands_at + QVector3D(movement->get_vx(), 0.0F, movement->get_vz()) * flight;
+}
+
 void spawn_focused_arrow_at_rpg_target(Engine::Core::Entity* attacker,
                                        Engine::Core::Entity* target,
                                        ProjectileSystem* projectile_sys,
-                                       const QVector3D& a_pos,
-                                       const QVector3D& t_pos,
                                        const QVector3D& color,
                                        int damage) {
-  // Loosed from the archer's bow hand at his chest, as both are drawn.
-  QVector3D source_pos = a_pos;
-  float bow_height = 1.18F;
-  if (auto const damage_carrier =
-          Game::Systems::RpgCombat::resolve_damage_carrier(*attacker, target->get_id());
-      damage_carrier.has_value()) {
-    source_pos = damage_carrier->position;
-    bow_height *= damage_carrier->scale;
-  }
-  auto const struck = Game::Systems::RpgCombat::resolve_soldier_target(
-      *target, Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
-  float const chest_height = 1.25F * (struck.has_value() ? struck->scale : 1.0F);
-
-  QVector3D direction = t_pos - source_pos;
-  if (direction.lengthSquared() <= 1.0e-6F) {
-    direction = QVector3D(0.0F, 0.0F, 1.0F);
-  } else {
-    direction.normalize();
-  }
-  QVector3D const start = source_pos + QVector3D(0.0F, bow_height, 0.0F) +
-                          direction * Constants::k_arrow_start_offset;
-  QVector3D const end = t_pos + QVector3D(0.0F, chest_height, 0.0F) - direction * 0.42F;
   auto const missile = missile_profile(*attacker, ArrowVisualStyle::Focused);
+  auto const aim = aim_at_a_man(*attacker, *target, missile.speed);
   int const landed_damage = volley_damage_on_target(*attacker, *target, damage);
-  projectile_sys->spawn_arrow(start,
-                              end,
+  projectile_sys->spawn_arrow(aim.loosed_from,
+                              aim.contact,
                               color,
                               missile.speed,
                               false,
@@ -118,7 +112,7 @@ void spawn_focused_arrow_at_rpg_target(Engine::Core::Entity* attacker,
                               0.0F,
                               false,
                               missile.style,
-                              t_pos,
+                              aim.stands_at,
                               missile.arc_scale);
 }
 
@@ -268,6 +262,43 @@ void spawn_volley_arrow(Engine::Core::Entity* attacker,
 
 } // namespace
 
+auto aim_at_a_man(Engine::Core::Entity& archer,
+                  Engine::Core::Entity& man,
+                  float missile_speed) -> AimAtAMan {
+  constexpr float k_bow_hand = 1.18F;
+  constexpr float k_chest = 1.25F;
+  constexpr float k_near_side = 0.42F;
+  auto const& people = *archer.registry();
+  auto const place = [&people](const Engine::Core::Entity& entity) {
+    auto const* body =
+        people.try_get<Engine::Core::TransformComponent>(entity.get_id());
+    return body != nullptr
+               ? QVector3D(body->position.x, body->position.y, body->position.z)
+               : QVector3D();
+  };
+  auto const bowman =
+      Game::Systems::RpgCombat::resolve_damage_carrier(archer, man.get_id());
+  auto const struck = Game::Systems::RpgCombat::resolve_soldier_target(
+      man, Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
+  QVector3D const from = bowman ? bowman->position : place(archer);
+  AimAtAMan aim{.stands_at = place(man)};
+  if (people.has<Engine::Core::DuellistComponent>(archer.get_id())) {
+    aim.stands_at =
+        where_he_will_be(people, man.get_id(), from, aim.stands_at, missile_speed);
+  }
+  QVector3D way = aim.stands_at - from;
+  if (way.lengthSquared() <= 1.0e-6F) {
+    way = QVector3D(0.0F, 0.0F, 1.0F);
+  }
+  way.normalize();
+  float const bow_hand = k_bow_hand * (bowman ? bowman->scale : 1.0F);
+  float const chest = k_chest * (struck ? struck->scale : 1.0F);
+  aim.loosed_from =
+      from + QVector3D(0.0F, bow_hand, 0.0F) + way * Constants::k_arrow_start_offset;
+  aim.contact = aim.stands_at + QVector3D(0.0F, chest, 0.0F) - way * k_near_side;
+  return aim;
+}
+
 auto volley_damage_on_target(const Engine::Core::Entity& attacker,
                              const Engine::Core::Entity& target,
                              int damage) -> int {
@@ -305,13 +336,8 @@ void spawn_rts_arrow_volley(Engine::Core::Entity* attacker,
   geometry.color = volley_color(att_u);
 
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(target)) {
-    spawn_focused_arrow_at_rpg_target(attacker,
-                                      target,
-                                      projectile_sys,
-                                      geometry.attacker_pos,
-                                      geometry.target_pos,
-                                      geometry.color,
-                                      damage);
+    spawn_focused_arrow_at_rpg_target(
+        attacker, target, projectile_sys, geometry.color, damage);
     return;
   }
 

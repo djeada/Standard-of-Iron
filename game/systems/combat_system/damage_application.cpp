@@ -257,8 +257,9 @@ auto apply_roof_cover(const Engine::Core::UnitComponent& target,
   return std::max(1, static_cast<int>(static_cast<float>(damage) * scale));
 }
 
-// Anyone but the man he came for barely marks a personal foe.
+// Only his quarry can give a personal foe the killing blow.
 auto apply_personal_quarrel(const Engine::Core::Entity& target,
+                            int health,
                             Engine::Core::EntityID attacker_id,
                             int damage) -> int {
   constexpr int k_bystander_divisor = 10;
@@ -266,7 +267,10 @@ auto apply_personal_quarrel(const Engine::Core::Entity& target,
   if (foe == nullptr || foe->quarry == attacker_id || damage <= 0) {
     return damage;
   }
-  return std::max(1, damage / k_bystander_divisor);
+  if (health <= 1) {
+    return 0;
+  }
+  return std::min(std::max(1, damage / k_bystander_divisor), health - 1);
 }
 
 void drop_dead_preferred_slot(std::optional<std::uint16_t>& preferred_soldier_slot,
@@ -357,9 +361,6 @@ void present_formation_hit(const HitContext& hit,
                                                               result.new_health,
                                                               preferred_hit_slot,
                                                               previous_layout);
-  if (result.queued_soldier_casualties > 0 && !hit.killing_blow && !hit.structure) {
-    spawn_blood_stain(hit.world, hit.target, 0.0F, 0U, hit.manner.contact_point);
-  }
 }
 
 // The bell that tells a player one of his own has risen.
@@ -499,9 +500,6 @@ void resolve_death(const HitContext& hit) {
     target_selector->target_id = 0;
     target_selector->should_chase = false;
   }
-  if (!hit.structure && hit.killing_blow) {
-    spawn_blood_stain(world, target, 0.0F, 0U, hit.manner.contact_point);
-  }
   begin_death_sequence(target, hit.attacker.entity);
 }
 
@@ -539,6 +537,7 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
                                 *target, hit.attacker.entity, manner, raw_damage);
   hit.effective_damage = apply_personal_quarrel(
       *target,
+      unit->health,
       attacker_id,
       apply_roof_cover(*unit, hit.attacker.entity, scaled.amount));
   result.previous_health = unit->health;
@@ -579,7 +578,8 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
       Game::Session::services_for(*world).building_collision->show_wear(
           target->get_id(), unit->health, unit->max_health);
     }
-    if (hit.structure) {
+    // What was put in the way to be broken raises no alarm.
+    if (hit.structure && !Game::Units::is_field_defence(unit->spawn_type)) {
       Engine::Core::EventManager::instance().publish(
           Engine::Core::BuildingAttackedEvent(target->get_id(),
                                               unit->owner_id,

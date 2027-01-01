@@ -10,8 +10,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
+#include <set>
 #include <span>
 #include <sstream>
 #include <string>
@@ -21,6 +23,7 @@
 
 #include "animation/bpat/asset_compression.h"
 #include "animation/bpat/bpat_format.h"
+#include "animation/bpat/bpat_registry.h"
 #include "animation/bpat/bpat_writer.h"
 #include "animation/clip_manifest.h"
 #include "creature_meshes.h"
@@ -31,6 +34,9 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/spawn_type.h"
+#include "render/cache/mesh_pack.h"
+#include "render/cache/static_mesh_pack.h"
+#include "render/creature/archetype_registry.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_spec.h"
@@ -38,6 +44,7 @@
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/horse/horse_spec.h"
+#include "render/creature/humanoid/asset/facial_hair_catalog.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -111,31 +118,33 @@ struct ClipVariantSlot {
   std::uint8_t ordinal{0U};
 };
 
-auto clip_manifests_for_species(std::uint32_t species_id)
+using Render::Creature::Pipeline::CreatureKind;
+
+auto clip_manifests_for_kind(CreatureKind kind)
     -> std::vector<Animation::ClipManifest> {
-  switch (species_id) {
-  case bpat::k_species_horse:
+  switch (kind) {
+  case CreatureKind::Horse:
     return {Animation::horse_clip_manifest()};
-  case bpat::k_species_elephant:
+  case CreatureKind::Elephant:
     return {Animation::elephant_clip_manifest()};
-  case bpat::k_species_sheep:
+  case CreatureKind::Sheep:
     return {Animation::wildlife_clip_manifest(Animation::k_sheep_clip_states)};
-  case bpat::k_species_wolf:
+  case CreatureKind::Wolf:
     return {Animation::wildlife_clip_manifest(Animation::k_wolf_clip_states)};
-  case bpat::k_species_monkey:
+  case CreatureKind::Monkey:
     return {Animation::wildlife_clip_manifest(Animation::k_monkey_clip_states)};
   default:
     return {Animation::humanoid_clip_manifest(), Animation::rider_clip_manifest()};
   }
 }
 
-auto build_clip_variant_table(std::uint32_t species_id,
+auto build_clip_variant_table(CreatureKind kind,
                               std::size_t clip_count) -> std::vector<ClipVariantSlot> {
   std::vector<ClipVariantSlot> table(clip_count);
   for (std::size_t i = 0; i < clip_count; ++i) {
     table[i].family = static_cast<std::uint16_t>(i);
   }
-  for (auto const& manifest : clip_manifests_for_species(species_id)) {
+  for (auto const& manifest : clip_manifests_for_kind(kind)) {
     for (std::size_t state = 0; state < manifest.clips.size(); ++state) {
       auto const base = manifest.clips[state];
       if (base == Animation::k_unmapped_clip || base >= clip_count) {
@@ -198,6 +207,11 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
   }
   const Render::Creature::CreatureRuntimeManifest& manifest = *recipe.runtime;
 
+  auto const file_name = bpat::BpatRegistry::asset_name(manifest.species_id);
+  if (file_name.empty()) {
+    std::cerr << "[bpat_baker] unknown species ID " << manifest.species_id << '\n';
+    return false;
+  }
   auto const bind_palette = manifest.bind_palette();
   if (bind_palette.empty()) {
     std::cerr << "[bpat_baker] " << manifest.species_name
@@ -233,8 +247,9 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
     writer.add_socket(std::move(s));
   }
 
-  auto const variant_table =
-      build_clip_variant_table(manifest.species_id, recipe.clips.size());
+  auto const kind =
+      Render::Creature::Pipeline::creature_kind_for_bpat_species(manifest.species_id);
+  auto const variant_table = build_clip_variant_table(kind, recipe.clips.size());
   for (std::size_t i = 0; i < recipe.clips.size(); ++i) {
     auto const& clip = recipe.clips[i];
     bpat::ClipDescriptor desc{};
@@ -273,8 +288,6 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
       writer.append_clip_socket_transforms(sockets);
     }
 
-    auto const kind =
-        Render::Creature::Pipeline::creature_kind_for_bpat_species(manifest.species_id);
     std::vector<bpat::BpatFrameContact> contacts(clip.frame_count);
     for (std::uint32_t f = 0; f < clip.frame_count; ++f) {
       std::span<const QMatrix4x4> const frame{
@@ -288,7 +301,7 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
   }
 
   std::filesystem::create_directories(out_dir);
-  std::filesystem::path const out_path = out_dir / std::string(manifest.bpat_file_name);
+  std::filesystem::path const out_path = out_dir / file_name;
   std::ostringstream out(std::ios::binary);
   if (!writer.write(out)) {
     std::cerr << "[bpat_baker] write failed for " << out_path << "\n";
@@ -302,6 +315,46 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
             << " bones, " << recipe.sockets.size() << " sockets)\n";
 
   return write_body_meshes(out_dir, manifest.creature_spec(), bind_palette, assets);
+}
+
+// Run the comparison in the baker. With link-time optimization a second
+// executable can round a transformed corner differently, changing which
+// triangles survive simplification even when the catalog is identical.
+auto verify_buildings(const std::filesystem::path& file) -> bool {
+  using Render::GL::MergedBuildingVertex;
+  std::string error;
+  const auto pack = Render::MeshPack::Archive::open(
+      file, Render::GL::k_static_mesh_pack_magic, sizeof(MergedBuildingVertex), error);
+  if (!pack) {
+    std::cerr << file << ": " << error << '\n';
+    return false;
+  }
+  const auto fresh = Render::GL::bake_building_meshes();
+  if (pack->table().size() != fresh.size()) {
+    std::cerr << file << " has a different number of buildings from the catalog\n";
+    return false;
+  }
+  std::set<std::string> names;
+  for (const auto& mesh : fresh) {
+    const auto found = pack->table().find(mesh.name);
+    if (!names.insert(mesh.name).second || mesh.empty() ||
+        !mesh.dynamic_draws.empty() || found == pack->table().end()) {
+      std::cerr << "Invalid or missing building " << mesh.name << '\n';
+      return false;
+    }
+    const auto& entry = found->second;
+    const auto shape = pack->unpack<MergedBuildingVertex>(entry, error);
+    if (!shape || shape->corners.size() != mesh.vertices.size() ||
+        shape->indices != mesh.indices ||
+        !std::ranges::equal(entry.levels, mesh.levels.all()) ||
+        std::memcmp(shape->corners.data(),
+                    mesh.vertices.data(),
+                    mesh.vertices.size() * sizeof(MergedBuildingVertex)) != 0) {
+      std::cerr << "Building pack differs at " << mesh.name << " " << error << '\n';
+      return false;
+    }
+  }
+  return true;
 }
 
 auto write_building_meshes(const std::filesystem::path& out_dir,
@@ -370,6 +423,10 @@ int main(int argc, char** argv) {
   static_assert(Render::Creature::k_humanoid_carthage_shield_wall_right_clip ==
                 Render::Creature::k_humanoid_carthage_shield_wall_first_clip +
                     Render::Creature::k_humanoid_carthage_shield_wall_clip_count - 1U);
+  if (argc == 3 && std::string_view(argv[1]) == "--verify-buildings") {
+    return verify_buildings(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+
   std::filesystem::path out_dir = "assets/creatures";
   if (argc >= 2) {
     out_dir = argv[1];
@@ -400,9 +457,15 @@ int main(int argc, char** argv) {
   for (std::size_t variant = 1;
        variant < Render::Humanoid::k_humanoid_body_variant_count;
        ++variant) {
+    // A body can appear without equipment. Register it before prewarming so
+    // the pack also contains its distant figure, even without a matching troop.
+    const auto id = Render::Humanoid::body_variant_archetype(
+        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        static_cast<Render::Humanoid::HumanoidBodyVariant>(variant));
     const auto* spec = Render::Humanoid::humanoid_creature_spec_for_body_variant(
         static_cast<std::uint8_t>(variant));
-    ok = spec != nullptr &&
+    ok = id != Render::Creature::ArchetypeRegistry::k_humanoid_base &&
+         spec != nullptr &&
          write_body_meshes(
              out_dir, *spec, Render::Humanoid::humanoid_bind_palette(), assets) &&
          ok;

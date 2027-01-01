@@ -45,12 +45,10 @@ void register_home_renderer(Render::GL::EntityRendererRegistry& registry) {
                       .line_b = QVector3D(0.30F, 0.99F, -1.00F),
                       .line_pole = false,
                       .max_laundry = 2});
-  register_home_renderer_variant(
-      registry,
-      HomeRendererConfig{.nation_slug = "roman",
-                         .palette = &roman_town_palette,
-                         .selection = BuildingSelectionStyle{2.25F, 2.25F},
-                         .torches = k_torches});
+  register_home_renderer_variant(registry,
+                                 HomeRendererConfig{.nation_slug = "roman",
+                                                    .palette = &roman_town_palette,
+                                                    .torches = k_torches});
 }
 
 } // namespace Render::GL::Roman

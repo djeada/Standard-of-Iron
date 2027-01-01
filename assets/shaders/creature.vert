@@ -3,6 +3,7 @@
 #include "character_roles.glsl"
 #include "creature_data.glsl"
 #include "directional_shadows.glsl"
+#include "frame_data.glsl"
 #include "quality.glsl"
 
 layout(location = 0) in vec3 a_position;
@@ -16,7 +17,10 @@ layout(location = 5) in uint a_creature;
 
 uniform mat4 u_view_proj;
 
-const float k_shadow_per_corner_from = 18.0;
+// Fade between fragment and vertex shadows over a band around the old
+// detail boundary. Use the root distance for every vertex of a creature.
+const float k_shadow_blend_start = 16.0;
+const float k_shadow_blend_end = 20.0;
 
 out vec3 v_normal_ws;
 out vec2 v_tex;
@@ -30,10 +34,12 @@ flat out int v_color_role;
 flat out int v_role_color_count;
 flat out vec3 v_team_color;
 flat out vec4 v_wear_params;
+flat out vec4 v_cuts;
 flat out float v_team_emphasis;
 flat out float v_eyelid_closure;
 flat out float v_mouth_gap;
 out float v_shadow;
+flat out float v_shadow_blend;
 
 void main() {
   int creature = int(a_creature);
@@ -51,7 +57,7 @@ void main() {
   mat3x4 skin = creature_skin(pose, a_bones, a_pull_and_role.xyz);
   vec3 body = transform_point(skin, position * build.xyz);
   vec3 place = transform_point(world, body);
-  gl_Position = u_view_proj * vec4(place, 1.0);
+  gl_Position = soi_stable_depth(u_view_proj * vec4(place, 1.0));
 
   v_normal_ws =
       normalize(transform_direction(world, transform_direction(skin, normal)));
@@ -70,20 +76,24 @@ void main() {
   int first_color = int(traits.y);
   int role = v_color_role & ~k_role_finish_mask;
   bool has_role_color = role > 0 && role <= v_role_color_count;
-  v_color = has_role_color ? creature_color(first_color + role - 1) : tint.rgb;
+  v_color = has_role_color ? creature_color(first_color, role - 1) : tint.rgb;
   v_team_color = v_role_color_count >= k_humanoid_role_cloth
-                     ? creature_color(first_color + k_humanoid_role_cloth - 1)
+                     ? creature_color(first_color, k_humanoid_role_cloth - 1)
                      : vec3(0.0);
   v_wear_params = wear;
+  v_cuts = texelFetch(u_creatures, creature + 8);
   v_team_emphasis = float(int(traits.z) & 1);
   v_eyelid_closure = traits.w;
   v_mouth_gap = spoken_gap(traits.z);
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
-  v_shadow =
-      distance(matrix_origin(world), u_camera_position) > k_shadow_per_corner_from
-          ? directional_shadow_amount(place, v_normal_ws, k_shadow_per_corner)
-          : -1.0;
+  v_shadow_blend = smoothstep(k_shadow_blend_start,
+                              k_shadow_blend_end,
+                              distance(matrix_origin(world), u_camera_position));
+  v_shadow = v_shadow_blend > 0.0
+                 ? directional_shadow_amount(place, v_normal_ws, k_shadow_per_corner)
+                 : 0.0;
 #else
+  v_shadow_blend = 1.0;
   v_shadow = 0.0;
 #endif
 }

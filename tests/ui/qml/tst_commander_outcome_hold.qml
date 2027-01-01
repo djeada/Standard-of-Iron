@@ -30,6 +30,38 @@ TestCase {
         verify(overlay.visible, "banner appears once the line is done");
     }
 
+    function test_first_watch_waits_for_dialogue_and_resets_after_victory() {
+        var component = Qt.createComponent(Qt.resolvedUrl("../../../ui/qml/WatchEpilogue.qml"));
+        compare(component.status, Component.Ready, component.errorString());
+        var story = component.createObject(testCase, {
+                "width": 600,
+                "height": 400,
+                "won": true,
+                "waiting": true,
+                "sonAlive": true
+            });
+        verify(story !== null);
+        verify(story.pending);
+        verify(!story.visible);
+        story.waiting = false;
+        verify(story.visible);
+        for (var i = 0; i < 4; ++i) {
+            compare(story.page, i);
+            story.advance();
+        }
+        var firstAnswer = story.account;
+        story.sonAlive = false;
+        verify(firstAnswer !== story.account);
+        story.advance();
+        verify(!story.pending);
+        verify(!story.visible);
+        story.won = false;
+        compare(story.page, 0);
+        story.won = true;
+        verify(story.pending);
+        story.destroy();
+    }
+
     function test_report_is_unreachable_while_held() {
         overlay.victoryState = "defeat";
         overlay.held = true;

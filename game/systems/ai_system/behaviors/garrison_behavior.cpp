@@ -10,6 +10,7 @@
 #include "../../../units/spawn_type.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
+#include "utils/sort_by_key.h"
 
 namespace Game::Systems::AI {
 
@@ -250,12 +251,10 @@ void GarrisonBehavior::update_breach(
     muster_z = m_breach->z + ((snapshot.ward.z - m_breach->z) * 0.25F);
   }
 
-  std::sort(muster.begin(), muster.end(), [this](const auto* lhs, const auto* rhs) {
-    float const dl =
-        planar_distance_sq(lhs->pos_x, lhs->pos_z, m_breach->x, m_breach->z);
-    float const dr =
-        planar_distance_sq(rhs->pos_x, rhs->pos_z, m_breach->x, m_breach->z);
-    return dl != dr ? dl < dr : lhs->id < rhs->id;
+  Utils::sort_by_key(muster, [this](const auto* unit) {
+    return std::pair(
+        planar_distance_sq(unit->pos_x, unit->pos_z, m_breach->x, m_breach->z),
+        unit->id);
   });
   float const across_x = -in_z;
   float const across_z = in_x;
@@ -400,9 +399,9 @@ void GarrisonBehavior::sally(const AISnapshot& snapshot,
             free.push_back(unit);
           }
         }
-        std::sort(free.begin(), free.end(), [engine](const auto* a, const auto* b) {
-          return planar_distance_sq(a->pos_x, a->pos_z, engine->pos_x, engine->pos_z) <
-                 planar_distance_sq(b->pos_x, b->pos_z, engine->pos_x, engine->pos_z);
+        Utils::sort_by_key(free, [engine](const auto* unit) {
+          return planar_distance_sq(
+              unit->pos_x, unit->pos_z, engine->pos_x, engine->pos_z);
         });
         for (const auto* unit : free) {
           if (static_cast<int>(m_sally_party.size()) >= k_sally_party) {

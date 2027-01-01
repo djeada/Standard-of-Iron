@@ -8,10 +8,12 @@
 #include <span>
 #include <vector>
 
+#include "render/backend/kept_colors.h"
 #include "render/frame/role_color_palette.h"
 #include "render/geom/detail_levels.h"
 #include "render/geom/detail_view.h"
 #include "render/geom/packed_pose.h"
+#include "render/math/place_table.h"
 
 namespace Render::GL {
 
@@ -29,7 +31,6 @@ struct CreatureBatch {
   DetailLevel level;
   // The ready-made animation some of them play. The others bring their own pose.
   const InstanceBlock* baked_poses{nullptr};
-  PoseRange baked_range;
   std::uint32_t bone_count{0};
   // Which of the list() they are, and the page that tells about them.
   std::uint32_t first{0};
@@ -45,19 +46,22 @@ struct CreatureBatch {
 //
 // Everybody is sent once, whatever they wear and into however many shadow maps they
 // are drawn. Each of those shows them in the versions that are good enough for it: up
-// close the body and the equipment, from afar a single model of both.
+// close the body and the equipment, from afar a single model of both. A pose that was
+// sent for the frame before is not sent again, and colors stay for good.
 //
 // assets/shaders/include/creature_data.glsl reads what this writes.
 class CreatureFrame {
 public:
-  static constexpr std::size_t k_creature_texels = 8;
+  static constexpr std::size_t k_creature_texels = 9;
 
   // Nearly every computer takes a frame as one page. Where a shader cannot see that
-  // much of a buffer, the creatures are spread over several.
+  // much of a buffer, the creatures are spread over several. The poses of the frame
+  // before can only be used again while its page is kept.
   void gather(const DrawQueue& queue,
               const QVector3D& eye,
               const DetailView& detail,
-              std::size_t texels_per_page);
+              std::size_t texels_per_page,
+              bool last_page_is_kept = false);
 
   struct CasterReach {
     float near_distance{0.0F};
@@ -72,6 +76,8 @@ public:
   // Returns how many creatures in reach were left out because there were too many. The
   // queue gather() was given has to be as it was.
   auto add_shadow_cascade(const CasterReach& reach) -> std::size_t;
+  // For a cascade into which nobody is drawn in this frame.
+  void skip_shadow_cascade() { m_picture_ends.push_back(m_batches.size()); }
 
   [[nodiscard]] auto page_count() const noexcept -> std::size_t {
     return m_page_starts.size();
@@ -94,6 +100,7 @@ public:
   [[nodiscard]] auto creature_count() const noexcept -> std::size_t {
     return m_creatures.size();
   }
+  [[nodiscard]] auto colors() const noexcept -> const KeptColors& { return m_colors; }
 
 private:
   // The most that one creature takes: itself, its colours and a pose of its own.
@@ -112,32 +119,6 @@ private:
     float distance{0.0F};
   };
 
-  // A troop shares its colours, and those of its soldiers that move alike their pose.
-  // This remembers where such a thing already lies in the page.
-  class SharedPlaces {
-  public:
-    void forget_all();
-    // The texel it starts at: an earlier one, or the one offered if it is new.
-    struct Place {
-      std::uint32_t texel{0};
-      bool is_new{false};
-    };
-    auto find_or_add(const void* what, std::uint32_t offered) -> Place;
-
-  private:
-    struct Entry {
-      const void* what{nullptr};
-      std::uint32_t texel{0};
-      std::uint32_t round{0};
-    };
-    [[nodiscard]] auto entry_for(const void* what) -> Entry&;
-    void grow();
-
-    std::vector<Entry> m_entries;
-    std::size_t m_count{0};
-    std::uint32_t m_round{0};
-  };
-
   void start_page();
   [[nodiscard]] auto current_page() const noexcept -> std::uint32_t {
     return static_cast<std::uint32_t>(m_page_starts.size() - 1U);
@@ -148,7 +129,7 @@ private:
   auto take_texels(std::size_t count) -> CreatureTexel*;
   auto place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_t;
   auto place_pose(const RiggedCreatureCmd& cmd) -> CreatureTexel;
-  auto place_colors(const RoleColorPalette& colors) -> std::uint32_t;
+  auto place_colors(const KeptColors::Palette& colors) -> float;
 
   // Adds the draws of one picture, or of one shadow map. `m_allowed_errors` says how
   // far off the models of each creature may be there, and leaves out those below zero.
@@ -179,7 +160,13 @@ private:
   std::vector<Piece> m_pieces;
   // Finds the batches of that picture by their mesh.
   std::vector<std::uint32_t> m_batch_slots;
-  SharedPlaces m_places;
+  KeptColors m_colors;
+  // Where the poses of this page lie, and those of the page of the last frame. A pose
+  // goes by its id.
+  PlaceTable m_poses;
+  PlaceTable m_last_poses;
+  // What else several creatures share in this page, by its address.
+  PlaceTable m_shared;
 };
 
 } // namespace Render::GL

@@ -49,6 +49,9 @@ void spatial_fields(auto archive) {
           field.text("renderer_id", renderable.renderer_id);
         }
         field("visible", renderable.visible, true);
+        if (field.reading || renderable.uniform_owner_id != 0) {
+          field("uniform_owner_id", renderable.uniform_owner_id, 0);
+        }
         if (field.reading || !renderable.structure_foundation_visible) {
           field("structure_foundation_visible",
                 renderable.structure_foundation_visible,
@@ -110,7 +113,6 @@ void unit_fields(auto archive) {
           0);
     field("squad_strength", unit.squad_strength, 0);
     field("render_rider", unit.render_rider, true);
-    field("death_sequence_override", unit.death_sequence_override, 0xFF);
     if (field.reading || unit.building_upgraded) {
       field("building_upgraded", unit.building_upgraded, false);
     }

@@ -17,9 +17,16 @@ struct LedCommander {
   QVector3D feet;
 };
 
-// The living commander the player leads in person, and where his feet are: a
-// roof counts. Nothing while the army is led from above.
+// Errands require personal control. A haunting follows the living commander
+// even while the player gives orders from above.
+enum class CommanderView {
+  InPerson,
+  Either
+};
+
 [[nodiscard]] auto led_commander(Engine::Core::World& world,
-                                 int owner_id) -> std::optional<LedCommander>;
+                                 int owner_id,
+                                 CommanderView view = CommanderView::InPerson)
+    -> std::optional<LedCommander>;
 
 } // namespace Game::Mission

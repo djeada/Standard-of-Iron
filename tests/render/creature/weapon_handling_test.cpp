@@ -158,6 +158,113 @@ TEST(WeaponHandling, MountedSwordAimSurvivesTheShieldPoseBake) {
   }
 }
 
+TEST(WeaponHandling, SideCutsLeadWithTheEdge) {
+  auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::SwordReady);
+  auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);
+  auto const blade_in_hand =
+      Render::Humanoid::humanoid_bind_palette()[hand].inverted() *
+      Render::GL::sword_make_static_attachment({}, 0U).local_offset;
+  for (auto clip : {Animation::k_humanoid_attack_sword_a_clip,
+                    Animation::k_humanoid_attack_sword_b_clip,
+                    Animation::k_humanoid_rpg_sword_slash_left_clip,
+                    Animation::k_humanoid_rpg_sword_slash_right_clip,
+                    Animation::k_humanoid_rpg_sword_spin_clip}) {
+    auto const& spec = recipe.clips[clip];
+    SCOPED_TRACE(std::string(spec.name));
+    auto sword_at = [&](std::uint32_t f) {
+      std::vector<QMatrix4x4> frame;
+      recipe.bake_clip_frame(clip, f, frame, nullptr);
+      float const phase = static_cast<float>(f) / (spec.frame_count - 1U);
+      QMatrix4x4 undo;
+      undo.rotate(-Render::Humanoid::baked_body_turn_degrees(spec.name, phase),
+                  0.0F,
+                  1.0F,
+                  0.0F);
+      return undo * frame.at(hand) * blade_in_hand;
+    };
+    auto const mid = spec.frame_count / 2U;
+    auto const edge = sword_at(mid).column(0).toVector3D().normalized();
+    auto const before = sword_at(mid - 1U).column(1).toVector3D();
+    auto const after = sword_at(mid + 1U).column(1).toVector3D();
+    EXPECT_GT(QVector3D::dotProduct(edge, (after - before).normalized()), 0.84F);
+  }
+}
+
+TEST(WeaponHandling, CommanderSwordCutsBraceAtContactAndReturnToGuard) {
+  auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::SwordReady);
+  auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);
+  auto const blade_in_hand =
+      Render::Humanoid::humanoid_bind_palette()[hand].inverted() *
+      Render::GL::sword_make_static_attachment({}, 0U).local_offset;
+  for (auto clip : {Animation::k_humanoid_rpg_sword_slash_left_clip,
+                    Animation::k_humanoid_rpg_sword_slash_right_clip,
+                    Animation::k_humanoid_rpg_sword_overhead_clip,
+                    Animation::k_humanoid_rpg_sword_thrust_clip,
+                    Animation::k_humanoid_rpg_sword_finisher_clip,
+                    Animation::k_humanoid_rpg_sword_spin_clip}) {
+    auto const& spec = recipe.clips[clip];
+    SCOPED_TRACE(std::string(spec.name));
+    auto const markers = Animation::authored_humanoid_clip_markers(clip);
+    auto const last = spec.frame_count - 1U;
+    auto const contact = static_cast<std::uint32_t>(
+        std::lround(markers.contact * static_cast<float>(last)));
+    bool const left_leads = clip == Animation::k_humanoid_rpg_sword_slash_right_clip;
+    QVector3D start;
+    QVector3D support;
+    QVector3D guard;
+    QVector3D guard_edge;
+    QVector3D previous;
+    QVector3D previous_edge;
+    for (std::uint32_t f = 0; f <= last; ++f) {
+      SCOPED_TRACE(f);
+      std::vector<QMatrix4x4> frame;
+      recipe.bake_clip_frame(clip, f, frame, nullptr);
+      ASSERT_GE(frame.size(), Render::Humanoid::k_bone_count);
+      auto joint = [&](HumanoidBone bone) {
+        return frame[static_cast<std::size_t>(bone)].column(3).toVector3D();
+      };
+      auto const lead = joint(left_leads ? HumanoidBone::FootL : HumanoidBone::FootR);
+      auto const rear = joint(left_leads ? HumanoidBone::FootR : HumanoidBone::FootL);
+
+      // Measure the edge in the fighter's frame, even during the spin.
+      float const phase = static_cast<float>(f) / static_cast<float>(last);
+      QMatrix4x4 undo;
+      undo.rotate(-Render::Humanoid::baked_body_turn_degrees(spec.name, phase),
+                  0.0F,
+                  1.0F,
+                  0.0F);
+      auto const sword = undo * frame[hand] * blade_in_hand;
+      auto const blade = sword.column(1).toVector3D().normalized();
+      auto const edge = sword.column(0).toVector3D().normalized();
+      if (f == 0U) {
+        start = lead;
+        support = rear;
+        guard = blade;
+        guard_edge = edge;
+      } else {
+        EXPECT_GT(QVector3D::dotProduct(previous_edge, edge), 0.75F)
+            << "the wrist flipped between frames";
+        EXPECT_GT(QVector3D::dotProduct(previous, blade), 0.80F)
+            << "blade snapped between frames";
+      }
+      previous = blade;
+      previous_edge = edge;
+      EXPECT_LT((rear - support).length(), 0.001F);
+      EXPECT_GT((joint(HumanoidBone::HandR) - joint(HumanoidBone::Head)).length(),
+                0.17F);
+      if (f == contact) {
+        EXPECT_NEAR(lead.y(), start.y(), 0.001F);
+        EXPECT_GT(lead.z() - start.z(), 0.35F);
+      }
+      if (f == last) {
+        EXPECT_LT((lead - start).length(), 0.001F);
+        EXPECT_GT(QVector3D::dotProduct(guard, blade), 0.999F);
+        EXPECT_GT(QVector3D::dotProduct(guard_edge, edge), 0.999F);
+      }
+    }
+  }
+}
+
 TEST(WeaponHandling, ThrowersPlantTheFrontFootAndRollOverTheRearToe) {
   auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::Default);
   // At a right angle the contact lift is the full ankle-to-toe distance.
@@ -272,8 +379,9 @@ TEST(WeaponHandling, BakedTraceFollowsTheEquippedMeshThroughEveryFrame) {
     int clips = 0;
     for (std::size_t c = 0; c < recipe.clips.size(); ++c) {
       auto const& clip = recipe.clips[c];
-      bool const carriage =
-          clip.name == "combat_ready" || clip.name.starts_with("react_");
+      bool const carriage = clip.name == "combat_ready" ||
+                            clip.name.starts_with("react_") ||
+                            clip.name.starts_with("guard");
       if (!carriage &&
           clip.name.find(is_spear ? "spear" : "sword") == std::string_view::npos) {
         continue;

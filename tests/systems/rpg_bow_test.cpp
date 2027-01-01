@@ -150,10 +150,9 @@ TEST_F(RpgBowTest, PowerShotDoesNotLeaveAHeldDrawAfterItsAutomaticRelease) {
   ASSERT_FALSE(result.buffered);
   ASSERT_EQ(result.action_id, CombatActionId::CommanderBowPowerShot);
 
-  auto* presentation = commander->get_component<CombatStateComponent>();
   for (int frame = 0; frame < 180; ++frame) {
     Game::Systems::Combat::process_authored_combat_action(
-        &world, *commander, presentation, 1.0F / 60.0F);
+        &world, *commander, 1.0F / 60.0F);
     EXPECT_FALSE(aim->is_drawing());
   }
   auto const& arrows =
@@ -242,7 +241,7 @@ TEST_F(RpgBowTest, CancelledDrawCannotRestartOrDrainStaminaWhileTheButtonStaysHe
 
   for (int frame = 0; frame < 120; ++frame) {
     Game::Systems::Combat::process_authored_combat_action(
-        &world, *commander, nullptr, 1.0F / 60.0F);
+        &world, *commander, 1.0F / 60.0F);
   }
 
   EXPECT_FALSE(aim->is_drawing());
@@ -256,7 +255,7 @@ TEST_F(RpgBowTest, CancelledDrawCannotRestartOrDrainStaminaWhileTheButtonStaysHe
 
   aim->relaxed_from_overhold = true;
   Game::Systems::Combat::process_authored_combat_action(
-      &world, *commander, nullptr, 1.0F / 60.0F);
+      &world, *commander, 1.0F / 60.0F);
   EXPECT_TRUE(aim->relaxed_from_overhold);
 }
 
@@ -273,12 +272,12 @@ TEST_F(RpgBowTest, StaggerImmediatelyClearsDrawAndItStaysClearAfterRecovery) {
   stagger->tier = StaggerTier::HeavyStagger;
 
   Game::Systems::Combat::process_authored_combat_action(
-      &world, *commander, nullptr, 1.0F / 60.0F);
+      &world, *commander, 1.0F / 60.0F);
   EXPECT_FALSE(action->action_running);
   EXPECT_FALSE(aim->is_drawing());
   commander->remove_component<StaggerComponent>();
   Game::Systems::Combat::process_authored_combat_action(
-      &world, *commander, nullptr, 1.0F / 60.0F);
+      &world, *commander, 1.0F / 60.0F);
   EXPECT_FALSE(aim->is_drawing());
 }
 
@@ -903,10 +902,10 @@ TEST_F(RpgBowTest, TheShotWaitsOnTheHeldButtonAndLeavesOnTheRelease) {
   action->action_duration = bow_definition().duration_seconds;
   action->action_running = true;
 
-  auto* presentation = commander->add_component<CombatStateComponent>();
+  commander->add_component<CombatStateComponent>();
   for (int frame = 0; frame < 120; ++frame) {
     Game::Systems::Combat::process_authored_combat_action(
-        &world, *commander, presentation, 1.0F / 60.0F);
+        &world, *commander, 1.0F / 60.0F);
   }
 
   EXPECT_EQ(aim->draw_stage, BowDrawStage::FullDraw);
@@ -916,7 +915,7 @@ TEST_F(RpgBowTest, TheShotWaitsOnTheHeldButtonAndLeavesOnTheRelease) {
   aim->draw_held = false;
   for (int frame = 0; frame < 60; ++frame) {
     Game::Systems::Combat::process_authored_combat_action(
-        &world, *commander, presentation, 1.0F / 60.0F);
+        &world, *commander, 1.0F / 60.0F);
   }
 
   EXPECT_EQ(projectiles->projectiles().size(), 1U);

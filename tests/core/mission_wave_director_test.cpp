@@ -289,6 +289,8 @@ TEST(MissionWaveDirectorTest, EndlessReusesFourSlotsAndRestoresTheNextCycle) {
   }
   ASSERT_EQ(waves.size(), 4U);
   EXPECT_EQ(waves.front().composition.front().count, 8);
+  EXPECT_FALSE(director.all_broken());
+  EXPECT_TRUE(Game::Mission::wave_cleared_announcement(waves.front()).contains("5/∞"));
   EXPECT_EQ(director.cleared_wave_count(), 4);
   EXPECT_EQ(director.status()["current"].toInt(), 5);
   EXPECT_EQ(director.status()["seconds_until_next"].toInt(), 30);
@@ -303,29 +305,26 @@ TEST(MissionWaveDirectorTest, EndlessReusesFourSlotsAndRestoresTheNextCycle) {
   EXPECT_EQ(restored.cleared_wave_count(), 4);
   EXPECT_EQ(fresh.front().composition.front().count, 8);
   EXPECT_EQ(fresh.back().phase_index, 8);
+  EXPECT_EQ(fresh.back().phase_count, PendingMissionWave::k_no_last_phase);
   EXPECT_TRUE(restored.advance().waves_to_spawn.empty());
   restored.set_elapsed(90.0F);
   EXPECT_EQ(restored.advance().waves_to_spawn.size(), 1U);
 }
 
-TEST(MissionWaveDirectorTest, WardenBarFollowsLivingBossOnly) {
+TEST(MissionWaveDirectorTest, TheWardenIsUpWhileHeLives) {
   Engine::Core::World world;
   auto waves = bridge_schedule();
   MissionWaveDirector director;
   director.bind(&waves, &world);
-  EXPECT_FALSE(director.status().contains("warden_health"));
+  EXPECT_FALSE(director.status()["warden"].toBool());
   const auto id = spawn_unit(world);
   auto* boss = world.try_get<Engine::Core::UnitComponent>(id);
   boss->spawn_type = Game::Units::SpawnType::IronDragon;
   boss->health = 47;
-  world.emplace<Engine::Core::UndeadComponent>(id)->warden_phase = 2;
   director.note_spawned(3, {id});
-  const auto status = director.status();
-  EXPECT_EQ(status["warden_health"].toInt(), 47);
-  EXPECT_EQ(status["warden_max"].toInt(), 100);
-  EXPECT_EQ(status["warden_phase"].toInt(), 2);
+  EXPECT_TRUE(director.status()["warden"].toBool());
   kill(world, id);
-  EXPECT_FALSE(director.status().contains("warden_health"));
+  EXPECT_FALSE(director.status()["warden"].toBool());
 }
 
 TEST(MissionWaveDirectorTest, LastRisingRequiresTheWardenToFall) {

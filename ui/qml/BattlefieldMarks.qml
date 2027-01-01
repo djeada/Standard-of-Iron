@@ -2,26 +2,23 @@ import QtQuick 2.15
 import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0 as Design
 
-// World-space samples change less often than the camera. Reproject the last
-// sample while panning instead of querying the simulation on every frame.
+// Marks over distant companies, over a building that is being taken and over a cursed
+// vein. The simulation is asked ten times a second. The projector moves the last answer
+// along with the camera, and stands still while there is nothing to move.
 Item {
     id: marks
 
     required property var orders
     required property var projector
-    property bool planning: false
     property var sample: ({})
-    property var preview: ({})
     readonly property var commander: sample.commander || ({})
     readonly property bool banners: Core.UiPreferences.unitBanners
     readonly property real scaleUnit: Math.max(0.9, Math.min(1.5, height / 900)) * Design.A11y.uiScale
     readonly property bool active: visible && !!orders && !!orders.battlefield_marks
-    readonly property bool showingMove: active && planning && !!orders.movement_preview
     readonly property var units: sample.units || []
     readonly property var captures: sample.captures || []
     readonly property var veins: sample.veins || []
-    readonly property var routes: preview.routes || []
-    readonly property var targets: preview.targets || []
+    readonly property bool tracking: units.length + captures.length + veins.length > 0
 
     enabled: false
     Accessible.ignored: true
@@ -29,10 +26,6 @@ Item {
     onActiveChanged: {
         if (!active)
             sample = {};
-    }
-    onShowingMoveChanged: {
-        if (!showingMove)
-            preview = {};
     }
 
     Timer {
@@ -47,18 +40,6 @@ Item {
         }
     }
 
-    Timer {
-        interval: 180
-        running: marks.showingMove
-        triggeredOnStart: true
-        repeat: true
-        onTriggered: {
-            const next = marks.orders.movement_preview();
-            if (!next.busy)
-                marks.preview = next;
-        }
-    }
-
     function project(point) {
         if (!point || !projector || !visible)
             return null;
@@ -66,122 +47,31 @@ Item {
         return projector.project(point.x, point.y, point.z);
     }
 
-    component Trace: Item {
-        id: trail
-        required property var points
-        required property color ink
-        readonly property var pixels: points.map(point => marks.project(point))
+    // A few words over a place on the field, on the pixel so that they stay sharp.
+    component FieldNote: Inscription {
+        required property var place
+        readonly property var anchor: marks.project(place)
 
-        Repeater {
-            model: Math.max(0, trail.pixels.length - 1)
-
-            delegate: Rectangle {
-                required property int index
-                readonly property var a: trail.pixels[index]
-                readonly property var b: trail.pixels[index + 1]
-                readonly property real dx: a && b ? b.x - a.x : 0
-                readonly property real dy: a && b ? b.y - a.y : 0
-
-                visible: !!a && !!b
-                x: a ? a.x : 0
-                y: a ? a.y - height / 2 : 0
-                height: 4 * marks.scaleUnit
-                width: Math.hypot(dx, dy) + 1
-                color: Design.Theme.limewashEdge
-                rotation: Math.atan2(dy, dx) * 180 / Math.PI
-                transformOrigin: Item.Left
-                antialiasing: true
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.topMargin: 1
-                    anchors.bottomMargin: 1
-                    color: trail.ink
-                }
-            }
-        }
-    }
-
-    component FieldLabel: Rectangle {
-        property alias text: caption.text
-        property alias ink: caption.color
-        width: caption.implicitWidth + 12 * marks.scaleUnit
-        height: caption.implicitHeight + 6 * marks.scaleUnit
-        radius: 3 * marks.scaleUnit
-        color: Qt.alpha(Design.Theme.night, 0.9)
-        border.color: Qt.alpha(caption.color, 0.6)
-        Text {
-            id: caption
-            anchors.centerIn: parent
-            font.pixelSize: Design.Typography.caption
-            font.family: Design.Typography.family
-            font.bold: true
-            color: Design.Theme.limewash
-        }
+        visible: !!anchor
+        x: anchor ? Math.round(anchor.x - width / 2) : 0
+        font.pixelSize: Design.Typography.caption
     }
 
     Repeater {
         model: marks.veins.length
-        delegate: Item {
-            id: vein
+
+        delegate: FieldNote {
             required property int index
             readonly property var info: marks.veins[index] || ({})
-            readonly property var anchor: marks.project(info.point)
-            readonly property color ink: info.own ? Design.Theme.limewashBad : Design.Theme.ochre
 
-            Trace {
-                points: vein.info.ring || []
-                ink: vein.ink
-            }
-            FieldLabel {
-                objectName: "veinPayout"
-                visible: !!vein.anchor
-                x: vein.anchor ? vein.anchor.x - width / 2 : 0
-                y: vein.anchor ? vein.anchor.y + 8 : 0
-                ink: vein.ink
-                text: !vein.info.seconds ? qsTr("Cursed gold") : vein.info.own ? qsTr("+%1 gold in %2s · −%3 HP inside").arg(vein.info.gold).arg(vein.info.seconds).arg(vein.info.damage) : qsTr("Gold in %1s").arg(vein.info.seconds)
-            }
+            objectName: "veinPayout"
+            place: info.point
+            y: anchor ? Math.round(anchor.y) + 8 : 0
+            text: !info.seconds ? qsTr("Cursed gold") : info.own ? qsTr("+%1 gold in %2s · −%3 HP inside").arg(info.gold).arg(info.seconds).arg(info.damage) : qsTr("Gold in %1s").arg(info.seconds)
         }
     }
 
-    Repeater {
-        model: marks.routes.length
-        delegate: Trace {
-            required property int index
-            points: marks.routes[index] || []
-            ink: index === 0 ? Design.Theme.limewash : Design.Theme.ochre
-        }
-    }
-
-    Repeater {
-        model: marks.targets.length
-        delegate: Rectangle {
-            required property int index
-            readonly property var target: marks.targets[index] || ({})
-            readonly property var anchor: marks.project(target.point)
-
-            visible: !!anchor
-            width: Math.round(12 * marks.scaleUnit)
-            height: width
-            x: anchor ? anchor.x - width / 2 : 0
-            y: anchor ? anchor.y - height / 2 : 0
-            rotation: target.adjusted ? 45 : 0
-            radius: target.adjusted || target.blocked ? 0 : width / 2
-            color: Qt.alpha(Design.Theme.night, 0.75)
-            border.width: 2
-            border.color: target.blocked ? Design.Theme.limewashBad : target.adjusted ? Design.Theme.ochre : Design.Theme.limewashGood
-            Text {
-                anchors.centerIn: parent
-                text: parent.target.blocked ? "×" : ""
-                color: parent.border.color
-                font.pixelSize: parent.width
-                font.bold: true
-            }
-        }
-    }
-
-    // Keep an outlined faction mark even without symbols at long camera distances.
-    // Avoid painting several symbols directly over one another in close fighting.
+    // One mark to a spot: in close fighting they would only cover one another.
     readonly property var displayed: {
         const used = new Set();
         const result = [];
@@ -201,16 +91,23 @@ Item {
         }
         return result;
     }
+    // Marks come and go with every step of the camera. Those not needed now wait.
+    property int kept: 0
+    onDisplayedChanged: kept = tracking ? Math.max(kept, displayed.length) : 0
 
     Repeater {
-        model: marks.displayed.length
+        model: marks.kept
+
         delegate: Item {
             id: badge
+
             required property int index
             readonly property var entry: marks.displayed[index]
             readonly property var info: entry ? entry.unit : ({})
+            readonly property bool enemy: info.enemy === true
             readonly property bool detailed: marks.banners || info.leader === true
             readonly property int size: Math.round((detailed ? 21 : 9) * marks.scaleUnit)
+
             visible: !!entry
             x: entry ? Math.round(entry.anchor.x) : 0
             y: entry ? Math.round(entry.anchor.y - size / 2) : 0
@@ -220,16 +117,28 @@ Item {
                 width: badge.size + 3
                 height: width
                 color: Design.Theme.limewashEdge
-                radius: badge.info.enemy ? 2 : width / 2
-                rotation: badge.info.enemy ? 45 : 0
+                rotation: badge.enemy ? 45 : 0
                 border.color: Design.Theme.limewash
+
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: parent.radius
                     color: badge.info.colour || Design.Theme.limewash
                 }
             }
+
+            // The crossbar of a standard, reduced to its bronze tip on a diamond.
+            Rectangle {
+                visible: badge.detailed
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -Math.round(badge.size * (badge.enemy ? 0.8 : 0.5) + height / 2)
+                width: badge.enemy ? height : Math.round(badge.size * 1.4)
+                height: Math.max(4, Math.round(badge.size * (badge.enemy ? 0.3 : 0.2)))
+                rotation: badge.enemy ? 45 : 0
+                color: Design.Theme.ochre
+                border.color: Design.Theme.limewashEdge
+            }
+
             Text {
                 anchors.centerIn: parent
                 visible: badge.detailed
@@ -237,6 +146,7 @@ Item {
                 color: Design.Theme.limewash
                 style: Text.Outline
                 styleColor: Design.Theme.limewashEdge
+                font.family: Design.Typography.family
                 font.pixelSize: Math.round(badge.size * 0.75)
                 font.bold: true
             }
@@ -245,23 +155,32 @@ Item {
 
     Repeater {
         model: marks.captures.length
-        delegate: FieldLabel {
+
+        delegate: FieldNote {
+            id: note
+
             required property int index
             readonly property var info: marks.captures[index] || ({})
-            readonly property var anchor: marks.project(info.point)
+
             objectName: "buildingCaptureProgress"
-            visible: !!anchor
-            x: anchor ? anchor.x - width / 2 : 0
-            y: anchor ? anchor.y - height : 0
+            place: info.point
+            y: anchor ? Math.round(anchor.y - height) : 0
             text: (info.blocked ? qsTr("Blocked %1%") : qsTr("Capture %1%")).arg(Math.floor(100 * (info.ratio || 0)))
 
             Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                height: Math.max(3, 4 * marks.scaleUnit)
-                width: parent.width * (parent.info.ratio || 0)
-                color: parent.info.colour || Design.Theme.ochre
-                border.color: Design.Theme.limewash
+                anchors.top: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.max(note.contentWidth, Design.A11y.scaled(88))
+                height: Design.A11y.scaled(6)
+                color: Design.Theme.limewashEdge
+
+                Rectangle {
+                    x: 1
+                    y: 1
+                    height: parent.height - 2
+                    width: (parent.width - 2) * (note.info.ratio || 0)
+                    color: note.info.colour || Design.Theme.ochre
+                }
             }
         }
     }

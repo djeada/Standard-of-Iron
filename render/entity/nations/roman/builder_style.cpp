@@ -16,21 +16,16 @@ constexpr QVector3D k_roman_apron{0.45F, 0.38F, 0.28F};
 
 namespace Render::GL::Roman {
 
-void register_roman_builder_style() {
-  BuilderStyleConfig style;
-  style.cloth_color = k_roman_tunic;
-  style.leather_color = Nation::k_roman_materials.leather;
-  style.leather_dark_color = Nation::k_roman_materials.dark_leather;
-  style.metal_color = k_roman_bronze;
-  style.wood_color = Nation::k_roman_materials.timber;
-  style.apron_color = k_roman_apron;
-
-  style.show_helmet = false;
-  style.show_armor = false;
-  style.show_tool_belt = true;
-
-  register_builder_style(std::string("default"), style);
-  register_builder_style(std::string("roman_republic"), style);
+auto builder_style() -> const BuilderStyleConfig& {
+  static const BuilderStyleConfig style{
+      .cloth_color = k_roman_tunic,
+      .leather_color = Nation::k_roman_materials.leather,
+      .leather_dark_color = Nation::k_roman_materials.dark_leather,
+      .metal_color = k_roman_bronze,
+      .wood_color = Nation::k_roman_materials.timber,
+      .apron_color = k_roman_apron,
+  };
+  return style;
 }
 
 } // namespace Render::GL::Roman

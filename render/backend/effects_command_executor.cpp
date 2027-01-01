@@ -37,15 +37,6 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     m_ground_marker_pipeline->draw_markers(prepared, context);
     break;
   }
-  case SelectionSmokeCmdIndex: {
-    Mesh* disc = Render::Geom::SelectionDisc::get();
-    if (disc == nullptr) {
-      break;
-    }
-    m_effects_pipeline->draw_selection_smoke(
-        std::get<SelectionSmokeCmdIndex>(cmd), disc, context);
-    break;
-  }
   case PrimitiveBatchCmdIndex: {
     if (m_primitive_batch_pipeline == nullptr ||
         m_mesh_instancing_pipeline == nullptr) {
@@ -74,11 +65,6 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
         m_dark_portal_pipeline->draw_portals(prepared, context);
       }
       break;
-    case EffectBatchCmd::Kind::BloodPool:
-      if (m_combat_dust_pipeline != nullptr) {
-        m_combat_dust_pipeline->draw_blood_pools(prepared, context);
-      }
-      break;
     case EffectBatchCmd::Kind::BladeTrail:
       if (m_combat_dust_pipeline != nullptr) {
         m_combat_dust_pipeline->draw_blade_trails(prepared, context);
@@ -93,6 +79,7 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     case EffectBatchCmd::Kind::HearthSmoke:
     case EffectBatchCmd::Kind::ShockRing:
     case EffectBatchCmd::Kind::Lightning:
+    case EffectBatchCmd::Kind::Spatter:
       if (m_combat_dust_pipeline != nullptr) {
         m_combat_dust_pipeline->draw_dust_effects(prepared, context);
       }

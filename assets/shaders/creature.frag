@@ -1,4 +1,5 @@
 #version 330 core
+#include "body_cuts.glsl"
 #include "character_shading.glsl"
 #include "character_surfaces.glsl"
 #include "directional_shadows.glsl"
@@ -19,10 +20,12 @@ flat in int v_color_role;
 flat in int v_role_color_count;
 flat in vec3 v_team_color;
 flat in vec4 v_wear_params;
+flat in vec4 v_cuts;
 flat in float v_team_emphasis;
 flat in float v_eyelid_closure;
 flat in float v_mouth_gap;
 in float v_shadow;
+flat in float v_shadow_blend;
 
 out vec4 frag_color;
 
@@ -50,6 +53,7 @@ vec4 shade_creature() {
                                v_wear_params.y);
     return vec4(dragon, 1.0);
   }
+  float seed = v_wear_params.w;
   int finish = v_color_role & k_role_finish_mask;
   bool blade_glow = finish == k_role_blade_glow_flag;
   int color_role = v_color_role & ~k_role_finish_mask;
@@ -59,26 +63,27 @@ vec4 shade_creature() {
   float zoom = readable_zoom(v_pos_ws);
   if (zoom < 0.5) {
     base = apply_face_features(
-        base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
+        base, v_material_id, color_role, seed, v_tex, v_eyelid_closure, v_mouth_gap);
   }
+  base = apply_cuts(base, v_material_id, color_role, v_pos_local, v_cuts);
   vec3 surface_normal = normalize(v_normal_ws);
   vec3 color = shade_low_character(
       base, surface_normal, v_pos_ws, v_material_id, color_role, blade_glow, zoom);
 #else
-  base = soi_vary_skin(base, v_material_id, color_role, v_wear_params.w);
+  base = soi_vary_skin(base, v_material_id, color_role, seed);
   base = apply_hair_tone(base, v_material_id, color_role, v_tex);
   base = apply_cloak_trim(base, v_tex);
   base = apply_garment_detail(base, v_tex);
   base = apply_pelt_pattern(base, v_tex);
   base = apply_face_features(
-      base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
+      base, v_material_id, color_role, seed, v_tex, v_eyelid_closure, v_mouth_gap);
   float zoom = readable_zoom(v_pos_ws);
 
   int lighting_role = color_role;
   vec4 readable_wear = v_wear_params;
   readable_wear.x *= mix(1.0, k_readable_wear_far, zoom);
   readable_wear.y *= mix(1.0, k_readable_grime_far, zoom);
-  readable_wear.z *= mix(1.0, k_readable_blood_far, zoom);
+  readable_wear.z *= mix(1.0, k_readable_bare_far, zoom);
 #if SOI_SURFACE_DETAIL
   base = apply_wear(base, v_material_id, color_role, v_pos_local, readable_wear);
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
@@ -88,6 +93,7 @@ vec4 shade_creature() {
   }
 #endif
 #endif
+  base = apply_cuts(base, v_material_id, color_role, v_pos_local, v_cuts);
 
   vec3 mesh_normal = normalize(v_normal_ws);
   vec3 surface_normal = mesh_normal;
@@ -129,8 +135,13 @@ vec4 shade_creature() {
                                      zoom,
                                      metal,
                                      variance);
-  float shadow =
-      v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, mesh_normal);
+  // Told by a flat number, never by v_shadow: just outside a small triangle a blended
+  // one can be anything, and one pixel that takes the long way holds up all beside it.
+  float shadow = v_shadow;
+  if (v_shadow_blend < 1.0) {
+    shadow =
+        mix(directional_shadow_amount(v_pos_ws, mesh_normal), v_shadow, v_shadow_blend);
+  }
   if (is_wool(v_material_id, color_role, v_role_color_count)) {
     // Light soaks through wool, so one tuft hardly shades the next.
     shadow *= 0.45;

@@ -69,7 +69,6 @@ void register_barracks_renderer(Render::GL::EntityRendererRegistry& registry) {
       BarracksRendererConfig{.nation_slug = "roman",
                              .dress = &Dress::roman_style(),
                              .palette = &roman_town_palette,
-                             .selection = BuildingSelectionStyle{2.6F, 2.2F},
                              .standard = {.pole_base = {-1.50F, 0.0F, 1.42F},
                                           .pole_height = 3.0F,
                                           .banner_width = 0.86F,

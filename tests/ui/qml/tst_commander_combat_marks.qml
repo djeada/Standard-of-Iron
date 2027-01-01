@@ -12,7 +12,7 @@ TestCase {
 
     QtObject {
         id: projection
-        property int tick: 0
+        property int beat: 0
         property bool ready: true
         property real topInset: 52
         property real bottomInset: 120
@@ -91,7 +91,7 @@ TestCase {
         verify(marks.placements[0].left >= 0);
         verify(marks.placements[1].left + marks.badgeWidth <= marks.width);
         source.rows[0].x = 412;
-        projection.tick++;
+        projection.beat++;
         tryCompare(marks.placements[0], "anchorX", 412);
         projection.ready = false;
         compare(marks.placements.length, 0);

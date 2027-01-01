@@ -52,16 +52,13 @@ inline auto hearth_kerb() -> Mesh* {
   return mesh;
 }
 
-// All the parts rest on the same patch of ground. Scale the ring, the fuel
-// and the tripod together so the flame reaches the pot in either camp.
-inline void add_hearth(BuildingArchetypeDesc& desc,
-                       const QVector3D& center,
-                       float ring_radius,
-                       const QVector3D& stone,
-                       const QVector3D& wood) {
+// A wood fire in its kerb.
+inline void add_fire_ring(BuildingArchetypeDesc& desc,
+                          const QVector3D& center,
+                          float ring_radius,
+                          const QVector3D& stone,
+                          const QVector3D& wood) {
   constexpr auto intact = k_building_state_mask_intact;
-  constexpr auto normal = BuildingStateMask::Normal;
-  constexpr QVector3D iron(.25F, .24F, .23F);
   const float scale = ring_radius / .42F;
   const auto at = [&](float y) {
     return center + QVector3D(0, y * scale, 0);
@@ -85,6 +82,23 @@ inline void add_hearth(BuildingArchetypeDesc& desc,
     }
     desc.add_fire({.at = at(.11F), .radius = .23F * scale});
   }
+}
+
+// All the parts rest on the same patch of ground. Scale the ring, the fuel
+// and the tripod together so the flame reaches the pot in either camp.
+inline void add_hearth(BuildingArchetypeDesc& desc,
+                       const QVector3D& center,
+                       float ring_radius,
+                       const QVector3D& stone,
+                       const QVector3D& wood) {
+  constexpr auto intact = k_building_state_mask_intact;
+  constexpr auto normal = BuildingStateMask::Normal;
+  constexpr QVector3D iron(.25F, .24F, .23F);
+  const float scale = ring_radius / .42F;
+  const auto at = [&](float y) {
+    return center + QVector3D(0, y * scale, 0);
+  };
+  add_fire_ring(desc, center, ring_radius, stone, wood);
   BuildingPartMaterial const metal(desc, k_building_material_metal);
   const auto apex = at(1.25F);
   for (int leg = 0; leg < 3; ++leg) {

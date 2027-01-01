@@ -71,18 +71,29 @@ public:
                              float radius,
                              float intensity,
                              float time) = 0;
-  virtual void blood_pool(const QVector3D& position,
-                          float radius,
-                          float alpha_scale,
-                          float rotation = 0.0F,
-                          float aspect_ratio = 1.0F,
-                          float seed = 0.0F) = 0;
   virtual void metal_spark(const QVector3D& position,
                            const QVector3D& color,
                            float radius,
                            float intensity,
                            float time,
                            const QVector3D& direction = {}) = 0;
+  // What a weapon strikes loose, `time` seconds after it did: splinters or
+  // chips. It flies along `way` and falls no further than `height`.
+  virtual void spatter(const QVector3D& position,
+                       const QVector3D& color,
+                       float radius,
+                       float intensity,
+                       float time,
+                       const QVector3D& way,
+                       float height) {
+    (void)position;
+    (void)color;
+    (void)radius;
+    (void)intensity;
+    (void)time;
+    (void)way;
+    (void)height;
+  }
   // A ring running out over the ground, from `time` 0 to 1.
   virtual void shock_ring(const QVector3D& position,
                           const QVector3D& color,

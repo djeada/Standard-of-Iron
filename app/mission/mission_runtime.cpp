@@ -92,7 +92,8 @@ auto MissionRuntime::wave_binding(const MissionBinding& binding)
           .level = binding.level,
           .campaign = binding.campaign,
           .victory_service = binding.victory_service,
-          .local_owner_id = binding.local_owner_id};
+          .local_owner_id = binding.local_owner_id,
+          .terrain = binding.session ? &binding.session->terrain() : nullptr};
 }
 
 auto MissionRuntime::stage_facts() -> Game::Mission::StageWorldFacts {
@@ -487,6 +488,12 @@ void MissionRuntime::pay_side_task(const MissionBinding& binding, int gold) {
 
 void MissionRuntime::queue_announcement(const QString& text, bool headline) {
   if (text.isEmpty()) {
+    return;
+  }
+  // Watch notices expire against the mission clock in the HUD. A second
+  // queue here would give old waves a fresh lifetime when finally delivered.
+  if (m_mission_view_model != nullptr && m_mission_view_model->outposts_limit() > 0) {
+    m_announce(text, headline);
     return;
   }
   if (headline ||

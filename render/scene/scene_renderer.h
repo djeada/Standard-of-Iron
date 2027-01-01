@@ -72,7 +72,8 @@ struct FrameProfile;
 
 namespace Render::Creature::Pipeline {
 struct CreaturePreparationResult;
-}
+struct SubmitStats;
+} // namespace Render::Creature::Pipeline
 
 namespace Render::GL {
 class EntityRendererRegistry;
@@ -393,9 +394,6 @@ public:
             float thickness,
             float extent) override;
 
-  void selection_smoke(const QMatrix4x4& model,
-                       const QVector3D& color,
-                       float base_alpha = 0.15F) override;
   void healing_beam(const QVector3D& start,
                     const QVector3D& end,
                     const QVector3D& color,
@@ -433,12 +431,6 @@ public:
                 float radius,
                 float intensity,
                 float time) override;
-  void blood_pool(const QVector3D& position,
-                  float radius,
-                  float alpha_scale,
-                  float rotation = 0.0F,
-                  float aspect_ratio = 1.0F,
-                  float seed = 0.0F) override;
   void stone_impact(const QVector3D& position,
                     const QVector3D& color,
                     float radius,
@@ -451,6 +443,13 @@ public:
                    float intensity,
                    float time,
                    const QVector3D& direction = {}) override;
+  void spatter(const QVector3D& position,
+               const QVector3D& color,
+               float radius,
+               float intensity,
+               float time,
+               const QVector3D& way,
+               float height) override;
   void shock_ring(const QVector3D& position,
                   const QVector3D& color,
                   float radius,
@@ -480,6 +479,7 @@ public:
   void terrain_scatter(const TerrainScatterCmd& cmd) override;
   void request_scatter_sample(TerrainScatterCmd::Species species) override;
 
+  void vessel_wake(const VesselWake& wake) override;
   void local_light(const Render::LocalLight& light) override;
 
   struct TemplatePrewarmProgress {
@@ -550,6 +550,7 @@ private:
 
   [[nodiscard]] auto frame_screen_metrics() const -> Render::Pipeline::ScreenMetrics;
 
+  void show_work_done(const QVector3D& at, float progress);
   void render_construction_previews(Engine::Core::World* world,
                                     const Game::Map::VisibilityService* vis,
                                     bool visibility_enabled);
@@ -579,11 +580,12 @@ private:
   void prepare_unit_plans(std::vector<UnitRenderEntry>& entries,
                           std::vector<UnitDrawPlan>& plans,
                           Render::Profiling::FrameProfile& frame_profile);
-  void
+  auto
   submit_unit_entry(UnitRenderEntry& entry,
                     UnitDrawPlan& plan,
                     const UnitSubmitContext& ctx,
-                    Render::Creature::Pipeline::CreaturePreparationResult* prepared);
+                    Render::Creature::Pipeline::CreaturePreparationResult* prepared)
+      -> Render::Creature::Pipeline::SubmitStats;
 
   // A standing gold ring under the player's own commander in the army view,
   // where they are one cloak among a company.
@@ -689,7 +691,6 @@ private:
   std::unordered_map<Engine::Core::EntityID, AnimationTimeCacheEntry>
       m_animation_time_cache;
   UnitRenderCache m_unit_render_cache;
-  Render::PrepareWorkerPool m_prepare_pool;
   std::vector<Render::Creature::Pipeline::CreaturePreparationResult>
       m_unit_preparations;
   std::vector<std::uint8_t> m_prepare_warmed_handles;
@@ -699,6 +700,8 @@ private:
   Render::Creature::Pipeline::CreatureSubmissionContext m_creature_submission{
       m_rigged_mesh_cache, m_current_shader};
   Render::Creature::Pipeline::DeferredPoses m_deferred_poses;
+  // Goes first, for its threads may still be busy with what is above.
+  Render::PrepareWorkerPool m_prepare_pool;
   Render::Ground::BuildingGroundSet m_building_ground;
   std::uint64_t m_building_ground_signature = 0U;
   StaticBuildingBatch m_static_buildings;

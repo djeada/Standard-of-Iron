@@ -628,13 +628,17 @@ auto schema_for_biome() -> JsonSchema {
       "other key overrides one value of that preset. Colours are [r, g, b] in 0…1.");
 
   schema.fields = {
-      optional_field(
-          "ground_type",
-          "string",
-          "forest_mud",
-          "Preset applied before the overrides below.",
-          QStringLiteral("forest_mud"),
-          {"forest_mud", "grass_dry", "soil_rocky", "alpine_mix", "soil_fertile"}),
+      optional_field("ground_type",
+                     "string",
+                     "forest_mud",
+                     "Preset applied before the overrides below.",
+                     QStringLiteral("forest_mud"),
+                     {"forest_mud",
+                      "grass_dry",
+                      "soil_rocky",
+                      "alpine_mix",
+                      "soil_fertile",
+                      "arena_sand"}),
       optional_field("seed", "integer", "preset", "Scatter randomisation seed.", 0),
       optional_field("patch_density", "number", "preset", "Grass patch coverage.", 1.0),
       optional_field(

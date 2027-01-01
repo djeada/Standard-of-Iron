@@ -23,6 +23,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_collapse.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_decay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_cloth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/field_defence_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_extrusion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_outlines.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_geometry_audit.cpp
@@ -39,7 +40,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/civilian_actor_prewarm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_casters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_commander.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_marks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_contacts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_weapon_specs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_aura_renderer.cpp
@@ -91,7 +92,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_style.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/elephant_renderer.cpp
@@ -130,7 +130,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/castra_authoring.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/fabrica_authoring.cpp
@@ -190,6 +189,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/admiralty_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/byrsa_palace_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/colosseum_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/colosseum_crowd.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/curia_julia_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/pantheon_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/trajan_column_authoring.cpp
