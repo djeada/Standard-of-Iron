@@ -2,6 +2,7 @@
 
 import json
 import os
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -11,6 +12,30 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class ColdBuildTest(unittest.TestCase):
+    def test_partition_by_object_even_when_database_order_differs(self):
+        select = runpy.run_path(str(ROOT / "scripts/ci-compile.py"))["select_commands"]
+        with tempfile.TemporaryDirectory() as directory:
+            # Several targets can compile one source with different flags.
+            Path(directory, "shared.cpp").touch()
+            objects = [f"target {i}/shared.cpp.o" for i in range(19)]
+            database = [
+                {"directory": directory, "file": "shared.cpp", "output": obj}
+                for obj in [*objects, "unrelated.o", "header.gch", "app"]
+            ]
+            database.append(
+                {"directory": directory, "file": "generated.cpp", "output": "qml.o"}
+            )
+            inputs = {*objects, "header.gch", "app", "qml.o"}
+            compiled = []
+            for part in range(1, 9):
+                database.reverse()
+                commands = list(select(database, inputs, part, 8))
+                self.assertTrue(commands)
+                compiled.extend(entry["output"] for entry in commands)
+            self.assertCountEqual(compiled, objects)
 
 
 @unittest.skipUnless(shutil.which("g++"), "GCC is required")

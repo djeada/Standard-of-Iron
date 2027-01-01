@@ -1,50 +1,373 @@
 ---
-name: Inspect Ninja prerequisites
+name: Pull Request
+
+# Pull requests run policy, formatting and media checks beside a fast Linux
+# test lane. That lane builds and runs every test binary; what
+# it leaves out is the individual tests listed in tests/extended_tests.txt --
+# headless battles and sweeps over every shipped asset, which cost seconds each
+# and had grown to over ninety minutes. Simulation budgets, the terrain audit
+# and the excluded tests themselves run on scheduled/manual workflows and
+# release validation instead of occupying a PR runner for an hour or more.
 on:
+  workflow_call:
   push:
     branches: [codex/verify-ci-1901]
+
 permissions:
   contents: read
+
+# A push cancels only the obsolete run for this PR; unrelated PRs keep running.
+# Runs on main are never cancelled: the main run is what saves the ccache that
+# every PR restores, and a cancelled run saves nothing, so a burst of merges
+# used to leave main without a cache for the next one (2.9% hits, 25 Nov 2026).
+# GitHub keeps one pending run per group, so a burst still collapses.
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   QT_VERSION: "6.8.2"
   BUILD_TYPE: Debug
-  PR_CACHE: pr-fast-ubuntu-24.04-Debug-v2
+  PR_CACHE: pr-fast-ubuntu-24.04-Debug
   CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
   BUILD_TARGETS: soi_test_binaries content_validator standard_of_iron
 
 jobs:
-  inspect:
+  quality:
+    name: Quality and source policy
+    # Direct main pushes seed ccache after PR checks have passed. Release tags
+    # also invoke this reusable workflow, so their quality gate must still run.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    uses: ./.github/workflows/quality.yml
+
+  media:
+    name: Audio and promo checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg
+
+      # Both checks use checked-in files and can start before Qt is installed.
+      - name: Check audio wiring and promo first frames
+        run: |
+          python scripts/ci-run.py media bash scripts/run-parallel.sh --jobs 2 --title "Media checks" \
+            "Audio wiring::make audio-check" \
+            "Promo first-frame tests::bash tests/promo_first_frame_test.sh"
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: pr-media
+
+  # ccache-action appends a timestamp to this prefix. On a hit the lookup
+  # transfers no data and the test job restores the cache directly.
+  headers:
+    name: Check compiler cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      cold: ${{ steps.lookup.outputs.cache-matched-key == '' }}
+    steps:
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-${{ env.PR_CACHE }}-
+          lookup-only: true
+
+      # Independent GCC builds produce different .gch bytes. Build them once
+      # so all the workers and the linker see the same cache keys.
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: ./.github/actions/configure-pr
+      - name: Precompile headers
+        if: steps.lookup.outputs.cache-matched-key == ''
+        env:
+          CCACHE_REMOTE_STORAGE: file://${{ runner.temp }}/headers
+        run: |
+          ninja -C build -t inputs $BUILD_TARGETS > inputs.txt
+          mapfile -t headers < <(grep '\.gch$' inputs.txt)
+          test "${#headers[@]}" -gt 0
+          ninja -C build "${headers[@]}"
+      - if: steps.lookup.outputs.cache-matched-key == ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-objects-headers
+          path: ${{ runner.temp }}/headers
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  compile:
+    name: Cold build (part ${{ matrix.part }})
+    needs: headers
+    if: needs.headers.outputs.cold == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - uses: ./.github/actions/configure-pr
-      - name: Check prerequisite counts before compiling
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pr-objects-headers
+          path: ${{ runner.temp }}/headers
+      - name: Compile a share of the required objects
         env:
-          TOTAL: 8
+          PART: ${{ matrix.part }}
+          TOTAL: ${{ strategy.job-total }}
+          CCACHE_REMOTE_STORAGE: file://${{ runner.temp }}/headers|read-only file://${{ runner.temp }}/objects
         run: |
-          ninja -C build -t inputs $BUILD_TARGETS > inputs.txt
-          grep -c '\.o$' inputs.txt
-          for PART in {1..8}; do
-            export PART
-            mapfile -t objects < <(awk '/\.o$/ && (i++ % ENVIRON["TOTAL"]) + 1 == ENVIRON["PART"]' inputs.txt)
-            echo "Part $PART requested ${#objects[@]}"
-            ninja -C build -t commands "${objects[@]}" > commands.txt
-            grep -c ' -c ' commands.txt
-            grep -E ' -o .*\.o -c ' commands.txt | sed -E 's#^.* -o .*/?CMakeFiles/([^/]+)\.dir/.*\.o -c .*#\1#' | sort | uniq -c | sort -rn | head -n 15
-            if [ "$PART" -eq 1 ]; then
-              for t in "${objects[@]}"; do
-                echo "$(ninja -C build -t commands "$t" | grep -c ' -c ') $t"
-              done | sort -rn > counts.txt
-              head -n 24 counts.txt
+          python scripts/ci-compile.py "$PART" "$TOTAL" $BUILD_TARGETS
+          ccache -s
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-objects-${{ matrix.part }}
+          path: ${{ runner.temp }}/objects
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  test:
+    name: Fast build and test (ubuntu-24.04)
+    needs: [headers, compile]
+    if: >-
+      !cancelled() && needs.headers.result == 'success' &&
+      (needs.headers.outputs.cold == 'false' || needs.compile.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SOI_TEST_PROFILE: pr
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          # The pull request's base, to see which maps it changes.
+          fetch-depth: 2
+
+      - uses: ./.github/actions/configure-pr
+
+      # Only the test runner needs the media codecs and a virtual display.
+      - name: Install runtime dependencies
+        run: sudo apt-get -qq install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri
+
+      - name: ccache
+        id: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          # The identical key on main and PRs is essential: PRs can restore
+          # default-branch caches, but cannot read caches from other PRs.
+          # The extended terrain audit restores this key too.
+          key: ${{ env.PR_CACHE }}
+          # Leave room for both builds, then save only files used in this
+          # job. ccache 4.9 splits an oversized cache's cleanup limit across
+          # 256 directories. A shared GCC .gch can exceed a whole directory's
+          # share of 3G. Rebuilding it invalidates almost every cached object.
+          max-size: 6G
+          evict-old-files: job
+          # Only main writes it. The repository has 10 GB of Actions cache and
+          # GitHub evicts the least recently used entry past that: a 1-2 GB
+          # save per pull request or release tag, none of which any other ref
+          # can restore, pushed the main cache out and every build went cold.
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          # ccache-action resets statistics before building and publishes them
+          # after the job; verbose stats make cache misses/eviction visible.
+          verbose: 1
+
+      - name: Restore baked assets
+        id: baked-assets
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/baked-asset-metadata
+            build/bin/assets/creatures/*.bpat
+            build/bin/assets/creatures/*.bprm
+            build/bin/assets/meshes/*.smpk
+            build/bin/assets/meshes/*.rmpk
+          key: baked-assets-v1-ubuntu-24.04-${{ github.sha }}
+          # ci-bake.py verifies the baker, its inputs and every output before
+          # reuse. A partial hit falls back to the baker's per-frame checks.
+          restore-keys: baked-assets-v1-ubuntu-24.04-
+
+      - name: Retrieve this run's compiler results
+        if: needs.headers.outputs.cold == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: pr-objects-*
+          path: ${{ runner.temp }}/objects
+          merge-multiple: true
+
+      # Every test binary, because linking them is not what made this lane
+      # slow: with a warm ccache the whole build is a couple of minutes, and
+      # dropping the renderer, application, arena and tool suites would have
+      # cost a pull request its only check on four of the nine domains.
+      - name: Build the test binaries
+        id: compile
+        run: |
+          # Let ccache validate the results and populate the local cache.
+          # The full target build compiles any misses and links on this runner.
+          if [ -d "$RUNNER_TEMP/objects" ]; then
+            export CCACHE_REMOTE_STORAGE="file://$RUNNER_TEMP/objects|read-only"
+          fi
+          python scripts/ci-run.py build cmake --build build --parallel \
+            --target $BUILD_TARGETS
+
+      # The action also saves after failures, unless its local cache is
+      # empty. An incomplete save would skip the cold build on the next PR.
+      - name: Discard incomplete runner cache
+        if: >-
+          failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.ccache.outcome == 'success' && steps.compile.outcome != 'success'
+        run: ccache --clear
+
+      # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
+      # reused silently: GCC ignores a .gch whose flags drifted, and the build
+      # only gets slower and the compiler cache fills up again.
+      - name: Shared PCH stays shared
+        run: python3 scripts/check-shared-pch.py --build-dir build --jobs 4
+
+      - name: Save baked assets
+        # Seed new PRs from main. Key by the outputs so unrelated commits
+        # do not consume more of the cache quota.
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.baked-assets.outputs.cache-matched-key != format(
+            'baked-assets-v1-ubuntu-24.04-{0}', hashFiles('build/baked-asset-metadata/*.sha256'))
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/baked-asset-metadata
+            build/bin/assets/creatures/*.bpat
+            build/bin/assets/creatures/*.bprm
+            build/bin/assets/meshes/*.smpk
+            build/bin/assets/meshes/*.rmpk
+          key: baked-assets-v1-ubuntu-24.04-${{ hashFiles('build/baked-asset-metadata/*.sha256') }}
+
+      # Extended validation audits every map; this holds a pull request to the
+      # same rules on the ones it changes. See docs/WORLD_AND_MISSIONS.md.
+      - name: Placement audit of changed maps
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --name-only -z --diff-filter=AMR HEAD^1 HEAD \
+            -- 'assets/maps/map_*.json' > "$RUNNER_TEMP/changed-maps"
+          mapfile -d '' -t changed < "$RUNNER_TEMP/changed-maps"
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "No map changed."
+            exit 0
+          fi
+          python scripts/ci-run.py terrain cmake --build build --parallel --target terrain_probe
+          python3 scripts/fix-map-prop-overlaps.py \
+            --check --report --surface require "${changed[@]}"
+
+      - name: Polish startup regression
+        env:
+          # Use the same software-renderer settings as the Linux package check.
+          GALLIVM_PERF: nopt
+          LP_NUM_THREADS: "2"
+        run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron
+
+      - name: Version option
+        run: bash tests/version_option_test.sh build/bin/standard_of_iron
+
+      # SOI_TEST_PROFILE=pr subtracts tests/extended_tests.txt; every binary in
+      # the suite list still runs. SOI_TEST_REPORT_DIR collects the GoogleTest
+      # JSON the speed gate below reads, which costs the run nothing.
+      #
+      # Three workers run the suites and short replay. Use the fourth for
+      # the validator and then Mesa, so GL can start while the long combat
+      # and app suites finish. Keep Xvfb separate from the offscreen tests.
+      - name: Fast PR tests, content validation and GL context tests
+        id: fast-tests
+        env:
+          SOI_TEST_REPORT_DIR: artifacts/test-reports
+          SOI_TEST_JOBS: "3"
+        run: |
+          QT_QPA_PLATFORM=offscreen python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 &
+          tests_pid=$!
+          status=0
+          QT_QPA_PLATFORM=offscreen nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh || status=1
+
+          # A missing GL context must fail the ownership checks.
+          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb GALLIVM_PERF=nopt LP_NUM_THREADS=2 \
+            python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
+              build/bin/render_tests --gtest_brief=1 \
+              --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*' || status=1
+          wait "$tests_pid" || status=1
+          exit "$status"
+
+      # The split is only worth anything while it stays true. This fails if a
+      # test that ran took longer than the per-test budget -- the way this lane
+      # grew to ninety minutes in the first place -- and if a pattern in the
+      # manifest has stopped matching anything, which would silently retire
+      # the gate it names.
+      - name: Fast profile stays fast
+        if: ${{ !cancelled() && steps.fast-tests.outcome != 'skipped' }}
+        run: |
+          python scripts/check-test-speed.py \
+            --build-dir build \
+            --report-dir artifacts/test-reports
+
+      - name: Translation coverage
+        run: python scripts/ci-run.py translations make translations-check
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: pr
+
+  readiness:
+    name: PR diagnostics complete
+    # Keep release-tag preflight gating intact; main-only pushes seed the cache.
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && always()
+    needs: [quality, media, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Summarize required lanes
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          MEDIA_RESULT: ${{ needs.media.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          {
+            echo "## PR diagnostics"
+            echo
+            echo "| Lane | Result |"
+            echo "| --- | --- |"
+            echo "| Quality and source policy | ${QUALITY_RESULT} |"
+            echo "| Audio and promo checks | ${MEDIA_RESULT} |"
+            echo "| Fast build and test | ${TEST_RESULT} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          status=0
+          for result in "$QUALITY_RESULT" "$MEDIA_RESULT" "$TEST_RESULT"; do
+            if [ "$result" != "success" ]; then
+              status=1
             fi
           done
-          ninja -C build -t compdb > compdb.json
-          python - <<'PY'
-          import json
-          cmds=json.load(open("compdb.json"))
-          print({k: v[:300] for k, v in next(c for c in cmds if " -c " in c["command"] and c["output"].endswith(".cpp.o")).items()})
-          PY
+          if [ "$status" -ne 0 ]; then
+            echo "One or more required PR lanes did not complete successfully."
+          fi
+          exit "$status"
