@@ -119,7 +119,7 @@ jobs:
         with:
           # The identical key on main and PRs is essential: PRs can restore
           # default-branch caches, but cannot read caches from other PRs.
-          # Weekly, portability and extended Debug lanes restore this key too.
+          # The extended terrain audit restores this key too.
           key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
           # Leave room for both builds, then save only files used in this
           # job. ccache 4.9 splits an oversized cache's cleanup limit across
@@ -219,6 +219,10 @@ jobs:
             --check --report --surface require "${changed[@]}"
 
       - name: Polish startup regression
+        env:
+          # Use the same software-renderer settings as the Linux package check.
+          GALLIVM_PERF: nopt
+          LP_NUM_THREADS: "2"
         run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron
 
       - name: Version option
@@ -243,7 +247,7 @@ jobs:
           QT_QPA_PLATFORM=offscreen nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh || status=1
 
           # A missing GL context must fail the ownership checks.
-          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb \
+          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb GALLIVM_PERF=nopt LP_NUM_THREADS=2 \
             python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
               build/bin/render_tests --gtest_brief=1 \
               --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*' || status=1
