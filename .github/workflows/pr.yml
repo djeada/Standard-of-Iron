@@ -11,7 +11,10 @@ name: Pull Request
 on:
   workflow_call:
   push:
-    branches: [codex/verify-ci-1901]
+    branches: [main]
+  pull_request:
+    branches: [main, develop]
+  merge_group:
 
 permissions:
   contents: read
@@ -28,7 +31,7 @@ concurrency:
 env:
   QT_VERSION: "6.8.2"
   BUILD_TYPE: Debug
-  PR_CACHE: pr-fast-ubuntu-24.04-Debug
+  PR_CACHE: pr-fast-ubuntu-24.04-Debug-v2
   CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
   BUILD_TARGETS: soi_test_binaries content_validator standard_of_iron
 
