@@ -26,7 +26,7 @@ function(soi_select_linker)
         return()
     endif()
     if(SOI_LINKER STREQUAL "auto")
-        # Only the fast edit build requests this. Probe the actual toolchain:
+        # Development builds request this. Probe the actual toolchain:
         # older GCC versions may not support -fuse-ld=mold even if installed.
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
             include(CheckLinkerFlag)
