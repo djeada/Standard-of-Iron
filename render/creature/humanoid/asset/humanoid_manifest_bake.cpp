@@ -824,6 +824,10 @@ void bake_humanoid_clip_frame(BakeProfile profile,
   bool const shield_axis_applied = Animation::is_sword_ready(profile);
   if (shield_axis_applied) {
     orient_shield(clip, pose);
+    if (clip.attack_type == BakerAttackType::Sword ||
+        clip.combat_pose_type != BakerCombatPoseType::None) {
+      brace_sword_arms(clip, pose);
+    }
   }
 
   auto const seat = pose.pelvis_pos;

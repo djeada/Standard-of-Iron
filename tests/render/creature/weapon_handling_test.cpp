@@ -190,6 +190,67 @@ TEST(WeaponHandling, SideCutsLeadWithTheEdge) {
   }
 }
 
+TEST(WeaponHandling, SwordGripsKeepThePommelAndShieldClearOfTheForearms) {
+  auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);
+  auto const blade_in_hand =
+      Render::Humanoid::humanoid_bind_palette()[hand].inverted() *
+      Render::GL::sword_make_static_attachment({}, 0U).local_offset;
+  for (auto profile : {BakeProfile::SwordReady, BakeProfile::Skeleton}) {
+    SCOPED_TRACE(static_cast<int>(profile));
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    for (auto clip : {Animation::k_humanoid_combat_ready_clip,
+                      Animation::k_humanoid_guard_clip,
+                      Animation::k_humanoid_guard_struck_clip,
+                      Animation::k_humanoid_react_flinch_clip,
+                      Animation::k_humanoid_react_block_clip,
+                      Animation::k_humanoid_react_evade_clip,
+                      Animation::k_humanoid_react_stagger_clip,
+                      Animation::k_humanoid_attack_sword_a_clip,
+                      Animation::k_humanoid_attack_sword_b_clip,
+                      Animation::k_humanoid_attack_sword_c_clip,
+                      Animation::k_humanoid_rpg_sword_slash_left_clip,
+                      Animation::k_humanoid_rpg_sword_slash_right_clip,
+                      Animation::k_humanoid_rpg_sword_overhead_clip,
+                      Animation::k_humanoid_rpg_sword_thrust_clip,
+                      Animation::k_humanoid_rpg_sword_finisher_clip,
+                      Animation::k_humanoid_rpg_sword_spin_clip}) {
+      auto const& spec = recipe.clips[clip];
+      SCOPED_TRACE(std::string(spec.name));
+      for (std::uint32_t f = 0; f < spec.frame_count; ++f) {
+        SCOPED_TRACE(f);
+        std::vector<QMatrix4x4> frame;
+        recipe.bake_clip_frame(clip, f, frame, nullptr);
+        auto const joint = [&](HumanoidBone bone) -> const QMatrix4x4& {
+          return frame.at(static_cast<std::size_t>(bone));
+        };
+        auto const forearm = [&](HumanoidBone elbow, HumanoidBone fist) {
+          return (joint(fist).column(3) - joint(elbow).column(3))
+              .toVector3D()
+              .normalized();
+        };
+        auto const right = forearm(HumanoidBone::ForearmR, HumanoidBone::HandR);
+        auto const left = forearm(HumanoidBone::ForearmL, HumanoidBone::HandL);
+        auto const sword = joint(HumanoidBone::HandR) * blade_in_hand;
+        auto const blade = sword.column(1).toVector3D().normalized();
+        auto const knuckles =
+            joint(HumanoidBone::HandR).column(2).toVector3D().normalized();
+        auto const shield =
+            joint(HumanoidBone::HandL).column(2).toVector3D().normalized();
+        // Keep at least 30 degrees between forearm and blade, with both
+        // elbows behind their respective grips even during the spin.
+        EXPECT_LT(std::abs(QVector3D::dotProduct(right, blade)), 0.8661F);
+        EXPECT_GT(QVector3D::dotProduct(right, knuckles), 0.4F);
+        EXPECT_GT(QVector3D::dotProduct(left, shield), 0.4F);
+        if (clip == Animation::k_humanoid_guard_clip ||
+            clip == Animation::k_humanoid_combat_ready_clip) {
+          EXPECT_GT(right.z(), 0.6F);
+          EXPECT_GT(left.z(), 0.6F);
+        }
+      }
+    }
+  }
+}
+
 TEST(WeaponHandling, CommanderSwordCutsBraceAtContactAndReturnToGuard) {
   auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::SwordReady);
   auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);

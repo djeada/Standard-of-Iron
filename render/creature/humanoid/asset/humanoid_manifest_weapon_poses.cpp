@@ -459,6 +459,69 @@ void carry_trunk(Render::GL::HumanoidPose& pose,
 
 } // namespace
 
+void brace_sword_arms(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose) {
+  using HP = Render::GL::HumanProportions;
+  auto const& grip = pose.weapon_grip;
+  if (grip.up.isNull() || grip.right.isNull()) {
+    return;
+  }
+  bool const striking = clip.attack_type == BakerAttackType::Sword;
+
+  // A point target alone can fold the forearm across the pommel. Keep the
+  // authored blade direction and edge roll, and solve back from the fist.
+  // Local +Y runs through the handle and +Z points through the knuckles.
+  auto const palm = QVector3D::crossProduct(grip.right, grip.up).normalized();
+  auto const forearm = (pose.hand_r - pose.elbow_r).normalized();
+  float const along = QVector3D::dotProduct(forearm, grip.up);
+  auto const across = forearm - along * grip.up;
+  auto const forward = normalized_or(palm + 0.6F * across, palm);
+  // Let the thumb side open into the cut, keeping the wrist straighter
+  // at rest. Leave clearance between the pommel and the wrist at full reach.
+  float const tilt = std::clamp(striking ? along : 0.5F * along, -0.15F, 0.79F);
+  auto const direction = forward * std::sqrt(1.0F - tilt * tilt) + tilt * grip.up;
+  auto target = pose.hand_r;
+  if (!striking) {
+    // Guard and reactions start from a drawn-back attack pose. Carry the
+    // sword in front of the shoulder while retaining the flinch or recoil.
+    auto const carriage = pose.shoulder_r + QVector3D(0.05F, -0.10F, 0.36F);
+    target = blend_vec(target, carriage, 0.72F);
+  }
+
+  // Bias the elbow to its original bend side as the grip crosses the chest.
+  auto const bend = pose.elbow_r - pose.shoulder_r;
+  auto const desired = target - pose.shoulder_r - HP::FORE_ARM_LEN * direction;
+  auto upper = HP::UPPER_ARM_LEN * normalized_or(desired + 0.25F * bend, bend);
+  if (striking) {
+    // Limit excess forward reach in the attack trace. Alternate the depth
+    // and length constraints without snapping across the shoulder at full
+    // extension. Finish on the length constraint.
+    for (int i = 0; i < 2; ++i) {
+      auto corrected = upper;
+      corrected.setZ(std::min(upper.z(), desired.z()));
+      upper = HP::UPPER_ARM_LEN * normalized_or(corrected, upper);
+    }
+  }
+  pose.elbow_r = pose.shoulder_r + upper;
+  pose.hand_r = pose.elbow_r + HP::FORE_ARM_LEN * direction;
+
+  // The left elbow must stay behind the board even as the torso lunges
+  // past the original shield target during an overhead cut.
+  auto const normal =
+      QVector3D::crossProduct(pose.shield_right_l, pose.grip_axis_l).normalized();
+  auto const support = (pose.hand_l - pose.elbow_l).normalized();
+  auto const brace = normalized_or(normal + 0.6F * support, support);
+  auto reach = pose.hand_l - pose.shoulder_l;
+  if (!striking) {
+    reach += QVector3D(0.0F, 0.03F, 0.065F);
+  }
+  float const depth = QVector3D::dotProduct(reach, normal);
+  reach += std::max(0.0F, 0.5F * HP::UPPER_ARM_LEN - depth) * normal;
+  auto const elbow = reach - HP::FORE_ARM_LEN * brace;
+  auto const old = pose.elbow_l - pose.shoulder_l;
+  pose.elbow_l = pose.shoulder_l + HP::UPPER_ARM_LEN * normalized_or(elbow, old);
+  pose.hand_l = pose.elbow_l + HP::FORE_ARM_LEN * brace;
+}
+
 void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
                                    const HumanoidClipSpec& clip,
                                    float phase,

@@ -217,6 +217,8 @@ void apply_bow_pose(Render::GL::HumanoidPoseController& ctrl,
                     float phase,
                     Render::GL::HumanoidPose& pose);
 
+void brace_sword_arms(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose);
+
 void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
                                    const HumanoidClipSpec& clip,
                                    float phase,
